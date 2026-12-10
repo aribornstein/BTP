@@ -27,7 +27,8 @@ interface HandleBase {
 /** Motion along book x or y: `span` book units for a full 0..1, `sign` its direction. */
 export interface BtpSlideHandle extends HandleBase {
   kind: "slide";
-  axis: "x" | "y";
+  /** Book x or y (span in book units), or z: straight up off the page (span in cm). */
+  axis: "x" | "y" | "z";
   span: number;
   sign: number;
 }
@@ -51,15 +52,20 @@ export interface BtpCarryHandle extends HandleBase {
 }
 
 /**
- * A dial turned around `center` (an axis along the page normal): spreads III-IV (the valve,
- * the time dial). `turnsPerUnit` full turns move the value by 1; `sign` +1 = clockwise seen
- * from above the page.
+ * A dial cranked around `center`: the hand circles the spin axis (by default straight down
+ * into the page, so "clockwise" is as seen from above). `turnsPerUnit` full turns move the
+ * value by 1; `sign` +1 = clockwise as seen looking along `axis`. The hand only counts once it
+ * is `crankCm` / 2 or more off the axis, so it pinches the part and circles it.
  */
 export interface BtpDialHandle extends HandleBase {
   kind: "dial";
   center: vec3;
   turnsPerUnit: number;
   sign: number;
+  /** Spin axis (world, unit). Default: into the page (-normal). */
+  axis?: vec3;
+  /** Radius of the crank circle shown to the player (cm). */
+  crankCm?: number;
 }
 
 export type BtpHandle = BtpSlideHandle | BtpHingeHandle | BtpCarryHandle | BtpDialHandle;

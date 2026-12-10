@@ -1,14 +1,20 @@
 /**
- * BtpSpreads — the one registry of built spread views. Spread II-IV are added here as their
- * views land; the controller and the page turn ask only this table.
+ * BtpSpreads — the one registry of built spread views (I-IV). The controller and the page
+ * turn ask only this table.
  */
 
 import { BtpAffinities } from "./BtpAffinities";
+import { BtpElements } from "./BtpElements";
+import { BtpEmpire } from "./BtpEmpire";
+import { BtpReflection } from "./BtpReflection";
 import type { Level } from "./BtpEngine";
 import type { BtpSpreadViewFactory } from "./BtpSpreadTypes";
 
 const SPREAD_VIEWS: { [level: number]: BtpSpreadViewFactory } = {
   0: (parent, glowBase) => new BtpAffinities(parent, glowBase),
+  1: (parent, glowBase) => new BtpReflection(parent, glowBase),
+  2: (parent, glowBase) => new BtpElements(parent, glowBase),
+  3: (parent, glowBase) => new BtpEmpire(parent, glowBase),
 };
 
 export function spreadView(level: Level): BtpSpreadViewFactory | null {

@@ -22,6 +22,14 @@ import TrackedHand from "InteractionKit.lspkg/Providers/HandInputData/TrackedHan
 const LOG_PREFIX = "[BtpPointer] ";
 /** A hand that loses tracking mid-gesture releases after this long (s). */
 const LOST_GRACE_S = 0.25;
+/** Pinch smoothing (a one-euro filter): cut-off (Hz) at rest, and how fast it rises with hand
+ *  speed (Hz per cm/s); the speed estimate's own cut-off (Hz). */
+const SMOOTH_MIN_HZ = 2.5;
+const SMOOTH_SPEED_GAIN = 0.12;
+const SPEED_CUTOFF_HZ = 1.0;
+/** On release, use the pinch point from this long before (s), from a ring of recent samples. */
+const RELEASE_LOOKBACK_S = 0.08;
+const RING = 12;
 
 export interface BtpPointerSample {
   /** Pinch point (hand) — null for a mouse ray. */
@@ -55,6 +63,15 @@ export class BtpPointer {
   readonly onLost: PublicApi<BtpPointerSample> = this.lostEvent.publicApi();
 
   private last: BtpPointerSample | null = null;
+  /** Filter state: smoothed point, previous raw point, smoothed speed, and the release ring. */
+  private smooth: vec3 | null = null;
+  private prevRaw: vec3 | null = null;
+  private speed = 0;
+  private clock = 0;
+  private ringT: number[] = [];
+  private ringS: (BtpPointerSample | null)[] = [];
+  private ringHead = 0;
+  private ringCount = 0;
 
   constructor(camera: Camera | null, isEditor: boolean) {
     this.camera = camera;
@@ -98,7 +115,55 @@ export class BtpPointer {
     if (this.last) this.cancelEvent.invoke(this.last);
   }
 
+  private resetFilter(): void {
+    this.smooth = null;
+    this.prevRaw = null;
+    this.speed = 0;
+    this.ringCount = 0;
+  }
+
+  /** One-euro filter on the pinch point (it jitters 1-2 cm as fingers close and open): speed is
+   *  taken raw-to-raw and smoothed, and the cut-off rises with it, so slow moves are steady and
+   *  quick ones do not lag. */
+  private filtered(s: BtpPointerSample, dt: number): BtpPointerSample {
+    const raw = s.point;
+    if (!raw) return s;
+    const step = Math.max(1e-3, dt);
+    if (!this.smooth || !this.prevRaw) {
+      this.smooth = raw;
+    } else {
+      const v = raw.distance(this.prevRaw) / step;
+      this.speed += (v - this.speed) * (1 - Math.exp(-2 * Math.PI * SPEED_CUTOFF_HZ * step));
+      const cutoff = SMOOTH_MIN_HZ + SMOOTH_SPEED_GAIN * this.speed;
+      this.smooth = vec3.lerp(this.smooth, raw, 1 - Math.exp(-2 * Math.PI * cutoff * step));
+    }
+    this.prevRaw = raw;
+    const out: BtpPointerSample = { point: this.smooth, rayOrigin: s.rayOrigin, rayDir: s.rayDir, isMouse: false };
+    if (this.ringT.length < RING) {
+      this.ringT.push(this.clock);
+      this.ringS.push(out);
+    } else {
+      this.ringT[this.ringHead] = this.clock;
+      this.ringS[this.ringHead] = out;
+    }
+    this.ringHead = (this.ringHead + 1) % RING;
+    this.ringCount = Math.min(RING, this.ringCount + 1);
+    return out;
+  }
+
+  /** The sample from just before release: opening the fingers drags the pinch point away. */
+  private beforeRelease(): BtpPointerSample | null {
+    let oldest: BtpPointerSample | null = null;
+    for (let k = 1; k <= this.ringCount; k++) {
+      const i = (this.ringHead - k + RING) % RING;
+      if (this.clock - this.ringT[i] >= RELEASE_LOOKBACK_S) return this.ringS[i];
+      oldest = this.ringS[i];
+    }
+    return oldest || this.last;
+  }
+
   update(dt: number): void {
+    this.clock += dt;
     if (!this.enabled || this.hands.length < 2) return;
     const pinching = this.hands.map((h) => {
       try {
@@ -112,8 +177,10 @@ export class BtpPointer {
       const both = pinching[0] && pinching[1];
       for (let i = 0; i < 2 && !both; i++) {
         if (pinching[i] && !this.wasPinching[i]) {
-          const s = this.handSample(this.hands[i]);
-          if (s) {
+          const raw = this.handSample(this.hands[i]);
+          if (raw) {
+            this.resetFilter();
+            const s = this.filtered(raw, dt);
             this.owner = i;
             this.lostTime = 0;
             this.last = s;
@@ -137,12 +204,13 @@ export class BtpPointer {
           if (this.last) this.lostEvent.invoke(this.last);
         }
       } else if (!pinching[this.owner]) {
-        const s = this.handSample(hand) || this.last;
+        const s = this.beforeRelease();
         this.owner = -1;
         if (s) this.upEvent.invoke(s);
       } else {
         this.lostTime = 0;
-        const s = this.handSample(hand);
+        const raw = this.handSample(hand);
+        const s = raw ? this.filtered(raw, dt) : null;
         if (s) {
           this.last = s;
           this.moveEvent.invoke(s);

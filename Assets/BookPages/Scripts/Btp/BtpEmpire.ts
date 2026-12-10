@@ -1,0 +1,506 @@
+/**
+ * BtpEmpire — spread IV, The Empire of Time, and the book's ending (plain TS, not a @component).
+ *
+ * Jo's props on the framed book, laid out as in the storyboard (scene.js empire()):
+ *   - the day gate (left page) and the night gate (right page), whose leaves swing on Jo's
+ *     hinge empties; the night gate opens late in the day, the day gate only early, once bolted
+ *     back by the wedge,
+ *   - the sun (left arc) and the crescent (right arc): dragging either moves time, one rising
+ *     as the other sets,
+ *   - the brass wedge, found behind the night gate at night, carried to its seat at the gate foot,
+ *   - the daylight lamp on the day page, lit by the ember carried from the gutter,
+ *   - a winter tree and the spine monument as quiet scenery.
+ * Ending: night pools under a daylight sky around the lit lamp, and the bird leaves the book
+ * (pages turn only once a spread is solved, so this is also the end of the whole book).
+ * Must not: read input, touch UI, or change engine state.
+ */
+
+import type { BtpBookFrame } from "./BtpBookFrame";
+import type { BtpActionId, Derived, SpreadState, TimeDerived, TimeState } from "./BtpEngine";
+import { BRASS, CUE, WARM, dim, meshObject, setGlow, unitBox, unitRing, unitSphere } from "./BtpPrims";
+import type { BtpDragView, BtpHandle, BtpSpreadView } from "./BtpSpreadTypes";
+import { BtpViewBase, Piece, findChild, lerp } from "./BtpViewBase";
+
+const ART_BRIGHTNESS = 0.45;
+/** The day gate's bolt (storyboard): it slides along its rail, and the set wedge draws it back. */
+const BOLT = { x: 266, y: 414, travel: 69, len: 44 };
+const BOLT_RAIL = { x0: 245, x1: 327 };
+const BOLT_H_CM = 2.2;
+/** Night on an additive display: a dim, cool light, never a warm bloom. */
+const NIGHT = new vec4(0.35, 0.5, 1.0, 1);
+/** Storyboard page shades: slate over the left page as night comes, violet over the right by day. */
+const SLATE = new vec4(0.42, 0.56, 0.62, 1);
+const VIOLET = new vec4(0.42, 0.34, 0.85, 1);
+const DAY_GATE = { x: 249, y: 486 };
+const NIGHT_GATE = { x: 658, y: 486 };
+const GATE_MAX_DEG = 80;
+const SUN_X0 = 98;
+const MOON_X0 = 803;
+const ARC_SPAN = 287;
+const ARC_Y = 200;
+const LAMP = { x: 395, y: 470 };
+const WEDGE_AT = {
+  hidden: { x: 649, y: 470 },
+  held: { x: 839, y: 514 },
+  placed: { x: 755, y: 502 },
+};
+const WEDGE_SEAT_CM = 2.8;
+const EMBER_HOME = { x: 450, y: 545 };
+const EMBER_SEAT_CM = 3.2;
+const TREE = { x: 545, y: 400 };
+const MONUMENT = { x: 450, y: 330 };
+/** The lamp's glass, in Jo's prop units (her "Removable lamp ember" sits here). */
+const LAMP_HEAD_LOCAL = new vec3(0, 4.06, 0);
+const BIRD_FLIGHT_S = 4;
+
+interface Gate {
+  piece: Piece;
+  left: Transform | null;
+  right: Transform | null;
+  leftRest: quat;
+  rightRest: quat;
+  open: number;
+}
+
+const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
+
+export class BtpEmpire extends BtpViewBase implements BtpSpreadView {
+  private dayGatePrefab: ObjectPrefab | null = null;
+  private nightGatePrefab: ObjectPrefab | null = null;
+  private sunPrefab: ObjectPrefab | null = null;
+  private moonPrefab: ObjectPrefab | null = null;
+  private wedgePrefab: ObjectPrefab | null = null;
+  private lampPrefab: ObjectPrefab | null = null;
+  private emberPrefab: ObjectPrefab | null = null;
+  private treePrefab: ObjectPrefab | null = null;
+  private monumentPrefab: ObjectPrefab | null = null;
+  private dovePrefab: ObjectPrefab | null = null;
+
+  private dayGate!: Gate;
+  private nightGate!: Gate;
+  private sun!: Piece;
+  private moon!: Piece;
+  private wedge!: Piece;
+  private lamp!: Piece;
+  private lampEmber: SceneObject | null = null;
+  private ember!: Piece;
+  private tree!: Piece;
+  private monument!: Piece;
+  private bird!: Piece;
+  private seatTr!: Transform;
+  private seatMat: Material | null = null;
+  private lampGlowTr!: Transform;
+  private lampGlowMat: Material | null = null;
+  private poolTr!: Transform;
+  private nightWashTr!: Transform;
+  private nightWashMat: Material | null = null;
+  private dayWashTr!: Transform;
+  private dayWashMat: Material | null = null;
+  private gateGlowTr!: Transform;
+  private gateGlowMat: Material | null = null;
+  private poolMat: Material | null = null;
+  private boltTr!: Transform;
+  private railTr!: Transform;
+  private linkTr!: Transform;
+  private linkMat: Material | null = null;
+  private pulseTr!: Transform;
+  private pulseMat: Material | null = null;
+  private boltVis = 0;
+  private placedAt = -1;
+
+  private timeVis = 0;
+  private wedgePos: vec3 | null = null;
+  private lit = 0;
+  private celebrateT = -1;
+
+  constructor(parent: SceneObject, glowBase: Material | null) {
+    super(parent, glowBase, "BtpEmpire");
+    this.dayGatePrefab = this.loadPrefab(() => requireAsset("../../3D_assets_2-4/4 - The Empire of Time/day-garden-gate.glb"));
+    this.nightGatePrefab = this.loadPrefab(() => requireAsset("../../3D_assets_2-4/4 - The Empire of Time/night-garden-gate.glb"));
+    this.sunPrefab = this.loadPrefab(() => requireAsset("../../3D_assets_2-4/4 - The Empire of Time/gold-sun.glb"));
+    this.moonPrefab = this.loadPrefab(() => requireAsset("../../3D_assets_2-4/4 - The Empire of Time/ivory-crescent.glb"));
+    this.wedgePrefab = this.loadPrefab(() => requireAsset("../../3D_assets_2-4/4 - The Empire of Time/cast-brass-wedge.glb"));
+    this.lampPrefab = this.loadPrefab(() => requireAsset("../../3D_assets_2-4/4 - The Empire of Time/daylight-lamp.glb"));
+    this.emberPrefab = this.loadPrefab(() => requireAsset("../../3D_assets_2-4/4 - The Empire of Time/lamp-ember.glb"));
+    this.treePrefab = this.loadPrefab(() => requireAsset("../../3D_assets_2-4/4 - The Empire of Time/silent-winter-tree.glb"));
+    this.monumentPrefab = this.loadPrefab(() => requireAsset("../../3D_assets_2-4/4 - The Empire of Time/spine-monument.glb"));
+    this.dovePrefab = this.loadPrefab(() => requireAsset("../../3D_assets_2-4/2 - The Treachery of Reflection/ivory-dove3d.glb"));
+  }
+
+  // ------------------------------------------------------------------ build
+
+  protected build(): void {
+    this.buildPageArt(() => requireAsset("../../Textures/BtpEmpireArt.png"));
+    // The hour over each page (storyboard): night washes the left page as time grows, daylight
+    // the right one as it shrinks. Additive light can only add, so the washes are tints.
+    this.nightWashMat = this.glow(dim(SLATE, 0));
+    this.nightWashTr = meshObject("NightWash", this.root, unitBox(), this.nightWashMat).getTransform();
+    this.dayWashMat = this.glow(dim(VIOLET, 0));
+    this.dayWashTr = meshObject("DayWash", this.root, unitBox(), this.dayWashMat).getTransform();
+    this.gateGlowMat = this.glow(dim(WARM, 0));
+    this.gateGlowTr = meshObject("NightGateGlow", this.root, unitSphere(), this.gateGlowMat).getTransform();
+    // Scene glow (drawn under the props): the night pooling around the lamp, its light, the seat.
+    this.poolMat = this.glow(dim(WARM, 0));
+    this.poolTr = meshObject("NightPool", this.root, unitSphere(), this.poolMat).getTransform();
+    this.lampGlowMat = this.glow(dim(WARM, 0));
+    this.lampGlowTr = meshObject("LampLight", this.root, unitSphere(), this.lampGlowMat).getTransform();
+    this.seatMat = this.glow(dim(CUE, 0));
+    this.seatTr = meshObject("WedgeSeat", this.root, unitRing(), this.seatMat).getTransform();
+    // The day gate's bolt on its rail, and the filament that ties the wedge seat to it.
+    this.railTr = meshObject("BoltRail", this.root, unitBox(), this.glow(dim(BRASS, 0.3))).getTransform();
+    this.boltTr = meshObject("DayBolt", this.root, unitBox(), this.glow(dim(BRASS, 0.85))).getTransform();
+    this.linkMat = this.glow(dim(CUE, 0));
+    this.linkTr = meshObject("WedgeBoltLink", this.root, unitBox(), this.linkMat).getTransform();
+    this.pulseMat = this.glow(dim(CUE, 0));
+    this.pulseTr = meshObject("WedgeBoltSignal", this.root, unitSphere(), this.pulseMat).getTransform();
+
+    this.dayGate = this.makeGate("DayGate", this.dayGatePrefab, "Left gate hinge", "Right gate hinge", 0.2);
+    this.nightGate = this.makeGate("NightGate", this.nightGatePrefab, "Left gate hinge.001", "Right gate hinge.001", 0.25);
+    this.sun = this.piece("Sun", this.root, 0.4);
+    this.joProp(this.sunPrefab, this.sun.obj, 0.7);
+    this.moon = this.piece("Crescent", this.root, 0.45);
+    this.joProp(this.moonPrefab, this.moon.obj, 0.7);
+    this.lamp = this.piece("DaylightLamp", this.root, 0.3);
+    const lamp = this.joProp(this.lampPrefab, this.lamp.obj, 0.4);
+    this.lampEmber = lamp ? findChild(lamp, "Removable lamp ember") : null;
+    this.wedge = this.piece("BrassWedge", this.root, 0);
+    this.joProp(this.wedgePrefab, this.wedge.obj, 0.5);
+    this.ember = this.piece("Ember", this.root, 0.6);
+    this.joProp(this.emberPrefab, this.ember.obj, 0.9);
+    this.tree = this.piece("WinterTree", this.root, 0.5);
+    this.joProp(this.treePrefab, this.tree.obj, 0.35);
+    this.monument = this.piece("SpineMonument", this.root, 0.35);
+    this.joProp(this.monumentPrefab, this.monument.obj, 0.35);
+    this.bird = this.piece("Bird", this.root, 0);
+    this.joProp(this.dovePrefab, this.bird.obj, 0.45);
+  }
+
+  private makeGate(name: string, prefab: ObjectPrefab | null, leftName: string, rightName: string, delay: number): Gate {
+    const piece = this.piece(name, this.root, delay);
+    const obj = this.joProp(prefab, piece.obj, 0.4);
+    const l = obj ? findChild(obj, leftName) : null;
+    const r = obj ? findChild(obj, rightName) : null;
+    return {
+      piece,
+      left: l ? l.getTransform() : null,
+      right: r ? r.getTransform() : null,
+      leftRest: l ? l.getTransform().getLocalRotation() : quat.quatIdentity(),
+      rightRest: r ? r.getTransform().getLocalRotation() : quat.quatIdentity(),
+      open: 0,
+    };
+  }
+
+  reset(): void {
+    super.reset();
+    this.timeVis = 0;
+    this.wedgePos = null;
+    this.lit = 0;
+    this.celebrateT = -1;
+    this.boltVis = 0;
+    this.placedAt = -1;
+    if (this.built) {
+      this.dayGate.open = 0;
+      this.nightGate.open = 0;
+    }
+  }
+
+  // ------------------------------------------------------------------ positions
+
+  private sunBook(t: number): { x: number; h: number } {
+    return { x: SUN_X0 + ARC_SPAN * t, h: 1.5 + 5 * Math.sin(Math.PI * t) };
+  }
+
+  private moonBook(t: number): { x: number; h: number } {
+    return { x: MOON_X0 - ARC_SPAN * t, h: 1.5 + 5 * Math.sin(Math.PI * t) };
+  }
+
+  private lampHead(): vec3 {
+    return this.lamp.tr.getWorldTransform().multiplyPoint(LAMP_HEAD_LOCAL);
+  }
+
+  private wedgeHome(f: BtpBookFrame, s: TimeState): vec3 {
+    const p = WEDGE_AT[s.wedge];
+    return f.toWorld(p.x, p.y, 0);
+  }
+
+  // ------------------------------------------------------------------ handles
+
+  handles(state: SpreadState, derived: Derived): BtpHandle[] {
+    const f = this.frame;
+    if (!f || !this.built) return [];
+    const s = state as TimeState;
+    const d = derived as TimeDerived;
+    const J = this.joScale(f);
+    const out: BtpHandle[] = [];
+    if (d.gatesOpen && !s.lamp) {
+      // The last step alone: the ember to the lamp.
+      out.push({
+        key: "ember", id: "ember", kind: "carry", grab: this.ember.tr.getWorldPosition().add(f.normal.uniformScale(0.8 * J)),
+        radiusCm: 2.2 * J, value: 0, target: this.lampHead(),
+      });
+      return out;
+    }
+    out.push({
+      key: "sun", id: "time", kind: "slide", grab: this.sun.tr.getWorldPosition().add(f.normal.uniformScale(1.6 * J)),
+      radiusCm: 2.4 * J, value: s.time, axis: "x", span: ARC_SPAN, sign: 1,
+    });
+    out.push({
+      key: "moon", id: "time", kind: "slide", grab: this.moon.tr.getWorldPosition().add(f.normal.uniformScale(1.5 * J)),
+      radiusCm: 2.4 * J, value: s.time, axis: "x", span: ARC_SPAN, sign: -1,
+    });
+    if (s.wedge !== "placed" && (d.wedgeVisible || s.wedge === "held")) {
+      const seat = WEDGE_AT.placed;
+      out.push({
+        key: "wedge", id: "wedge", kind: "carry", grab: this.wedge.tr.getWorldPosition().add(f.normal.uniformScale(0.8 * J)),
+        radiusCm: 2 * J, value: 0, target: f.toWorld(seat.x, seat.y, 0),
+      });
+    }
+    return out;
+  }
+
+  hintIndex(state: SpreadState, derived: Derived): number {
+    const s = state as TimeState;
+    const d = derived as TimeDerived;
+    // meta hints: 0 = one gate opens later, 1 = set the wedge then bring the sun back, 2 = the ember.
+    if (d.gatesOpen) return 2;
+    if (s.wedge !== "hidden") return 1;
+    return 0;
+  }
+
+  probe(point: vec3, state: SpreadState, derived: Derived): { key: string; action: { id: BtpActionId; value?: number } } | null {
+    const f = this.frame;
+    const s = state as TimeState;
+    const d = derived as TimeDerived;
+    if (!f || !this.built) return null;
+    // The lamp before the gates are open: the ember is still out of reach.
+    if (!d.gatesOpen && !s.lamp && point.distance(this.lampHead()) < Math.max(3, 2.5 * this.joScale(f))) {
+      return { key: "ember", action: { id: "ember" } };
+    }
+    return null;
+  }
+
+  inSeat(id: BtpActionId, book: vec3): boolean {
+    const f = this.frame;
+    if (!f) return false;
+    const J = this.joScale(f);
+    if (id === "wedge") {
+      const p = WEDGE_AT.placed;
+      return f.distanceCm(book.x, book.y, p.x, p.y) <= WEDGE_SEAT_CM * J;
+    }
+    if (id === "ember") {
+      return f.distanceCm(book.x, book.y, LAMP.x, LAMP.y) <= EMBER_SEAT_CM * J;
+    }
+    return false;
+  }
+
+  celebrate(): void {
+    this.celebrateT = 0;
+  }
+
+  beatSource(i: number): vec3 | null {
+    if (!this.built) return null;
+    if (i === 0 || i === 1) return this.wedge.tr.getWorldPosition();
+    if (i === 2) return this.dayGate.piece.tr.getWorldPosition();
+    if (i === 3) return this.lampHead();
+    return null;
+  }
+
+  // ------------------------------------------------------------------ per frame
+
+  update(state: SpreadState, derived: Derived, drag: BtpDragView | null, dt: number): void {
+    const f = this.frame;
+    if (!f || !this.built) return;
+    const s = state as TimeState;
+    const d = derived as TimeDerived;
+    const snap = this.tick(dt);
+    const J = this.joScale(f);
+    const ease = (rate: number) => (snap ? 1 : 1 - Math.exp(-rate * dt));
+    this.timeVis = lerp(this.timeVis, s.time, ease(12));
+    this.lit = lerp(this.lit, s.lamp ? 1 : 0, ease(3));
+    if (this.celebrateT >= 0) this.celebrateT += dt;
+    const stand = this.standing(f);
+    const t = this.timeVis;
+
+    this.layoutPageArt(f, ART_BRIGHTNESS);
+    this.layoutHours(f, t, J);
+
+    // Gates: the storyboard's openness (the day gate strains against its bolt in the morning).
+    const dayIntent = clamp01((0.45 - s.time) / 0.25);
+    const dayTarget = d.dayOpen ? 1 : s.wedge === "placed" ? 0.92 * dayIntent : dayIntent * 0.14;
+    const nightTarget = d.nightOpen ? 1 : 0.9 * clamp01((s.time - 0.47) / 0.33);
+    this.dayGate.open = lerp(this.dayGate.open, dayTarget, ease(5));
+    this.nightGate.open = lerp(this.nightGate.open, nightTarget, ease(5));
+    this.layoutGate(f, this.dayGate, DAY_GATE, stand, J, this.shake("sun", 0.2 * J));
+    this.layoutGate(f, this.nightGate, NIGHT_GATE, stand, J, 0);
+
+    // Sun and crescent on their arcs, rising out of the page at noon / midnight.
+    const sb = this.sunBook(t);
+    const mb = this.moonBook(t);
+    this.pose(this.sun, f.toWorld(sb.x, ARC_Y, sb.h * J), stand, J * lerp(1, 0.75, t));
+    this.pose(this.moon, f.toWorld(mb.x, ARC_Y, mb.h * J), stand, J * lerp(0.8, 1.05, t));
+
+    // Lamp, tree, monument.
+    this.pose(this.lamp, f.toWorld(LAMP.x, LAMP.y, 0), stand, J);
+    if (this.lampEmber) this.lampEmber.enabled = s.lamp;
+    this.pose(this.tree, f.toWorld(TREE.x, TREE.y, 0), stand, J * 0.85);
+    this.pose(this.monument, f.toWorld(MONUMENT.x, MONUMENT.y, 0), stand, J * 0.8);
+
+    this.layoutWedge(f, s, d, drag, J, stand, ease(10));
+    this.layoutBolt(f, s, d, J, ease(4));
+    this.layoutEmber(f, s, d, drag, J, stand);
+    this.layoutLight(f, s, d, J);
+    this.layoutBird(f, J, stand);
+    this.tock();
+  }
+
+  private layoutGate(f: BtpBookFrame, g: Gate, at: { x: number; y: number }, stand: quat, J: number, nudge: number): void {
+    this.pose(g.piece, f.toWorld(at.x, at.y, 0).add(f.right.uniformScale(nudge)), stand, J);
+    const a = (GATE_MAX_DEG * Math.PI) / 180 * g.open;
+    // Both leaves swing away from the reader (into the garden).
+    if (g.left) g.left.setLocalRotation(quat.angleAxis(-a, vec3.up()).multiply(g.leftRest));
+    if (g.right) g.right.setLocalRotation(quat.angleAxis(a, vec3.up()).multiply(g.rightRest));
+  }
+
+  private layoutWedge(f: BtpBookFrame, s: TimeState, d: TimeDerived, drag: BtpDragView | null, J: number, stand: quat, k: number): void {
+    const visible = s.wedge !== "hidden" || d.wedgeVisible;
+    const carrying = !!drag && drag.id === "wedge" && drag.moved && !!drag.carryWorld;
+    const seat = f.toWorld(WEDGE_AT.placed.x, WEDGE_AT.placed.y, 0);
+    let target = this.wedgeHome(f, s);
+    let nearSeat = false;
+    if (carrying) {
+      target = drag!.carryWorld as vec3;
+      nearSeat = d.nightOpen && this.inSeat("wedge", f.toBook(target));
+      if (nearSeat) target = seat;
+    }
+    this.wedgePos = !this.wedgePos || carrying ? target : vec3.lerp(this.wedgePos, target, k);
+    this.wedge.tr.setWorldPosition(this.wedgePos);
+    this.wedge.tr.setWorldRotation(stand);
+    this.wedge.tr.setWorldScale(vec3.one().uniformScale(visible ? J : 1e-4));
+    // The brass outline of its seat, lit while the wedge can be set there.
+    const ready = d.nightOpen && s.wedge !== "placed" && (s.wedge === "held" || d.wedgeVisible);
+    const ringK = nearSeat ? 0.9 : ready ? 0.35 + 0.15 * Math.sin(this.time * 4) : 0;
+    this.seatTr.setWorldPosition(seat.add(f.normal.uniformScale(0.05)));
+    this.seatTr.setWorldRotation(stand);
+    this.seatTr.setWorldScale(vec3.one().uniformScale(ringK > 0 ? 2.2 * J : 1e-4));
+    setGlow(this.seatMat, dim(CUE, ringK));
+  }
+
+  private layoutEmber(f: BtpBookFrame, s: TimeState, d: TimeDerived, drag: BtpDragView | null, J: number, stand: quat): void {
+    const carrying = !!drag && drag.id === "ember" && drag.moved && !!drag.carryWorld;
+    let pos = f.toWorld(EMBER_HOME.x, EMBER_HOME.y, 0);
+    if (carrying) {
+      pos = drag!.carryWorld as vec3;
+      if (this.inSeat("ember", f.toBook(pos))) pos = this.lampHead();
+    }
+    const show = !s.lamp && d.gatesOpen;
+    // Before the gates open the ember waits, small, in the fold; once lit it lives in the lamp.
+    const scale = s.lamp ? 1e-4 : show || carrying ? 1.4 * J : 0.7 * J;
+    this.pose(this.ember, pos, quat.angleAxis(-0.4, f.normal).multiply(stand), scale);
+  }
+
+  private flat(f: BtpBookFrame): quat {
+    return quat.lookAt(f.towardReader, f.normal);
+  }
+
+  /** The storyboard's page shades (scene.js gateStage): slate over the left page at 0.22 x time,
+   *  violet over the right at 0.18 x day, and an aureole by the night gate growing with time.
+   *  On the additive display a shade is a faint tint, not a darkening. */
+  private layoutHours(f: BtpBookFrame, t: number, J: number): void {
+    const rot = this.flat(f);
+    const k = Math.min(1, this.reveal / 1.2);
+    const wash = (tr: Transform, x0: number, x1: number) => {
+      tr.setWorldPosition(f.toWorld((x0 + x1) / 2, 300, 0.04 * f.propScale));
+      tr.setWorldRotation(rot);
+      tr.setWorldScale(new vec3((x1 - x0) * f.cmPerUnitX, 0.02, 560 * f.cmPerUnitY));
+    };
+    wash(this.nightWashTr, 24, 446);
+    wash(this.dayWashTr, 454, 876);
+    setGlow(this.nightWashMat, dim(SLATE, 0.22 * t * k));
+    setGlow(this.dayWashMat, dim(VIOLET, 0.18 * (1 - t) * k));
+    this.gateGlowTr.setWorldPosition(f.toWorld(648, 384, 0.06 * f.propScale));
+    this.gateGlowTr.setWorldRotation(rot);
+    this.gateGlowTr.setWorldScale(t > 0.01
+      ? new vec3((170 * t + 50) * f.cmPerUnitX, 0.1, (55 + 60 * t) * f.cmPerUnitY)
+      : vec3.one().uniformScale(1e-4));
+    // The storyboard's aureole is a gradient that fades out; a flat disc reads far brighter, so
+    // it is drawn at the gradient's core size and about a quarter of its opacity.
+    setGlow(this.gateGlowMat, dim(WARM, 0.1 * t * k));
+  }
+
+  private layoutLight(f: BtpBookFrame, s: TimeState, d: TimeDerived, J: number): void {
+    const head = this.lampHead();
+    const flicker = 0.92 + 0.08 * Math.sin(this.time * 9) * Math.sin(this.time * 3.3);
+    this.lampGlowTr.setWorldPosition(head);
+    this.lampGlowTr.setWorldScale(vec3.one().uniformScale(Math.max(1e-4, (1.4 + 0.8 * this.lit) * J * this.lit)));
+    setGlow(this.lampGlowMat, dim(WARM, 0.75 * this.lit * flicker));
+    // The Empire of Light: lit under a daylight sky, night pools around the lamp on the page.
+    const dusk = s.lamp ? clamp01((0.62 - s.time) / 0.42) : 0;
+    // The pool fills the lower left page around the lamp (storyboard: y 338-588 at 0.86 x dusk).
+    const pool = this.lit * (0.25 + 0.61 * dusk);
+    const base = f.toWorld(237, 463, 0.05);
+    this.poolTr.setWorldPosition(base);
+    this.poolTr.setWorldRotation(this.flat(f));
+    this.poolTr.setWorldScale(pool > 0.01 ? new vec3(426 * f.cmPerUnitX, 0.15, 250 * f.cmPerUnitY) : vec3.one().uniformScale(1e-4));
+    setGlow(this.poolMat, dim(NIGHT, 0.22 * pool));
+  }
+
+  /** The bolt across the day gate: drawn back along its rail by the set wedge, through the filament. */
+  private layoutBolt(f: BtpBookFrame, s: TimeState, d: TimeDerived, J: number, k: number): void {
+    const placed = s.wedge === "placed";
+    if (placed && this.placedAt < 0) this.placedAt = this.time;
+    if (!placed) this.placedAt = -1;
+    this.boltVis = lerp(this.boltVis, placed ? 1 : 0, k);
+    const h = BOLT_H_CM * J;
+    const x = BOLT.x + BOLT.travel * this.boltVis;
+    const rot = quat.lookAt(f.towardReader, f.normal);
+    const cm = f.cmPerUnitX;
+    this.boltTr.setWorldPosition(f.toWorld(x, BOLT.y, h));
+    this.boltTr.setWorldRotation(rot);
+    this.boltTr.setWorldScale(new vec3(BOLT.len * cm, 0.35 * J, 0.35 * J));
+    const r0 = BOLT_RAIL.x0 + 76 * this.boltVis;
+    this.railTr.setWorldPosition(f.toWorld((r0 + BOLT_RAIL.x1) / 2, BOLT.y, h - 0.25 * J));
+    this.railTr.setWorldRotation(rot);
+    this.railTr.setWorldScale(new vec3(Math.max(0.01, (BOLT_RAIL.x1 - r0) * cm), 0.12 * J, 0.12 * J));
+    // The filament (seat -> bolt), faint while the wedge can be set, brighter once it is.
+    const ready = d.nightOpen && !placed && (s.wedge === "held" || d.wedgeVisible);
+    const a = f.toWorld(WEDGE_AT.placed.x, WEDGE_AT.placed.y, 0.3 * J);
+    const b = f.toWorld(BOLT.x + 43, BOLT.y, h);
+    const along = b.sub(a);
+    const show = (ready || placed) && !s.lamp;
+    if (show) {
+      this.linkTr.setWorldPosition(a.add(b).uniformScale(0.5));
+      this.linkTr.setWorldRotation(quat.lookAt(along.normalize(), f.normal));
+      this.linkTr.setWorldScale(new vec3(0.1 * J, 0.1 * J, along.length));
+    } else this.linkTr.setWorldScale(vec3.one().uniformScale(1e-4));
+    setGlow(this.linkMat, dim(CUE, show ? (placed ? 0.45 : 0.22) : 0));
+    // On setting the wedge a spark runs the filament to the bolt.
+    const u = this.placedAt < 0 ? -1 : (this.time - this.placedAt) / 0.9;
+    const run = u >= 0 && u <= 1;
+    this.pulseTr.setWorldPosition(a.add(along.uniformScale(Math.max(0, Math.min(1, u)))));
+    this.pulseTr.setWorldScale(vec3.one().uniformScale(run ? 0.9 * J : 1e-4));
+    setGlow(this.pulseMat, dim(CUE, run ? 0.95 : 0));
+  }
+
+  /** The ending: the bird rises from the lamp, circles once and leaves the book. */
+  private layoutBird(f: BtpBookFrame, J: number, stand: quat): void {
+    const t = this.celebrateT < 0 ? -1 : this.celebrateT / BIRD_FLIGHT_S;
+    if (t < 0 || t > 1) {
+      this.bird.tr.setWorldScale(vec3.one().uniformScale(1e-4));
+      return;
+    }
+    const head = this.lampHead();
+    const angle = t * Math.PI * 2.2;
+    const r = 4 * J * t;
+    // Storyboard: the bird circles up off the lamp, then comes out of the book toward the
+    // reader, growing 0.6 -> 3.8x as it nears and fading as it passes.
+    const out = t * t;
+    const offset = f.right.uniformScale(Math.cos(angle) * r * (1 - out))
+      .add(f.towardReader.uniformScale(-Math.sin(angle) * r * (1 - out) + 26 * J * out))
+      .add(f.normal.uniformScale(2 * J + 14 * J * out));
+    const fade = t < 0.85 ? 1 : 1 - (t - 0.85) / 0.15;
+    const facing = quat.angleAxis(-angle - Math.PI / 2, f.normal).multiply(stand);
+    this.bird.tr.setWorldPosition(head.add(offset));
+    this.bird.tr.setWorldRotation(facing);
+    this.bird.tr.setWorldScale(vec3.one().uniformScale(Math.max(1e-4, J * (0.6 + 3.2 * out) * Math.min(1, t * 6) * fade)));
+  }
+}

@@ -65,7 +65,7 @@ globalThis.global = globalThis;
 globalThis.scene = { createSceneObject: name => new FakeObject(name) };
 
 register("./lens-stub-loader.mjs", import.meta.url);
-const { Fire3D } = await import("../../ports/flame-frost/Fire3D.ts");
+const { Fire3D } = await import("../../Assets/BookPages/Scripts/FlameFrost/Fire3D.ts");
 
 // ---- harness -------------------------------------------------------------------------------------------------------
 const CM = 0.5;

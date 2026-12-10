@@ -69,7 +69,7 @@ Object.assign(globalThis, {
 globalThis.global = globalThis;
 globalThis.scene = { createSceneObject: name => new SceneObject(name) };
 
-const W = await import("../../ports/flame-frost/Women3D.ts");
+const W = await import("../../Assets/BookPages/Scripts/FlameFrost/Women3D.ts");
 const { Women3D, WOMEN, SEQ, pairs, smoothOutline, triangulate, signedArea, isSimple, unfoldEase, clipBelow, rimePixels,
   glowPixels, qRot, qAxis, qMul } = W;
 

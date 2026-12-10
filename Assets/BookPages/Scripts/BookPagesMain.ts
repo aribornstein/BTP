@@ -17,6 +17,10 @@ import { BookPagesCropSelector, BookPagesCropRejection } from "./BookPagesCropSe
 import { BookPagesSurfaceProjector } from "./BookPagesSurfaceProjector";
 import { BookPagesOutline } from "./BookPagesOutline";
 import { BookPagesEdgeSnap } from "./BookPagesEdgeSnap";
+import type { Level } from "./Btp/BtpEngine";
+
+/** Development only: the spread the book opens on (0 = spread I). Must be 0 when shipped. */
+const DEV_START_LEVEL: Level = 0;
 import { BtpBook } from "./Btp/BtpBook";
 import {
   BOOK_PAGES_RESET_LABEL,
@@ -176,6 +180,8 @@ export class BookPagesMain extends BaseScriptComponent {
       this.book = new BtpBook(this.camera, this.isEditor, glowBase, this.sfxVolume, {
         onStatus: (text) => this.pushStatus(text),
       });
+      // Development only: open on a later spread (index 0 = spread I). Ships at 0.
+      if (DEV_START_LEVEL > 0) this.book.setLevel(DEV_START_LEVEL);
     }
 
     this.selector = new BookPagesCropSelector(this.camera, this.isEditor);

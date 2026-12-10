@@ -81,7 +81,7 @@ function makeMaterial() {
   return m;
 }
 
-const { Baluster3D, columnProfile, columnStrips, bakeColumnTexture, teardropGeo, beadGeo } = await import("../../ports/flame-frost/Baluster3D.ts");
+const { Baluster3D, columnProfile, columnStrips, bakeColumnTexture, teardropGeo, beadGeo } = await import("../../Assets/BookPages/Scripts/FlameFrost/Baluster3D.ts");
 
 function makeCtx(cm = 1) {
   const parent = new SceneObject("pose");

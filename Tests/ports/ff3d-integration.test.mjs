@@ -63,7 +63,7 @@ Object.assign(globalThis, {
 globalThis.global = globalThis;
 globalThis.scene = { createSceneObject: name => new SceneObject(name) };
 
-const { FlameFrost3D, makeLayout, mapState, FRAME_W, FRAME_H } = await import("../../ports/flame-frost/FlameFrost3D.ts");
+const { FlameFrost3D, makeLayout, mapState, FRAME_W, FRAME_H } = await import("../../Assets/BookPages/Scripts/FlameFrost/FlameFrost3D.ts");
 
 const CROP = [{ x: -12, y: 8 }, { x: 12, y: 8 }, { x: -12, y: -8 }, { x: 12, y: -8 }];
 const a = (id, value = 1) => ({ id, value });

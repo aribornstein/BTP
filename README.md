@@ -75,7 +75,7 @@ Interconnected objects derive their behavior from a shared state, ensuring consi
 - **Root (`Project.esproj`, `Assets/`, `Packages/`)**: the Lens Studio project. Native 3D spreads anchored on a framed physical book; spread I (*Elective Affinities*) is built, II–IV are being ported.
 - **`Tests/`**: engine parity and book-frame tests for the Lens; `Tests/ports/` tests the code waiting to be ported.
 - **`ports/`**: code and media brought over from the former nested `Jo - Book Template_1` project, kept outside `Assets/` so Lens Studio does not compile it until it is wired in:
-  - `ports/flame-frost/`: real-3D Flame & Frost (fire, ice, baluster, women), the basis for spread III.
+  - `Assets/BookPages/Scripts/FlameFrost/`: real-3D Flame & Frost (fire, ice, baluster, women), the basis for spread III.
   - `ports/book-edges/`: on-device page edge finder for snapping the crop to the book.
   - `ports/media/`: screenprint egg-blast art and sound.
 - **`storyboard/`**: the browser prototype of all four spreads (`engine.js` is the reference rules engine).

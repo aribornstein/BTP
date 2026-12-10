@@ -2232,7 +2232,7 @@ export class BtpBook {
     // Just past the far edge (not far beyond it), so a look down at the book keeps it in view.
     // The block is centred on pos and about two lines high, so it clears a tall prop by its own
     // half height plus a margin (spread IV's stovepipe arch otherwise runs through the goal).
-    const pos = f.toWorld(SPINE_X, -4, Math.max(4.6 * S, propTop > 0 ? propTop + 4 * S : 0));
+    const pos = f.toWorld(SPINE_X, -4, Math.max(4.6 * S, propTop > 0 ? propTop + 2.5 * S : 0));
     const tr = this.labelObj.getTransform();
     tr.setWorldPosition(pos);
     tr.setWorldRotation(this.faceReader(f, pos));

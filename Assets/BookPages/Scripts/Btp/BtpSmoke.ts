@@ -753,7 +753,7 @@ export class BtpSmoke extends BtpViewBase implements BtpSpreadView {
     const textUp = f.normal.uniformScale(Math.cos(lean)).sub(f.towardReader.uniformScale(Math.sin(lean)));
     tr.setWorldRotation(quat.lookAt(facing, textUp));
     // About the size of the book's own step text, so it reads at arm's length.
-    tr.setWorldScale(vec3.one().uniformScale(2.6 * S * this.revealK({ delay: 0.5 })));
+    tr.setWorldScale(vec3.one().uniformScale(1.3 * S * this.revealK({ delay: 0.5 })));
   }
 
   /** The train follows the gravity of the room its locomotive is in; held level once lit. */

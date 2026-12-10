@@ -109,6 +109,26 @@ export const SEARCH_HZ = 4;
 export const SIZE_TOLERANCE = 1.6;
 /** A one-line tracker summary goes to the log this often (s) while tracking. */
 const TELEMETRY_EVERY_S = 2;
+/** Until the first accepted detection the placed size may be a loose crop: this much leeway. */
+const SIZE_TOLERANCE_ACQUIRE = 2.2;
+/**
+ * Stillness lock: once the target has stayed within STILL_CM of where it settled for STILL_AFTER_S,
+ * it is held exactly there (detection noise on a resting book does not move it) until a
+ * detection lands more than STILL_CM (or STILL_SHARE of the diagonal) away.
+ */
+const STILL_CM = 1.0;
+const STILL_SHARE = 0.02;
+const STILL_AFTER_S = 0.6;
+const STILL_CREEP = 0.1;
+/**
+ * Depth probe (lifting): a World Query ray through the book's centre this often (s). Two probes
+ * in a row that agree (within DEPTH_AGREE_CM) and put the book more than DEPTH_MOVE_CM nearer or
+ * further than its surface move the surface there.
+ */
+const DEPTH_PROBE_S = 0.3;
+const DEPTH_MOVE_CM = 2.5;
+const DEPTH_AGREE_CM = 2.0;
+const DEPTH_RAY_CM = 300;
 /**
  * Velocity lead: the glide toward the target trails a moving book by about its speed / followSpeed,
  * so a moving target is aimed that far ahead (book centre velocity, smoothed). None below
@@ -188,6 +208,22 @@ export class BookPagesEdgeSnap {
    * the book in the camera, so corrections are held (the book stays put) until it lets go.
    */
   holdPose: (() => boolean) | null = null;
+  /** World Query hit along start->end (world), or null. Set by BookPagesMain (surface projector). */
+  depthProbe: ((start: vec3, end: vec3) => Promise<vec3 | null>) | null = null;
+  /** A point on the book's current surface plane (moves when the book is lifted). */
+  private planePoint: vec3 | null = null;
+  /** The reference size has been re-taken from a real detection (not the placed crop). */
+  private sizeAdopted = false;
+  private stillRef: vec3[] | null = null;
+  private stillSince = -1;
+  private still = false;
+  private probeAt = 0;
+  private probeBusy = false;
+  private probeLast: number | null = null;
+  private probeGen = 0;
+  private camFrames = 0;
+  /** The target before the stillness lock (rest-rate detection watches the book itself). */
+  private liveTarget: vec3[] | null = null;
   private holding = false;
   /** Telemetry for the device log (TELEMETRY_EVERY_S). */
   private detStats = { primary: 0, fallback: 0 };
@@ -273,7 +309,9 @@ export class BookPagesEdgeSnap {
           detector: withFallbackDetector(() => (this.model ? this.model.detector : null), createLocalEdgesDetector(),
             DEFAULT_TRACKER_CONFIG.minConfidence, this.detStats),
           // Never give up: a lost book is searched for (slowly, after SEARCH_AFTER_S) until re-found.
-          config: { lostTimeoutSec: Infinity },
+          // At the device's few frames a second, 0.6 s of misses is only two or three frames.
+          config: { lostTimeoutSec: Infinity, occlusionHoldSec: 1.5 },
+          looseLock: true,
           orientedRoi: true,
           alignCorners: true,
           lostSearch: true,
@@ -304,6 +342,17 @@ export class BookPagesEdgeSnap {
       this.leadVel = vec3.zero();
       this.holding = false;
       this.telem = { frames: 0, applied: 0, reasons: {}, nextAt: -1 };
+      this.planePoint = c[0].add(c[1]).add(c[2]).add(c[3]).uniformScale(0.25);
+      this.sizeAdopted = false;
+      this.stillRef = null;
+      this.stillSince = -1;
+      this.still = false;
+      this.liveTarget = null;
+      this.probeAt = 0;
+      this.probeBusy = false;
+      this.probeLast = null;
+      this.probeGen++;
+      this.camFrames = 0;
       this.tracking = true;
       this.lastState = "";
       this.hud = { tracking: true, tracker: null, frameSource: this.frameSource.getMode(), anchorLagCm: 0, corrections: 0 };
@@ -380,6 +429,7 @@ export class BookPagesEdgeSnap {
           }
         }
         const texture = cameraModule.requestCamera(request);
+        if (!this.isEditor) logCameraStreams(cameraModule);
         this.colorCam = lens;
         this.camTexture = texture;
         if (this.model) {
@@ -395,6 +445,7 @@ export class BookPagesEdgeSnap {
           // The camera stream cannot be released (no API, one request per scene), so at least
           // do nothing per frame unless continuous tracking is reading frames.
           if (!this.tracking) return;
+          this.camFrames++;
           this.stampPose();
           if (this.frameSource && this.frameSource.notifyNewFrame) this.frameSource.notifyNewFrame();
         });
@@ -463,6 +514,7 @@ export class BookPagesEdgeSnap {
       this.lostSinceSec = -1;
     }
     if (hold) return; // follow() keeps gliding to the last target; no frames read
+    this.probeDepth(dt);
     const raw = this.frameSource ? this.frameSource.pollFrame(this.clock) : null;
     const frame = raw ? this.toTrackerFrame(raw) : null;
     if (frame && this.tracker) {
@@ -557,8 +609,7 @@ export class BookPagesEdgeSnap {
   private retarget(q: Quad, frame: GrayFrame, pose: CamPose, relocked: boolean): boolean {
     if (!this.anchor) return false;
     this.syncScale(frame);
-    const a = this.anchor.corners;
-    const centre = a[0].add(a[1]).add(a[2]).add(a[3]).uniformScale(0.25);
+    const centre = this.surfacePoint();
     const raw: vec3[] = [];
     for (const uv of [q[0], q[1], q[3], q[2]]) {
       const p = this.toPlaneAt(uv, pose, centre, this.anchor.normal);
@@ -568,16 +619,102 @@ export class BookPagesEdgeSnap {
     const dtFrame = this.lastFrameSec >= 0 ? frame.timestampSec - this.lastFrameSec : 1 / this.opts.trackingHz;
     this.lastFrameSec = frame.timestampSec;
     this.lastRawWorld = raw;
-    if (relocked) this.resetWorldFilters(raw);
+    if (!this.sizeAdopted) {
+      // The first real detection: its size is the book's, the placed crop's was a guess.
+      this.refWidthCm = (raw[0].distance(raw[1]) + raw[3].distance(raw[2])) * 0.5;
+      this.refHeightCm = (raw[0].distance(raw[3]) + raw[1].distance(raw[2])) * 0.5;
+      this.sizeAdopted = true;
+      print(LOG_PREFIX + "book size taken from the camera: " + this.refWidthCm.toFixed(1) + " x " + this.refHeightCm.toFixed(1) + " cm");
+    }
+    // A relock glides (the world filter follows a large jump quickly) rather than snapping.
     const out: vec3[] = [];
     for (let i = 0; i < 4; i++) {
       const f = this.worldFilters[i].filter(raw[i], dtFrame);
       out.push(new vec3(f.x, f.y, f.z));
     }
     const lead = this.leadFor(out, dtFrame, relocked);
-    this.target = lead ? out.map((c) => c.add(lead)) : out;
+    const next = lead ? out.map((c) => c.add(lead)) : out;
+    this.liveTarget = next;
+    this.target = this.stillFilter(next, frame.timestampSec);
     this.hud.corrections++;
     return true;
+  }
+
+  /** The book's current surface: the probed plane point, else the anchor's centre. */
+  private surfacePoint(): vec3 {
+    if (this.planePoint) return this.planePoint;
+    const a = (this.anchor as BookPagesSurfaceQuad).corners;
+    return a[0].add(a[1]).add(a[2]).add(a[3]).uniformScale(0.25);
+  }
+
+  /** Stillness lock (STILL_*): holds a settled target exactly until the book really moves. */
+  private stillFilter(next: vec3[], t: number): vec3[] {
+    const ref = this.stillRef;
+    const diag = next[0].distance(next[2]);
+    const tol = Math.max(STILL_CM, STILL_SHARE * diag);
+    let off = Infinity;
+    if (ref) {
+      off = 0;
+      for (let i = 0; i < 4; i++) off = Math.max(off, next[i].distance(ref[i]));
+    }
+    if (off > tol) {
+      // Moving (or first frame): follow, and settle again from here.
+      this.stillRef = next;
+      this.stillSince = t;
+      this.still = false;
+      return next;
+    }
+    if (!this.still && t - this.stillSince >= STILL_AFTER_S) this.still = true;
+    if (!this.still) return next;
+    // Held: creep toward the mean of the readings (a tenth a frame), so the held pose is not
+    // whichever single reading came first, without passing frame-to-frame noise through.
+    const held = (ref as vec3[]).map((r, i) => r.add(next[i].sub(r).uniformScale(STILL_CREEP)));
+    this.stillRef = held;
+    return held;
+  }
+
+  /**
+   * Lifting: a World Query ray through the book's centre (DEPTH_PROBE_S). Two agreeing probes
+   * that find the book off its current surface move the surface (and the target, along the same
+   * sight lines, so it stays where it is seen) to that depth.
+   */
+  private probeDepth(dt: number): void {
+    if (!this.depthProbe || !this.camera || !this.target || this.probeBusy) return;
+    this.probeAt -= dt;
+    if (this.probeAt > 0) return;
+    this.probeAt = DEPTH_PROBE_S;
+    const tgt = this.target;
+    const camPos = this.camera.getTransform().getWorldPosition();
+    const centre = tgt[0].add(tgt[1]).add(tgt[2]).add(tgt[3]).uniformScale(0.25);
+    const toC = centre.sub(camPos);
+    const dPlane = toC.length;
+    if (!(dPlane > 1)) return;
+    const dir = toC.uniformScale(1 / dPlane);
+    const gen = this.probeGen;
+    this.probeBusy = true;
+    this.depthProbe(camPos, camPos.add(dir.uniformScale(DEPTH_RAY_CM))).then((hit) => {
+      this.probeBusy = false;
+      if (gen !== this.probeGen || !this.tracking || !hit || !this.target) return;
+      const dHit = hit.sub(camPos).length;
+      const prev = this.probeLast;
+      this.probeLast = dHit;
+      if (Math.abs(dHit - dPlane) < DEPTH_MOVE_CM) return;
+      if (prev === null || Math.abs(prev - dHit) > DEPTH_AGREE_CM) return; // wait for a second reading
+      const k = dHit / dPlane;
+      if (!(k > 0.3 && k < 1.6)) return;
+      const scale = (p: vec3) => camPos.add(p.sub(camPos).uniformScale(k));
+      this.planePoint = camPos.add(dir.uniformScale(dHit));
+      this.target = this.target.map(scale);
+      this.liveTarget = this.target;
+      if (this.lastRawWorld) this.lastRawWorld = this.lastRawWorld.map(scale);
+      this.resetWorldFilters(this.target);
+      this.stillRef = null;
+      this.still = false;
+      this.leadPrev = null;
+      print(LOG_PREFIX + "book " + (k < 1 ? "lifted " : "lowered ") + Math.abs(dPlane - dHit).toFixed(1) + " cm (depth)");
+    }, () => {
+      this.probeBusy = false;
+    });
   }
 
   /** World offset to aim a moving book's target ahead by (see LEAD_*), or null. */
@@ -626,7 +763,7 @@ export class BookPagesEdgeSnap {
       this.setRate("search");
       return;
     }
-    const raw = this.target;
+    const raw = this.liveTarget || this.target;
     if (!trackedFrame || !raw) {
       this.restPose = null;
       this.setResting(false);
@@ -681,10 +818,12 @@ export class BookPagesEdgeSnap {
     if (t < m.nextAt) return;
     const tel = this.tracker ? this.tracker.getTelemetry() : null;
     const span = TELEMETRY_EVERY_S;
-    print(LOG_PREFIX + "telemetry " + (m.frames / span).toFixed(1) + " fps (" + source + "), applied " + m.applied +
+    print(LOG_PREFIX + "telemetry " + (m.frames / span).toFixed(1) + " fps (" + source + "), camera " +
+      (this.camFrames / span).toFixed(1) + " fps, " + (this.still ? "still" : "moving") + ", applied " + m.applied +
       ", " + JSON.stringify(m.reasons) + ", conf " + (tel ? tel.confidence.toFixed(2) : "-") +
       ", model " + this.detStats.primary + " / edges " + this.detStats.fallback +
       (this.model ? "" : " (no model)") + ", lag " + this.hud.anchorLagCm.toFixed(1) + " cm, rate " + this.rate);
+    this.camFrames = 0;
     m.frames = 0;
     m.applied = 0;
     m.reasons = {};
@@ -724,7 +863,7 @@ export class BookPagesEdgeSnap {
   private plausibleSize(q: Quad): boolean {
     const pose = this.stepPose, a = this.anchor;
     if (!pose || !a || !(this.refWidthCm > 0) || !(this.refHeightCm > 0)) return true;
-    const centre = a.corners[0].add(a.corners[1]).add(a.corners[2]).add(a.corners[3]).uniformScale(0.25);
+    const centre = this.surfacePoint();
     const w: vec3[] = [];
     for (const uv of q) {
       const p = this.toPlaneAt(uv, pose, centre, a.normal);
@@ -734,7 +873,8 @@ export class BookPagesEdgeSnap {
     const width = (w[0].distance(w[1]) + w[2].distance(w[3])) * 0.5;
     const height = (w[0].distance(w[2]) + w[1].distance(w[3])) * 0.5;
     const rw = width / this.refWidthCm, rh = height / this.refHeightCm;
-    return rw <= SIZE_TOLERANCE && rw >= 1 / SIZE_TOLERANCE && rh <= SIZE_TOLERANCE && rh >= 1 / SIZE_TOLERANCE;
+    const tol = this.sizeAdopted ? SIZE_TOLERANCE : SIZE_TOLERANCE_ACQUIRE;
+    return rw <= tol && rw >= 1 / tol && rh <= tol && rh >= 1 / tol;
   }
 
   /** True while tracking reads frames at the reduced rest rate. */
@@ -979,6 +1119,22 @@ class PixelReader {
     const y = Math.max(0, Math.min(this.height - 1, Math.floor((1 - v) * this.height)));
     const o = (y * this.width + x) * 4;
     return 0.2126 * this.pixels[o] + 0.7152 * this.pixels[o + 1] + 0.0722 * this.pixels[o + 2];
+  }
+}
+
+/** Device diagnostics, once: the cameras and streaming capabilities this device offers. */
+let camerasLogged = false;
+function logCameraStreams(cm: CameraModule): void {
+  if (camerasLogged) return;
+  camerasLogged = true;
+  try {
+    const cams = (cm as any).getCameras ? (cm as any).getCameras() : [];
+    for (const c of cams) {
+      const streams = c.getStreams().map((st: any) => st.description + " " + st.maxFrameRate + "Hz op" + st.operation + " fmt" + st.imageFormat);
+      print(LOG_PREFIX + "camera " + c.name + " type " + c.type + " at " + c.location + ": " + streams.join("; "));
+    }
+  } catch (e) {
+    print(LOG_PREFIX + "camera list unavailable: " + e);
   }
 }
 

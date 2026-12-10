@@ -191,6 +191,11 @@ export class BookPagesSurfaceProjector {
     };
   }
 
+  /** One World Query ray: the first surface hit along start->end (world), or null. Never rejects. */
+  probe(start: vec3, end: vec3): Promise<vec3 | null> {
+    return this.castRay(start, end).then((h) => (h ? h.position : null));
+  }
+
   // ---------------------------------------------------------------- internals
 
   private castRay(start: vec3, end: vec3): Promise<RayHit | null> {

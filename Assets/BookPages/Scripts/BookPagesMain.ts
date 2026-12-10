@@ -220,6 +220,8 @@ export class BookPagesMain extends BaseScriptComponent {
     this.edgeSnap.onTrackingFound = () => this.showTrackingHint(false);
     // A hand grabbing a piece or turning the page covers the book: hold the pose meanwhile.
     this.edgeSnap.holdPose = () => !!this.book && this.state === "placed" && this.book.isDragging;
+    // Lifting: depth along a ray through the book (the same World Query rays placement uses).
+    this.edgeSnap.depthProbe = (a, b) => (this.projector ? this.projector.probe(a, b) : Promise.resolve(null));
     this.setUpModelTracking();
 
     const glowBase = this.loadOutlineMaterial();

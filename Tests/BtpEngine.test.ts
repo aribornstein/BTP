@@ -38,6 +38,14 @@ test("I. Elective Affinities: the bird must be carried across the spine", () => 
   assert.deepEqual(done.d.beats, [true, true, true, true]);
 });
 
+test("I. Elective Affinities: a short catch pull is refused out loud", () => {
+  const r = play(0, [a("nest"), a("catch", 0.4)]);
+  assert.equal(r.s.unlocked, false);
+  assert.match(r.message, /all the way toward you/);
+  assert.equal(E.blocked(0, r.s, E.derive(0, r.s), a("catch", 0.4)), true);
+  assert.equal(E.blocked(0, r.s, E.derive(0, r.s), a("catch", 0.9)), false);
+});
+
 test("I. Elective Affinities: the door pins the nest; the nest caps the door", () => {
   const pinned = play(0, [a("nest"), a("catch"), a("door", 0.5), a("nest", 0.2)]);
   assert.equal(pinned.s.nest, 1);
@@ -122,8 +130,11 @@ test("V. Empire of Time: gates, wedge and the lamp", () => {
   const book = play(4, [a("time"), a("wedge"), place("wedge"), a("time", 0), place("ember")]);
   assert.equal(book.d.empire, true);
   assert.equal(book.d.solved, true);
+  // The ember cannot light the lamp before both gates stand open.
   const lampFirst = play(4, [place("ember"), a("time"), a("wedge"), place("wedge"), a("time", 0)]);
-  assert.equal(lampFirst.d.solved, true, "the lamp can be lit in either order");
+  assert.equal(lampFirst.s.lamp, false);
+  assert.equal(lampFirst.d.solved, false, "the lamp waits for both gates");
+  assert.match(play(4, [place("ember")]).message, /Both gates must stand open/);
 });
 
 const tap = (id: string): Act => ({ id, value: 1 });
@@ -230,26 +241,23 @@ test("Solved spreads ignore further input", () => {
   assert.deepEqual(E.reduce(0, done, a("door", 0)).state, done);
 });
 
-/** The storyboard's levels 0-3 are the port's 0, 1, 2 and 4 (IV, The Weight of Smoke, is Lens-only).
- *  II (storyboard level 1) is reworked for AR (an aimed mirror), so parity covers I, III and V. */
-const PORT_LEVEL = [0, 1, 2, 4];
-const PARITY_LEVELS = [0, 2, 3];
-const storyboardMeta = () => E.meta.filter((_, i) => i !== 3 && i !== 1);
+/** The storyboard engine now has all five spreads, so levels map one to one. */
+const PARITY_LEVELS: E.Level[] = [0, 1, 2, 3, 4];
 
-test("Parity: the port matches the storyboard engine on random play", () => {
+test("Parity: the port matches the storyboard engine on random play (L0-L4)", () => {
   const ids: Record<number, string[]> = {
     0: ["nest", "catch", "door", "bird"],
     1: ["apple", "mirror", "latch", "bird"],
     2: ["collar", "valve", "shard", "aim", "ice"],
-    3: ["time", "wedge", "ember"],
+    3: ["mirror", "twist", "train", "hatch", "bird"],
+    4: ["time", "wedge", "ember"],
   };
   let seed = 12345;
   const rnd = () => ((seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff);
-  const values = [0, 0.1, 0.2, 0.3, 0.32, 0.35, 0.5, 0.65, 0.7, 0.78, 0.8, 0.82, 0.9, 0.95, 1, 1.3, -0.2];
+  const values = [0, 0.1, 0.2, 0.3, 0.32, 0.35, 0.5, 0.52, 0.55, 0.6, 0.65, 0.7, 0.78, 0.8, 0.82, 0.9, 0.92, 0.95, 1, 1.3, -0.2];
   for (const level of PARITY_LEVELS) {
-    const port = PORT_LEVEL[level] as E.Level;
     for (let run = 0; run < 2000; run++) {
-      let mine: any = E.initial(port);
+      let mine: any = E.initial(level);
       let theirs: any = R.initial(level);
       for (let step = 0; step < 14; step++) {
         const id = ids[level][Math.floor(rnd() * ids[level].length)];
@@ -257,11 +265,13 @@ test("Parity: the port matches the storyboard engine on random play", () => {
         const roll = rnd();
         if (roll < 0.25) action.placed = true;
         else if (roll < 0.4) action.dropped = true;
-        const m = E.reduce(port, mine, action);
+        const m = E.reduce(level, mine, action);
         const t = R.reduce(level, theirs, action);
         assert.deepEqual(m.state, t.state, `state differs at level ${level}, run ${run}, step ${step}`);
         assert.equal(m.message, t.message, `message differs at level ${level}, run ${run}, step ${step}`);
-        assert.deepEqual(E.derive(port, m.state), R.derive(level, t.state));
+        assert.deepEqual(E.derive(level, m.state), R.derive(level, t.state));
+        assert.deepEqual(E.nextCue(level, m.state, E.derive(level, m.state)), R.nextCue(level, t.state, R.derive(level, t.state)));
+        assert.equal(E.stepHint(level, m.state, E.derive(level, m.state)), R.stepHint(level, t.state, R.derive(level, t.state)));
         mine = m.state;
         theirs = t.state;
       }
@@ -269,18 +279,16 @@ test("Parity: the port matches the storyboard engine on random play", () => {
   }
 });
 
-test("meta, progression and keepsakes match the storyboard exactly (IV aside)", () => {
-  assert.deepEqual(storyboardMeta(), R.meta.filter((_: unknown, i: number) => i !== 1));
-  // II keeps its title, goal, finish and keepsake; only its hints describe the aimed mirror.
-  for (const k of ["title", "goal", "finish", "keepsake"]) assert.deepEqual((E.meta[1] as any)[k], R.meta[1][k]);
-  const theirs = [0, 1, 2, 3].map((l) => R.initial(l));
-  const mine = ([0, 1, 2, 3, 4] as E.Level[]).map((l) => E.initial(l));
-  for (let l = 0; l < 4; l++) {
-    const port = PORT_LEVEL[l] as E.Level;
-    assert.equal(E.unlocked(mine, port), R.unlocked(theirs, l));
-    assert.deepEqual(E.carried(port), R.carried(l));
+test("meta, progression and keepsakes match the storyboard exactly (all five spreads)", () => {
+  assert.deepEqual(E.meta, R.meta);
+  assert.equal(R.meta.length, 5);
+  const theirs = PARITY_LEVELS.map((l) => R.initial(l));
+  const mine = PARITY_LEVELS.map((l) => E.initial(l));
+  assert.deepEqual(mine, theirs);
+  for (const l of PARITY_LEVELS) {
+    assert.equal(E.unlocked(mine, l), R.unlocked(theirs, l));
+    assert.deepEqual(E.carried(l), R.carried(l));
   }
-  // IV slots in without breaking the chain: it opens after III and opens V once solved.
   const smoke = E.meta[3];
   assert.equal(smoke.title, "The Weight of Smoke");
   assert.equal(smoke.hint.length, 3);
@@ -289,6 +297,8 @@ test("meta, progression and keepsakes match the storyboard exactly (IV aside)", 
     mine[3] = E.reduce(3, mine[3], step).state;
   }
   assert.equal(E.unlocked(mine, 4), true);
+  for (const k of ["TRAIN_ALIGN", "ALIGN_HALF", "APPLE_STOP", "MIRROR_WITHIN"]) assert.equal((E as any)[k], R[k]);
+  assert.deepEqual(R.TRAIN_SNAPS, [{ to: E.TRAIN_ALIGN, within: E.ALIGN_HALF }]);
 });
 
 test("feedback rules follow game.js", () => {

@@ -362,7 +362,7 @@ function changeCages(state: CagesState, derived: CagesDerived, id: string, v: nu
       return "The perch follows the nest.";
     case "catch":
       if (!derived.catchVisible) return "The perch still covers the catch.";
-      if (v < 0.65) return "";
+      if (v < 0.65) return "Pull the brass catch all the way toward you.";
       state.unlocked = true;
       return "Both doors are unlocked.";
     case "door":
@@ -529,6 +529,7 @@ function changeTime(state: TimeState, derived: TimeDerived, action: BtpAction, v
   if (action.id === "ember") {
     if (state.lamp) return "";
     if (!action.placed) return action.dropped ? "The ember sinks back into the fold." : "The ember is warm in your hand.";
+    if (!derived.gatesOpen) return "The lamp stays dark. Both gates must stand open before the ember can light it.";
     state.lamp = true;
     return (derive(4, state) as TimeDerived).empire
       ? "The lamp lights under a daylight sky. Night pools around it."
@@ -667,6 +668,8 @@ export function blocked(level: Level, state: SpreadState, derived: Derived, acti
       return !!d.latchVisible;
     case "time":
       return !d.dayOpen && s.time <= 0.2;
+    case "catch":
+      return level === 0 && !s.unlocked && d.catchVisible && action.value < 0.65;
     default:
       return false;
   }

@@ -23,11 +23,29 @@
   const devUnlock = new URLSearchParams(location.search).has('dev');
   const carriable = new Set(['wedge', 'bird', 'shard', 'ember']);
   let transient = {};
-  let hint = -1;
   let cueTimer = 0;
   let cue = null;
   let audio = null;
-  let soundOn = false;
+  let master = null;
+  let muted = false;
+  let tilt = 0;
+  let struck = false;
+  let missed = false;
+  let misses = 0;
+  let whisperOn = false;
+  let lastCreak = -Infinity;
+  const F = window.BTPFailRules;
+  const failStates = engine.meta.map(() => F.initialFailState());
+  const IDLE_MS = 10000;
+  const LAST = engine.meta.length - 1;
+  const shortHints = {
+    '0:nest': 'Slide the nest right', '0:catch': 'Pull the brass catch', '0:bird-door': 'Swing a door open', '0:bird': 'Carry the bird across',
+    '1:left-apple': 'Slide an apple left', '1:mirror': 'Turn the mirror', '2:frost-collar': 'Lift the frost collar',
+    '2:valve': 'Turn the valve wheel', '2:shard': 'Carry the shard up', '2:shard-aim': 'Slide the shard sideways',
+    '2:ice': 'Slide the casing left', '3:mirror': 'Twist the gilded mirror', '3:train': 'Push the train sideways',
+    '3:hatch': 'Lift the wagon lid', '3:bird': 'Carry the dove across', '4:sun': 'Slide the sun', '4:wedge': 'Carry the wedge',
+    '4:ember': 'Light the lamp'
+  };
 
   const startCopy = 'Drag an object and watch the facing page.';
   const mathAngle = (p, x, y) => Math.atan2(p.y - y, p.x - x) * 180 / Math.PI;
@@ -37,42 +55,68 @@
   const reached = new Set([0]);
   const canOpen = i => devUnlock || reached.has(i) || engine.unlocked(states, i);
 
+  // Audio: one context, created and resumed on the first user gesture; every voice disconnects when it ends.
+  function ensureAudio() {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return;
+    if (!audio) {
+      audio = new Ctx();
+      master = audio.createGain();
+      master.gain.value = muted ? 0 : .9;
+      master.connect(audio.destination);
+    }
+    if (audio.state === 'suspended') audio.resume().catch(() => {});
+  }
+  for (const type of ['pointerdown', 'keydown']) document.addEventListener(type, ensureAudio, { passive: true });
+
+  // [frequency, delay, duration, waveform, volume, endFrequency?, lowpass?]
+  const notes = {
+    blocked: [[132, 0, .13, 'triangle', .12], [184, .035, .085, 'sine', .09]],
+    click: [[510, 0, .17, 'triangle', .13], [732, .033, .12, 'sine', .1]],
+    unlock: [[329.63, 0, .27, 'triangle', .12], [493.88, .065, .29, 'sine', .12]],
+    fracture: [[785, 0, .08, 'triangle', .11], [410, .024, .17, 'sine', .15]],
+    creak: [[92, 0, .42, 'sawtooth', .07, 150, 420], [97, .03, .38, 'sawtooth', .05, 138, 380]],
+    peril: [[110, 0, .5, 'sine', .12], [116.5, 0, .5, 'sine', .12], [110, .55, .5, 'sine', .12], [116.5, .55, .5, 'sine', .12]],
+    fail: [[392, 0, .3, 'triangle', .13, 196], [293.7, .22, .35, 'triangle', .13, 130], [98, .5, .7, 'sawtooth', .09, 55, 500]],
+    solved: [[293.7, 0, .55, 'triangle', .1], [440, .085, .54, 'sine', .13], [587.3, .17, .66, 'sine', .14], [880, .34, .9, 'sine', .1]],
+    turn: [[360, 0, .38, 'sine', .08, 150], [196, .1, .42, 'triangle', .06, 90, 700]]
+  };
+
   function sound(name) {
-    if (!soundOn || !audio || audio.state !== 'running') return;
-    const notes = {
-      blocked: [[132, 0, .13, 'triangle', .12], [184, .035, .085, 'sine', .09]],
-      click: [[510, 0, .17, 'triangle', .13], [732, .033, .12, 'sine', .1]],
-      unlock: [[329.63, 0, .27, 'triangle', .12], [493.88, .065, .29, 'sine', .12]],
-      fracture: [[785, 0, .08, 'triangle', .11], [410, .024, .17, 'sine', .15]],
-      solved: [[293.7, 0, .55, 'triangle', .1], [440, .085, .54, 'sine', .13], [587.3, .17, .66, 'sine', .14]],
-      turn: [[217, 0, .14, 'sine', .09], [134, .05, .23, 'triangle', .07]]
-    };
-    for (const [frequency, delay, duration, waveform, volume] of notes[name]) {
+    if (muted || !audio || audio.state !== 'running' || !notes[name]) return;
+    for (const [frequency, delay, duration, waveform, volume, end, cutoff] of notes[name]) {
       const t = audio.currentTime + delay;
       const voice = audio.createOscillator();
       const gain = audio.createGain();
+      const chain = [voice, gain];
       voice.type = waveform;
-      voice.frequency.value = frequency;
+      voice.frequency.setValueAtTime(frequency, t);
+      if (end) voice.frequency.exponentialRampToValueAtTime(end, t + duration);
       gain.gain.setValueAtTime(.001, t);
       gain.gain.exponentialRampToValueAtTime(volume, t + .022);
       gain.gain.exponentialRampToValueAtTime(.001, t + duration);
-      voice.connect(gain).connect(audio.destination);
+      voice.connect(gain);
+      if (cutoff) {
+        const filter = audio.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.value = cutoff;
+        gain.connect(filter).connect(master);
+        chain.push(filter);
+      } else gain.connect(master);
+      voice.onended = () => chain.forEach(node => node.disconnect());
       voice.start(t);
-      voice.stop(t + duration);
+      voice.stop(t + duration + .05);
     }
   }
 
-  byId('sound').addEventListener('click', async () => {
-    const Audio = window.AudioContext || window.webkitAudioContext;
-    if (!Audio) return;
-    audio ||= new Audio();
-    soundOn = !soundOn;
-    byId('sound').setAttribute('aria-pressed', String(soundOn));
-    byId('sound').querySelector('span').textContent = soundOn ? 'Sound on' : 'Sound off';
-    if (soundOn) {
-      await audio.resume();
-      sound('click');
-    }
+  byId('sound').addEventListener('click', () => {
+    ensureAudio();
+    muted = !muted;
+    if (master) master.gain.value = muted ? 0 : .9;
+    byId('sound').setAttribute('aria-pressed', String(muted));
+    byId('sound').setAttribute('aria-label', muted ? 'Unmute sound' : 'Mute sound');
+    byId('sound').querySelector('span').textContent = muted ? 'Unmute' : 'Mute';
+    if (!muted) setTimeout(() => sound('click'), 30);
   });
 
   function notice(message, announce = false) {
@@ -90,23 +134,26 @@
     const nudge = motion ? range(now, nudgeAt, 260) : 1;
     const latch = motion ? range(now, latchAt, 540) : 1;
     const celebrate = motion ? range(now, solvedAt, 1070) : 1;
-    const turnP = turn && motion ? range(now, turn.start, 900) : 1;
+    const turnP = turn && motion ? range(now, turn.start, 1100) : 1;
     if (turn && turnP >= 1) turn = null;
-    const bookDone = level === 3 && states.every((_, i) => isComplete(i));
+    const bookDone = level === LAST && states.every((_, i) => isComplete(i));
     const finale = bookDone && motion ? range(now, solvedAt + 600, 2600) : undefined;
     const ui = {
       turn: turn && { ...turn, p: turnP },
       finale,
       drag,
       transient,
+      tilt,
+      now: Date.now(),
+      failed: failStates[level].failed,
       nudge: Math.sin(nudge * 5 * Math.PI) * (1 - nudge) * 5,
       latch: 1 - (1 - latch) ** 3,
       celebrate,
       cue
     };
-    // Flame and Frost: the whole book tips with the canonical tilt, so heat visibly climbs toward the ice.
+    // Flame and Frost: the whole book tips (a view-only flourish; never part of the engine state).
     const stage = document.querySelector('.stage');
-    if (stage) stage.style.transform = level === 2 && !reducedMotion.matches ? `rotate(${(14 * (Number(state.tilt) || 0)).toFixed(2)}deg)` : '';
+    if (stage) stage.style.transform = level === 2 && !reducedMotion.matches ? `rotate(${(8 * tilt).toFixed(2)}deg)` : '';
     const focused = document.activeElement;
     const key = figures.contains(focused) ? focused.dataset.key : null;
     figures.innerHTML = scene.render(level, state, derived, ui);
@@ -144,12 +191,14 @@
     const turn = byId('next');
     turn.disabled = !derived.solved;
     spread.classList.toggle('is-solved', derived.solved);
-    const caption = level < 3 || !derived.solved ? 'Turn page' : final ? 'Read again' : 'Continue';
+    const caption = level < LAST || !derived.solved ? 'Turn page' : final ? 'Read again' : 'Continue';
     turn.firstChild.textContent = `${caption} `;
   }
 
   function finish(now) {
     solvedAt = now;
+    hideWhisper();
+    syncDanger();
     notice(engine.meta[level].finish);
     byId('status').textContent = states.every((_, i) => isComplete(i)) ? 'Book complete' : 'Spread complete';
     syncChapterList();
@@ -158,6 +207,12 @@
 
   function apply(action) {
     const now = performance.now();
+    if (action.id === 'tilt') {
+      tilt = Math.max(-1, Math.min(1, Number(action.value) || 0));
+      queuePaint();
+      return;
+    }
+    if (failStates[level].failed) return;
     const before = state;
     const previous = derived;
     const result = engine.reduce(level, state, action);
@@ -166,79 +221,92 @@
     derived = engine.derive(level, state);
     const changed = Object.keys(state).some(key => before[key] !== state[key]);
     if (result.message && !derived.solved) notice(result.message);
-    if ((!before.stop && state.stop) || (state.wedge === 'placed' && before.wedge !== state.wedge)) {
-      latchAt = now;
-      sound('unlock');
-    } else if ((!before.unlocked && state.unlocked) || (!previous.exposed && derived.exposed) ||
-               (!previous.catchVisible && derived.catchVisible) || (!previous.nightOpen && derived.nightOpen)) {
-      sound('click');
-    } else if (!previous.loose && derived.loose) {
-      sound('fracture');
-    } else if (beatCount(derived) > beatCount(previous)) {
-      latchAt = now;
-      sound('click');
+    const heard = engine.soundFor(before, state, previous, derived);
+    if (heard) {
+      if (heard === 'unlock') latchAt = now;
+      if (heard === 'beat') latchAt = now;
+      sound(heard === 'beat' ? 'click' : heard);
     }
-    const blocked = action.value !== undefined && action.value >= .02 && !derived.solved && (
-      (action.id === 'door' && (!state.unlocked || !derived.catchVisible)) ||
-      (action.id === 'apple' && !state.stop && action.value > .355) ||
-      (action.id === 'ice' && (!derived.loose || (!derived.calm && action.value >= .65))) ||
-      (action.id === 'latch' && derived.latchVisible) ||
-      (action.id === 'time' && !derived.dayOpen && state.time <= .2)
-    );
+    const blocked = engine.blocked(level, state, derived, action);
     if (blocked && now - nudgeAt > 320) {
       nudgeAt = now;
       sound('blocked');
     }
+    if (blocked && !missed) { missed = true; misses += 1; }
+    if (changed && beatCount(derived) > beatCount(previous)) { misses = 0; hideWhisper(); }
+    if (!derived.solved) judge(before, action);
     if (derived.solved && !previous.solved) finish(now);
     if (changed || blocked || (action.id === 'latch' || action.id === 'catch')) queuePaint();
   }
 
-  function nextCue() {
-    switch (level) {
-      case 0:
-        if (!derived.catchVisible) return ['nest', 'right'];
-        if (!state.unlocked) return ['catch', 'down'];
-        if (!derived.birdFree) return ['bird-door', 'left'];
-        return ['bird', 'left'];
-      case 1:
-        if (state.stop || state.apple < .32) return ['left-apple', 'left'];
-        if (!derived.latchVisible) return ['mirror', 'right'];
-        return ['bird', 'place'];
-      case 2:
-        if (!derived.exposed) return ['frost-collar', 'up'];
-        if (state.valve < .9) return ['valve', 'clockwise'];
-        if (!derived.loose || derived.water < .6) return ['tilt', derived.refreeze > .3 ? 'left' : 'right'];
-        return ['ice', 'left'];
-      case 3:
-        if (derived.gatesOpen) return ['ember', 'left'];
-        if (state.wedge === 'placed') return ['sun', 'left'];
-        if (derived.wedgeVisible || (state.wedge === 'held' && derived.nightOpen)) return ['wedge', 'place'];
-        return ['sun', 'right'];
+  // Magritte losing conditions: a reckless strike raises danger; at 1 the spread breaks (this spread only).
+  function judge(before, action) {
+    const prev = failStates[level];
+    const verdict = F.evaluateFail(level, before, state, derived, action, prev);
+    if (verdict.fail.strikes <= prev.strikes) return;
+    if (struck) return; // one gesture, one strike
+    struck = true;
+    failStates[level] = verdict.fail;
+    if (verdict.justFailed) {
+      sound('fail');
+      byId('fail-text').textContent = verdict.failMessage;
+      byId('fail-retry').textContent = F.failMeta(verdict.fail.failReason)?.retryLabel || 'Try spread again';
+      byId('fail-card').hidden = false;
+      releaseCapture();
+      drag = null;
+      book.classList.remove('grabbing');
+      transient = {};
+      notice(verdict.failMessage, true);
+      setTimeout(() => byId('fail-retry').focus({ preventScroll: true }), 0);
+    } else {
+      if (verdict.fail.danger >= .6 && prev.danger < .6) sound('peril');
+      if (verdict.warning) notice(verdict.warning, true);
     }
+    syncDanger();
+    queuePaint();
   }
+
+  function syncDanger() {
+    const f = failStates[level];
+    const meter = byId('danger');
+    meter.hidden = f.danger <= 0 && !f.failed;
+    meter.style.setProperty('--danger', String(f.danger));
+    meter.setAttribute('aria-valuenow', f.danger.toFixed(2));
+    spread.classList.toggle('shiver', f.danger >= .6 && !derived.solved);
+  }
+
   const beatCount = d => (d.beats || []).filter(Boolean).length;
 
-  function scheduleCue(delay = 3500) {
-    clearTimeout(cueTimer);
+  // Hints are quiet: five words, only after two failed attempts or ten idle seconds.
+  function hideWhisper() {
+    whisperOn = false;
     cue = null;
-    if (derived.solved || drag) return;
-    cueTimer = setTimeout(() => {
-      cue = nextCue();
-      queuePaint();
-    }, delay);
+    byId('whisper').textContent = '';
+    queuePaint();
   }
 
-  function showHint(index) {
-    hint = index;
-    byId('hint').setAttribute('aria-expanded', String(hint >= 0));
-    byId('hint').textContent = hint < 0 ? 'Hint' : 'Hide hint';
-    const panel = byId('hint-card');
-    panel.hidden = hint < 0;
-    if (hint < 0) return;
-    const hints = engine.meta[level].hint;
-    byId('hint-index').textContent = `Hint ${hint + 1} of ${hints.length}`;
-    byId('hint-text').textContent = hints[hint];
-    byId('hint-next').disabled = hint >= hints.length - 1;
+  function showWhisper() {
+    if (derived.solved || failStates[level].failed || drag || turn) return;
+    const next = engine.nextCue(level, state, derived);
+    if (!next) return;
+    const text = shortHints[`${level}:${next[0]}`];
+    if (!text) return;
+    whisperOn = true;
+    cue = next;
+    byId('whisper').textContent = text;
+    queuePaint();
+  }
+
+  function armIdle() {
+    clearTimeout(cueTimer);
+    if (derived.solved || failStates[level].failed) return;
+    cueTimer = setTimeout(showWhisper, IDLE_MS);
+  }
+
+  function scheduleCue() {
+    if (misses < 2) hideWhisper();
+    else showWhisper();
+    armIdle();
   }
 
   function releaseCapture() {
@@ -253,9 +321,16 @@
     nudgeAt = latchAt = solvedAt = -Infinity;
     level = index;
     reached.add(index);
-    if (reset) states[index] = engine.initial(index);
+    if (reset) {
+      states[index] = engine.initial(index);
+      failStates[index] = F.initialFailState();
+      if (index === 2) tilt = 0;
+    }
+    byId('fail-card').hidden = !failStates[index].failed;
     state = states[index];
     derived = engine.derive(level, state);
+    misses = 0;
+    struck = false;
     const meta = engine.meta[level];
     byId('folio').textContent = scene.roman[level];
     byId('title').textContent = meta.title;
@@ -263,9 +338,12 @@
     byId('surface').innerHTML = scene.surface(level);
     byId('status').textContent = derived.solved ? 'Spread complete' : '';
     notice(derived.solved ? meta.finish : startCopy);
+    byId('tilt-note').hidden = level !== 2;
+    spread.classList.toggle('tilting', level === 2);
     syncChapterList();
-    showHint(-1);
-    scheduleCue(2800);
+    syncDanger();
+    hideWhisper();
+    armIdle();
     book.classList.remove('book-turn');
     void book.getBoundingClientRect();
     book.classList.add('book-turn');
@@ -282,7 +360,7 @@
   }
 
   function startPointer(event) {
-    if (drag || turn || derived.solved || event.button !== 0) return;
+    if (drag || turn || derived.solved || failStates[level].failed || event.button !== 0) return;
     const handle = event.target.closest('.handle');
     if (!handle) return;
     event.preventDefault();
@@ -298,8 +376,11 @@
       onRim: Math.hypot(p.x - pivotX, p.y - pivotY) > 15
     };
     transient = {};
+    struck = false;
+    missed = false;
+    if (!whisperOn) hideWhisper();
+    clearTimeout(cueTimer);
     book.classList.add('grabbing');
-    scheduleCue();
     book.setPointerCapture(event.pointerId);
     queuePaint();
   }
@@ -326,6 +407,10 @@
     if (carriable.has(drag.id) && !drag.moved) apply({ id: drag.id });
     drag.moved = true;
     drag.point = point;
+    if (['door', 'hatch', 'twist', 'train', 'nest', 'catch'].includes(drag.id) && performance.now() - lastCreak > 700) {
+      lastCreak = performance.now();
+      sound('creak');
+    }
     if (drag.axis === 'free') {
       queuePaint();
       return;
@@ -344,35 +429,44 @@
     transient = {};
     book.classList.remove('grabbing');
     if (drop) apply({ id: finished.id, placed: scene.inSeat(level, finished.id, bookPoint(event)), dropped: true });
+    else if (!finished.moved && !cancelled && finished.id === 'twist') apply({ id: 'mirror' });
+    else if (!finished.moved && !cancelled && finished.id === 'hatch') apply({ id: 'hatch' });
     if (finished.moved && !derived.solved) {
       notice(byId('instruction').textContent, true);
     }
-    scheduleCue(finished.moved ? 2750 : 1350);
+    scheduleCue();
     queuePaint();
   }
 
   function keyboard(event) {
     const target = event.target.closest('.handle');
-    if (!target || derived.solved || drag) return;
+    if (!target || derived.solved || drag || failStates[level].failed) return;
     const keys = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Enter', ' '];
     if (!keys.includes(event.key)) return;
     event.preventDefault();
+    struck = false;
+    missed = false;
     const { id, value, axis, sign } = target.dataset;
     const activate = event.key === 'Enter' || event.key === ' ';
     if (id === 'wedge') {
       apply({ id, placed: state.wedge === 'held' });
     } else if (carriable.has(id)) {
       apply({ id, placed: true });
+    } else if (id === 'twist') {
+      apply({ id: 'mirror' });
+    } else if (id === 'hatch') {
+      apply({ id, value: 1 });
     } else if (id === 'tilt') {
       const positive = event.key === 'ArrowRight' || event.key === 'ArrowDown' || activate;
-      apply({ id, value: (Number(state.tilt) || 0) + (positive ? .1 : -.1) });
+      apply({ id, value: tilt + (positive ? .1 : -.1) });
     } else if (['catch', 'ice', 'latch'].includes(id)) {
       apply({ id, value: 1 });
     } else {
       const positive = event.key === 'ArrowRight' || event.key === 'ArrowDown';
       const factor = axis === 'rotate' ? 1 : Number(sign);
       const step = activate ? .15 : (positive ? 1 : -1) * factor * .125;
-      const current = typeof state[id] === 'number' ? state[id] : Number(value);
+      const key = id === 'train' ? 'trainX' : id;
+      const current = typeof state[key] === 'number' ? state[key] : Number(value);
       apply({ id, value: current + step });
     }
     if (!derived.solved) notice(byId('instruction').textContent, true);
@@ -388,14 +482,12 @@
   book.addEventListener('keydown', keyboard);
   // Tip the book from anywhere on Flame and Frost: Q raises the flame page, E lowers it.
   document.addEventListener('keydown', event => {
-    if (level !== 2 || derived.solved || drag || event.altKey || event.ctrlKey || event.metaKey) return;
+    if (level !== 2 || drag || event.altKey || event.ctrlKey || event.metaKey) return;
     if (event.target.closest?.('input, textarea, select')) return;
     const key = event.key.toLowerCase();
     if (key !== 'q' && key !== 'e') return;
     event.preventDefault();
-    apply({ id: 'tilt', value: (Number(state.tilt) || 0) + (key === 'e' ? .1 : -.1) });
-    if (!derived.solved) notice(byId('instruction').textContent, true);
-    queuePaint();
+    apply({ id: 'tilt', value: tilt + (key === 'e' ? .1 : -.1) });
   });
 
   byId('chapters').addEventListener('click', event => {
@@ -405,30 +497,53 @@
     load(Number(target.dataset.level));
   });
   byId('reset').addEventListener('click', () => load(level, true));
-  byId('hint').addEventListener('click', () => showHint(hint < 0 ? 0 : -1));
-  byId('hint-next').addEventListener('click', () => showHint(Math.min(hint + 1, engine.meta[level].hint.length - 1)));
+  byId('fail-retry').addEventListener('click', () => load(level, true));
   byId('next').addEventListener('click', () => {
     if (!derived.solved) return;
     sound('turn');
-    if (level < 3) {
+    if (level < LAST) {
       const from = level;
       load(level + 1, false, true);
-      turn = { from, to: level, start: performance.now(), keepsake: engine.meta[from].keepsake };
+      // The keepsake the engine says the new spread arrives with rides the turning leaf.
+      turn = { from, to: level, start: performance.now(), keepsake: engine.carried(level) };
       queuePaint();
       return;
     }
     const unfinished = states.findIndex((_, i) => !isComplete(i));
     if (unfinished >= 0) load(unfinished, false, true);
     else {
-      states.forEach((_, i) => { states[i] = engine.initial(i); });
+      states.forEach((_, i) => { states[i] = engine.initial(i); failStates[i] = F.initialFailState(); });
       reached.clear();
+      tilt = 0;
       load(0, false, true);
     }
   });
 
+  // Paper-theatre depth: layers drift against the pointer; motes cross the spine from sun to moon.
+  const layers = Array.from(document.querySelectorAll('.depth-layers [data-depth]'));
+  document.addEventListener('pointermove', event => {
+    if (reducedMotion.matches) return;
+    const px = event.clientX / innerWidth - .5;
+    const py = event.clientY / innerHeight - .5;
+    for (const layer of layers) {
+      const depth = Number(layer.dataset.depth);
+      layer.style.transform = `translate(${(px * depth * 2).toFixed(2)}px, ${(py * depth).toFixed(2)}px)`;
+    }
+  }, { passive: true });
+  const motes = byId('motes');
+  for (let i = 0; i < 24; i++) {
+    const mote = document.createElement('i');
+    mote.className = 'mote';
+    const rnd = k => ((Math.sin(i * 12.9898 + k * 78.233) * 43758.5453) % 1 + 1) % 1;
+    mote.style.cssText = `--x:${(34 + rnd(1) * 32).toFixed(1)}%;--y:${(8 + rnd(2) * 84).toFixed(1)}%;--s:${(2 + rnd(3) * 4).toFixed(1)}px;` +
+      `--dur:${(9 + rnd(4) * 9).toFixed(1)}s;--delay:${(-rnd(5) * 14).toFixed(1)}s;--dy:${((rnd(6) - .5) * 70).toFixed(0)}px`;
+    motes.append(mote);
+  }
+  setInterval(() => { if (level === 3 && state.lit && !document.hidden) queuePaint(); }, 1000);
+
   load(0);
-  for (const name of ['reflection', 'flame-frost', 'empire', 'apple', 'nest', 'bird-flight']) {
+  for (const name of ['reflection.webp', 'flame-frost.webp', 'spread4.png', 'empire.webp', 'apple.webp', 'nest.webp', 'bird-flight.webp']) {
     const asset = new Image();
-    asset.src = `art/${name}.webp`;
+    asset.src = `art/${name}`;
   }
 })();

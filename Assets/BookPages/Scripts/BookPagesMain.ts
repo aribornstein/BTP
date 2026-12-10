@@ -17,6 +17,7 @@ import { BookPagesCropSelector, BookPagesCropRejection } from "./BookPagesCropSe
 import { BookPagesSurfaceProjector } from "./BookPagesSurfaceProjector";
 import { BookPagesOutline } from "./BookPagesOutline";
 import { BookPagesEdgeSnap } from "./BookPagesEdgeSnap";
+import { BookPoseModelTracking } from "./BookPoseModelTracking";
 import type { Level } from "./Btp/BtpEngine";
 
 /** Development only: the spread the book opens on (0 = spread I). Must be 0 when shipped. */
@@ -128,6 +129,15 @@ export class BookPagesMain extends BaseScriptComponent {
   @hint("Log tracker state changes")
   trackingDebug: boolean = false;
 
+  @input
+  @allowUndefined
+  @hint("Book keypoint model (Assets/BookPages/ML/bookpose_256.onnx); empty = classic tracker")
+  bookPoseModel: MLAsset;
+
+  @input
+  @hint("Track the placed book with the keypoint model when it is set (edge tracker stays the fallback)")
+  useMLTracking: boolean = true;
+
   private camera: Camera | null = null;
   private selector: BookPagesCropSelector = null;
   private projector: BookPagesSurfaceProjector = null;
@@ -204,6 +214,7 @@ export class BookPagesMain extends BaseScriptComponent {
       debugTelemetry: this.trackingDebug,
     });
     this.edgeSnap.onAnchorUpdated = (q) => this.onAnchorMoved(q);
+    this.setUpModelTracking();
 
     const glowBase = this.loadOutlineMaterial();
     this.outline = new BookPagesOutline(glowBase);
@@ -247,6 +258,26 @@ export class BookPagesMain extends BaseScriptComponent {
     // instead of skipping a fade or flinging an eased bird. Tracking and timeouts use real time.
     if (this.book) this.book.update(Math.min(dt, MAX_ANIM_DT));
     this.updateOutline(dt);
+  }
+
+  /**
+   * Optional SnapML tracking: with a Book Pose Model assigned, an MLComponent is created on this
+   * object (once EdgeSnap has the camera) and its detections lead the tracker, the edge detector
+   * behind them. Anything missing or failing leaves the classic tracker exactly as it was.
+   */
+  private setUpModelTracking(): void {
+    if (!this.useMLTracking || !this.continuousTracking) return;
+    if (!this.bookPoseModel || isNull(this.bookPoseModel)) {
+      print("[BookPagesMain] no Book Pose Model assigned: classic edge tracker");
+      return;
+    }
+    try {
+      const model = new BookPoseModelTracking(this.getSceneObject(), this.bookPoseModel);
+      this.edgeSnap.setTrackerModel(model);
+      print("[BookPagesMain] Book Pose Model assigned: ML tracking with edge fallback");
+    } catch (e) {
+      print("[BookPagesMain] ML tracking unavailable, classic edge tracker: " + e);
+    }
   }
 
   /**

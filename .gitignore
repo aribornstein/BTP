@@ -61,3 +61,8 @@ tools/booktrack-ml/runs/
 tools/booktrack-ml/**/*.pt
 tools/booktrack-ml/**/*.onnx
 tools/booktrack-ml/**/*.zip
+
+# Generated preview renders and Python bytecode caches
+tools/ff-preview/out/
+__pycache__/
+*.pyc

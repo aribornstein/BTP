@@ -148,7 +148,7 @@ function makeReader(getScene) {
   return fn;
 }
 
-function rig({ continuousTracking = true, cameraModule = null, follow = 10 } = {}) {
+function rig({ continuousTracking = true, cameraModule = null, follow = 10, model = null } = {}) {
   let scene = {};
   const polls = { n: 0 };
   const inner = new BookFrameSource({
@@ -160,6 +160,7 @@ function rig({ continuousTracking = true, cameraModule = null, follow = 10 } = {
     pollFrame: (t) => { polls.n++; return inner.pollFrame(t); },
   };
   const snap = new BookPagesEdgeSnap(camera, true, { continuousTracking, trackingHz: FPS, followSpeed: follow }, { frameSource: source });
+  if (model) snap.setTrackerModel(model);
   const moves = [];
   snap.onAnchorUpdated = (q) => moves.push(q);
   const history = [];
@@ -274,6 +275,52 @@ test("continuousTracking = false keeps the legacy one-shot behaviour", async () 
   // one-shot refine with no usable camera hands the quad back untouched
   const legacy = new BookPagesEdgeSnap(null, true);
   assert.equal(await legacy.refine(placed), placed);
+});
+
+// ================================================================ SnapML primary detector seam
+
+/** A TrackerModel stand-in: returns `quadAt()` (image uv, TL TR BL BR) or null, and records setActive. */
+function fakeModel(quadAt) {
+  const m = { active: [], calls: 0, attached: [] };
+  m.attachCamera = (t) => m.attached.push(t);
+  m.setActive = (a) => m.active.push(a);
+  m.detector = () => { m.calls++; const q = quadAt(); return q ? { quad: q, confidence: .9 } : null; };
+  return m;
+}
+
+test("model detector leads the tracker; inference runs only while tracking", () => {
+  let pose = BASE;
+  const model = fakeModel(() => renderFrame(pose).expected);
+  const r = rig({ model });
+  assert.deepEqual(model.active, [false], "idle until tracking");
+  r.snap.beginTracking(worldQuad(BASE));
+  assert.equal(model.active.at(-1), true);
+  r.run(3, (k) => noisy(BASE, k));
+  pose = { cx: .54 };
+  r.run(FPS * 2, (k) => ({ ...pose, seed: 300 + k }));
+  assert.ok(model.calls > 0, "model consulted");
+  assert.ok(worldErr(r.snap.getAnchorQuad(), worldQuad(pose)) < 1.5, "followed the model's quad");
+  r.snap.stopTracking();
+  assert.equal(model.active.at(-1), false);
+});
+
+test("model with no result (or a disabled model) falls back to the classic edge tracker", () => {
+  const model = fakeModel(() => null);
+  const r = rig({ model });
+  r.snap.beginTracking(worldQuad(BASE));
+  r.run(FPS, (k) => noisy(BASE, k));
+  const moved = { cx: .54 };
+  r.run(FPS * 2, (k) => ({ ...moved, seed: 400 + k }));
+  assert.ok(model.calls > 0);
+  assert.ok(worldErr(r.snap.getAnchorQuad(), worldQuad(moved)) < 2.0, "edges still track the slide");
+
+  // A model whose setActive throws is dropped, tracking carries on.
+  const bad = fakeModel(() => null);
+  bad.setActive = () => { throw new Error("boom"); };
+  const b = rig({ model: bad });
+  assert.equal(b.snap.beginTracking(worldQuad(BASE)), true);
+  b.run(5, (k) => noisy(BASE, k));
+  assert.equal(b.snap.isTracking, true);
 });
 
 // ================================================================ review fixes: regression coverage

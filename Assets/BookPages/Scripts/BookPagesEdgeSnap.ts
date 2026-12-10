@@ -18,7 +18,9 @@
 
 import type { BookPagesSurfaceQuad } from "./BookPagesSceneContracts";
 import { BookFrameSource } from "./BookFrameSource";
-import { BookTrackerCore } from "./BookTrackerCore";
+import { BookTrackerCore, createLocalEdgesDetector } from "./BookTrackerCore";
+import { withFallbackDetector } from "./BookPoseModelTracking";
+import type { TrackerModel } from "./BookPoseModelTracking";
 import { WORLD_ONE_EURO } from "./BookTrackerTypes";
 import type { FrameSourceAdapter, GrayFrame, TrackerTelemetry } from "./BookTrackerTypes";
 import { dampFollow, OneEuroVec3Filter } from "./OneEuroFilter";
@@ -150,6 +152,8 @@ export class BookPagesEdgeSnap {
   private followBuf = new Float64Array(12);
   private scaled = new Float32Array(0);
   private scaledFrame: GrayFrame = { gray: this.scaled, width: 0, height: 0, timestampSec: 0, source: "texture" };
+  /** Optional SnapML detector tried before the classic edge detector (null: edges only). */
+  private model: TrackerModel | null = null;
   /** Called whenever the anchor moved (world quad, TL, TR, BR, BL). */
   onAnchorUpdated: ((q: BookPagesSurfaceQuad) => void) | null = null;
 
@@ -182,6 +186,22 @@ export class BookPagesEdgeSnap {
   }
 
   /**
+   * Use a model-backed detector as the tracker's primary detector; the classic LocalBookEdges
+   * detector stays the fallback whenever the model has no result. Null removes it.
+   */
+  setTrackerModel(model: TrackerModel | null): void {
+    this.model = model || null;
+    if (!this.model) return;
+    try {
+      if (this.camTexture) this.model.attachCamera(this.camTexture);
+      this.model.setActive(this.tracking);
+    } catch (e) {
+      print(LOG_PREFIX + "tracker model refused, classic tracker only: " + e);
+      this.model = null;
+    }
+  }
+
+  /**
    * Begin continuous tracking from a placed (snapped or framed) quad. No-op returning false
    * when continuousTracking is off (legacy one-shot behaviour) or the camera is unusable.
    */
@@ -197,7 +217,12 @@ export class BookPagesEdgeSnap {
       if (!this.tracker) {
         // Detections are smoothed in world space (worldFilters), not in image uv: the tracker
         // hands back each accepted quad unfiltered.
-        this.tracker = this.deps.tracker || new BookTrackerCore({ smoother: PASS_THROUGH, autoLock: false });
+        this.tracker = this.deps.tracker || new BookTrackerCore({
+          smoother: PASS_THROUGH,
+          autoLock: false,
+          // The model (when set) first, the classic edge detector whenever it has nothing.
+          detector: withFallbackDetector(() => (this.model ? this.model.detector : null), createLocalEdgesDetector()),
+        });
       }
       this.tracker.reset();
       this.stampedPose = null;
@@ -214,6 +239,7 @@ export class BookPagesEdgeSnap {
       this.tracking = true;
       this.lastState = "";
       this.hud = { tracking: true, tracker: null, frameSource: this.frameSource.getMode(), anchorLagCm: 0, corrections: 0 };
+      this.setModelActive(true);
       return true;
     } catch (e) {
       print(LOG_PREFIX + "tracking could not start, keeping one-shot placement: " + e);
@@ -236,6 +262,17 @@ export class BookPagesEdgeSnap {
       // ignore
     }
     this.hud.tracking = false;
+    this.setModelActive(false);
+  }
+
+  private setModelActive(active: boolean): void {
+    if (!this.model) return;
+    try {
+      this.model.setActive(active);
+    } catch (e) {
+      print(LOG_PREFIX + "tracker model error, classic tracker only: " + e);
+      this.model = null;
+    }
   }
 
   /** Start the camera ahead of time (when a crop starts), so a frame is ready when it ends. */
@@ -273,6 +310,14 @@ export class BookPagesEdgeSnap {
         const texture = cameraModule.requestCamera(request);
         this.colorCam = lens;
         this.camTexture = texture;
+        if (this.model) {
+          try {
+            this.model.attachCamera(texture);
+          } catch (e) {
+            print(LOG_PREFIX + "tracker model refused the camera, classic tracker only: " + e);
+            this.model = null;
+          }
+        }
         (texture.control as CameraTextureProvider).onNewFrame.add(() => {
           this.frameReady = true;
           // The camera stream cannot be released (no API, one request per scene), so at least

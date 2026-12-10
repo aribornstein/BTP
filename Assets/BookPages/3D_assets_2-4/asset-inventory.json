@@ -1,0 +1,222 @@
+[
+  {
+    "page": "2 - The Treachery of Reflection",
+    "file": "brass-rail-latch.glb",
+    "size_cm_xyz": [
+      3.8,
+      0.92,
+      1.71
+    ],
+    "triangles": 2284
+  },
+  {
+    "page": "2 - The Treachery of Reflection",
+    "file": "broken-silver-shard.glb",
+    "size_cm_xyz": [
+      2.01,
+      0.37,
+      1.78
+    ],
+    "triangles": 1058
+  },
+  {
+    "page": "2 - The Treachery of Reflection",
+    "file": "charcoal-bowler.glb",
+    "size_cm_xyz": [
+      4.64,
+      3.67,
+      2.19
+    ],
+    "triangles": 1820
+  },
+  {
+    "page": "2 - The Treachery of Reflection",
+    "file": "green-apple.glb",
+    "size_cm_xyz": [
+      3.16,
+      2.87,
+      3.54
+    ],
+    "triangles": 5144
+  },
+  {
+    "page": "2 - The Treachery of Reflection",
+    "file": "ivory-dove3d.glb",
+    "size_cm_xyz": [
+      3.33,
+      1.28,
+      2.56
+    ],
+    "triangles": 13408
+  },
+  {
+    "page": "2 - The Treachery of Reflection",
+    "file": "silver-hinge-mirror.glb",
+    "size_cm_xyz": [
+      4.9,
+      1.55,
+      5.94
+    ],
+    "triangles": 12602
+  },
+  {
+    "page": "3 - Flame and Frost",
+    "file": "brass-heat-valve.glb",
+    "size_cm_xyz": [
+      2.74,
+      1.46,
+      2.81
+    ],
+    "triangles": 3948
+  },
+  {
+    "page": "3 - Flame and Frost",
+    "file": "flame-woman-relief.glb",
+    "size_cm_xyz": [
+      11.78,
+      3.89,
+      13.68
+    ],
+    "triangles": 632
+  },
+  {
+    "page": "3 - Flame and Frost",
+    "file": "frost-woman-relief.glb",
+    "size_cm_xyz": [
+      11.66,
+      3.99,
+      13.35
+    ],
+    "triangles": 640
+  },
+  {
+    "page": "3 - Flame and Frost",
+    "file": "glacial-casing.glb",
+    "size_cm_xyz": [
+      4.18,
+      3.16,
+      4.22
+    ],
+    "triangles": 3992
+  },
+  {
+    "page": "3 - Flame and Frost",
+    "file": "ivory-baluster.glb",
+    "size_cm_xyz": [
+      2.4,
+      2.4,
+      10.96
+    ],
+    "triangles": 6168
+  },
+  {
+    "page": "3 - Flame and Frost",
+    "file": "refracting-shard.glb",
+    "size_cm_xyz": [
+      2.01,
+      0.37,
+      1.78
+    ],
+    "triangles": 1058
+  },
+  {
+    "page": "3 - Flame and Frost",
+    "file": "sculpted-fire.glb",
+    "size_cm_xyz": [
+      2.76,
+      1.96,
+      5.5
+    ],
+    "triangles": 6048
+  },
+  {
+    "page": "4 - The Empire of Time",
+    "file": "cast-brass-wedge.glb",
+    "size_cm_xyz": [
+      2.55,
+      1.48,
+      1.04
+    ],
+    "triangles": 1344
+  },
+  {
+    "page": "4 - The Empire of Time",
+    "file": "day-garden-gate.glb",
+    "size_cm_xyz": [
+      5.37,
+      0.96,
+      4.72
+    ],
+    "triangles": 21488
+  },
+  {
+    "page": "4 - The Empire of Time",
+    "file": "daylight-lamp.glb",
+    "size_cm_xyz": [
+      1.54,
+      1.54,
+      5.31
+    ],
+    "triangles": 2684
+  },
+  {
+    "page": "4 - The Empire of Time",
+    "file": "gold-sun.glb",
+    "size_cm_xyz": [
+      3.56,
+      0.38,
+      3.56
+    ],
+    "triangles": 3200
+  },
+  {
+    "page": "4 - The Empire of Time",
+    "file": "ivory-crescent.glb",
+    "size_cm_xyz": [
+      2.2,
+      0.24,
+      3.07
+    ],
+    "triangles": 2652
+  },
+  {
+    "page": "4 - The Empire of Time",
+    "file": "lamp-ember.glb",
+    "size_cm_xyz": [
+      2.01,
+      0.37,
+      1.78
+    ],
+    "triangles": 1058
+  },
+  {
+    "page": "4 - The Empire of Time",
+    "file": "night-garden-gate.glb",
+    "size_cm_xyz": [
+      5.37,
+      0.96,
+      4.72
+    ],
+    "triangles": 21488
+  },
+  {
+    "page": "4 - The Empire of Time",
+    "file": "silent-winter-tree.glb",
+    "size_cm_xyz": [
+      5.34,
+      1.31,
+      5.66
+    ],
+    "triangles": 7424
+  },
+  {
+    "page": "4 - The Empire of Time",
+    "file": "spine-monument.glb",
+    "size_cm_xyz": [
+      2.21,
+      1.86,
+      4.77
+    ],
+    "triangles": 2096
+  }
+]

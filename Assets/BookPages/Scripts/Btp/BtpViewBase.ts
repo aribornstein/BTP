@@ -48,6 +48,7 @@ const JO_TEXTURE_TINTS: [string, vec3][] = [
   ["atlas", new vec3(0.9, 0.85, 0.8)],
 ];
 
+
 const joUnmatched: { [name: string]: boolean } = {};
 
 function joTextureTint(name: string): vec3 {
@@ -119,6 +120,24 @@ export function lightJoProp(obj: SceneObject, floor: number, tint?: vec3): void 
           // no texture input
         }
         const base = readVec(pass, "baseColorFactor") || readVec(pass, "baseColor") || new vec3(1, 1, 1);
+        // A tinted textured prop (spread IV's generated ones): the room's light bleaches its texture
+        // toward white, so the texture is drawn through its own hue (the tint, brightest channel
+        // at 1). Dark iron stays dark, red trim reads red, stone reads warm; the glow underneath
+        // stays low so it does not wash the pattern out.
+        if (textured && tint) {
+          try {
+            const bc = pass.baseColorFactor;
+            if (bc !== undefined && bc !== null) {
+              const top = Math.max(tint.x, tint.y, tint.z, 1e-3);
+              const h = new vec3(tint.x / top, tint.y / top, tint.z / top);
+              pass.baseColorFactor = bc.w === undefined
+                ? new vec3(bc.x * h.x, bc.y * h.y, bc.z * h.z)
+                : new vec4(bc.x * h.x, bc.y * h.y, bc.z * h.z, bc.w);
+            }
+          } catch (e) {
+            // no base colour factor on this shader
+          }
+        }
         const colour = textured ? tint || joTextureTint(src.name) : base;
         const own = readVec(pass, "emissiveFactor") || new vec3(0, 0, 0);
         const g = new vec3(

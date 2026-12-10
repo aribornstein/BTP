@@ -5,17 +5,21 @@
  *   - two green apples that slide together, one per page (left one strikes the brass stop),
  *   - the brass stop on the left page's rail, which swings clear once the bird lands on its
  *     reflection,
- *   - the hinged silver mirror on the right page: swung open it shows the stop's reflection,
- *     which a hand cannot touch (only something that can live in a reflection: the bird),
- *   - the bird waiting at the gutter, and a bowler on the left page.
+ *   - the hinged silver mirror on the right page, aimed by turning it: it shows the bowler, the
+ *     stop (whose reflection a hand cannot touch) or the bird at the gutter, by its angle. A
+ *     shimmer on the glass warms as it nears the angle the step wants; a hand near the glass
+ *     meets its own reflection there, stopped at the surface,
+ *   - the bird waiting at the gutter: found by the mirror it flies into the glass and rides the
+ *     reflection; turned back to the stop it lands on it and the real stop swings clear,
+ *   - a bowler on the left page, and a thread between the twin apples while one is moved.
  * Solved: the bird flies out of the mirror with a shard of it (the keepsake for spread III).
  * Must not: read input, touch UI, or change engine state.
  */
 
 import type { BtpBookFrame } from "./BtpBookFrame";
-import { APPLE_STOP } from "./BtpEngine";
+import { APPLE_STOP, mirrorAt } from "./BtpEngine";
 import type { BtpActionId, Derived, ReflectionDerived, ReflectionState, SpreadState } from "./BtpEngine";
-import { BRASS, CUE, WARM, dim, meshObject, setGlow, unitBox, unitSphere } from "./BtpPrims";
+import { BRASS, CUE, IVORY, WARM, dim, meshObject, setGlow, unitBox, unitSphere } from "./BtpPrims";
 import type { BtpDragView, BtpHandle, BtpSpreadView } from "./BtpSpreadTypes";
 import { BtpViewBase, Piece, findChild, lerp } from "./BtpViewBase";
 
@@ -29,13 +33,18 @@ const STOP_X = 133;
 const STOP_Y = 306;
 const MIRROR_X = 600;
 const MIRROR_Y = 300;
-/** By hand the mirror's swing takes a longer drag (cm for the whole 0..1), and it clicks fully
- *  open once past three quarters and fully shut near closed, so jitter cannot flicker it
- *  across the open threshold (0.78). */
-/** A short push swings the pane: ~3 cm of hand travel reaches the open detent (9 cm was stiff). */
-const MIRROR_SPAN_CM = 6;
-const MIRROR_STOPS = [{ to: 1, within: 0.45 }, { to: 0, within: 0.2 }];
-const MIRROR_MAX_DEG = 50;
+/** Hand travel (cm) for the mirror's whole swing: long enough to aim it between the three things
+ *  it can show, short enough to sweep in one reach. */
+const MIRROR_SPAN_CM = 10;
+/** The pane turns this far on its hinge over the whole swing. */
+const MIRROR_MAX_DEG = 70;
+/** The detent the step wants clicks within this of its angle (the engine shows it a little wider). */
+const MIRROR_SNAP = 0.05;
+/** How far either side of an angle a reflection fades in, and the shimmer starts to warm. */
+const SIGHT_FADE = 0.14;
+const SHIMMER_FADE = 0.3;
+/** A hand nearer the glass than this (cm, x the prop scale) sees itself reflected. */
+const HAND_SEEN_CM = 9;
 const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
 const LATCH_SPAN = 39;
 const GUTTER = { x: 450, y: 508 };
@@ -43,7 +52,6 @@ const SHARD_AT = { x: 450, y: 545 };
 const BOWLER = { x: 330, y: 480 };
 /** The mirror's oval centre, in Jo's prop units (cm at her 12 cm page). */
 const OVAL_LOCAL = new vec3(0.2, 2.7, 0.3);
-const SEAT_CM = 5;
 
 export class BtpReflection extends BtpViewBase implements BtpSpreadView {
   private applePrefab: ObjectPrefab | null = null;
@@ -60,6 +68,15 @@ export class BtpReflection extends BtpViewBase implements BtpSpreadView {
   private ovalPivot: Transform | null = null;
   private ovalRest: quat = quat.quatIdentity();
   private ghostLatch!: Piece;
+  private ghostBowler!: Piece;
+  private bowlerVis = 0;
+  private handTr!: Transform;
+  private handMat: Material | null = null;
+  private handPts: vec3[] = [];
+  private handVis = 0;
+  private appleLinkTr!: Transform;
+  private appleLinkMat: Material | null = null;
+  private appleLinkVis = 0;
   private bird!: Piece;
   private shard!: Piece;
   private bowler!: Piece;
@@ -117,6 +134,14 @@ export class BtpReflection extends BtpViewBase implements BtpSpreadView {
     this.glintTr = meshObject("MirrorGlint", this.root, unitBox(), this.glintMat).getTransform();
     this.ghostLatch = this.piece("ReflectedStop", this.root, 0);
     this.joProp(this.latchPrefab, this.ghostLatch.obj, 0.8);
+    this.ghostBowler = this.piece("ReflectedBowler", this.root, 0);
+    this.joProp(this.bowlerPrefab, this.ghostBowler.obj, 0.6);
+    // The hand's own reflection, stopped at the glass.
+    this.handMat = this.glow(dim(IVORY, 0));
+    this.handTr = meshObject("ReflectedHand", this.root, unitSphere(), this.handMat).getTransform();
+    // The thread between the twin apples (they move as one).
+    this.appleLinkMat = this.glow(dim(WARM, 0));
+    this.appleLinkTr = meshObject("AppleThread", this.root, unitBox(), this.appleLinkMat).getTransform();
     this.bird = this.piece("Bird", this.root, 0.5);
     this.joProp(this.dovePrefab, this.bird.obj, 0.45);
     this.shard = this.piece("MirrorShard", this.root, 0);
@@ -136,7 +161,17 @@ export class BtpReflection extends BtpViewBase implements BtpSpreadView {
     this.mirrorVis = 0;
     this.stopVis = 0;
     this.ghostVis = 0;
+    this.bowlerVis = 0;
+    this.handVis = 0;
+    this.appleLinkVis = 0;
+    this.handPts = [];
     this.celebrateT = -1;
+  }
+
+  /** Hands near the book this frame (the controller's hover points): one near the glass meets
+   *  its reflection there. */
+  reach(points: vec3[]): void {
+    this.handPts = points;
   }
 
   // ------------------------------------------------------------------ positions
@@ -155,10 +190,20 @@ export class BtpReflection extends BtpViewBase implements BtpSpreadView {
     const p = this.ovalPivot;
     if (!p) return rest;
     const at = p.getWorldPosition();
-    // The swing is a turn about the pivot's local Y (in its parent's frame), applied to the rest pose.
+    return at.add(this.ovalSwing().multiplyVec3(rest.sub(at)));
+  }
+
+  /** The pane's turn from its rest pose (world): a turn about the pivot's local Y, in its parent's frame. */
+  private ovalSwing(): quat {
+    const p = this.ovalPivot;
+    if (!p) return quat.quatIdentity();
     const parent = p.getWorldRotation().multiply(p.getLocalRotation().invert());
-    const swing = parent.multiply(p.getLocalRotation().multiply(this.ovalRest.invert())).multiply(parent.invert());
-    return at.add(swing.multiplyVec3(rest.sub(at)));
+    return parent.multiply(p.getLocalRotation().multiply(this.ovalRest.invert())).multiply(parent.invert());
+  }
+
+  /** 1 at the angle that shows `at`, fading to 0 `fade` either side. */
+  private near(at: number, fade: number): number {
+    return clamp01(1 - Math.abs(this.mirrorVis - at) / fade);
   }
 
   // ------------------------------------------------------------------ handles
@@ -182,33 +227,23 @@ export class BtpReflection extends BtpViewBase implements BtpSpreadView {
       radiusCm: 2.2 * J, value: s.apple, axis: "x", span: RIGHT_APPLE_SPAN, sign: -1, snaps: appleSnaps,
     });
     if (s.stop) return out;
-    const oval = this.ovalWorld().add(f.towardReader.uniformScale(0.8 * J));
-    if (d.latchVisible && s.bird === "gutter") {
-      // The reflected stop: the hand meets glass (the engine says so); the bird is what fits.
+    // The mirror is aimed. One detent: the angle the step wants (the bird at the spine, then the
+    // stop once the bird is in the glass); the other sights just come and go as it turns.
+    const mirror = {
+      key: "mirror", id: "mirror" as BtpActionId, kind: "slide" as const, value: s.mirror, axis: "x" as const,
+      span: MIRROR_SPAN_CM / f.cmPerUnitX, sign: 1, verb: "turn",
+      snaps: [{ to: mirrorAt(s.bird === "mirror" ? "stop" : "gutter"), within: MIRROR_SNAP }],
+    };
+    if (d.latchVisible) {
+      // The reflected stop: the hand meets glass (the engine says so). The mirror still turns,
+      // from its frame's foot, clear of the glass.
       out.push({
-        key: "bird", id: "bird", kind: "carry", grab: this.bird.tr.getWorldPosition().add(f.normal.uniformScale(1 * J)),
-        radiusCm: 2.2 * J, value: 0, target: this.ovalWorld(), seatUpright: true,
-      });
-      out.push({
-        key: "latch", id: "latch", kind: "slide", grab: oval, radiusCm: 2 * J, value: 0,
+        key: "latch", id: "latch", kind: "slide", grab: this.ovalWorld().add(f.towardReader.uniformScale(0.8 * J)), radiusCm: 2 * J, value: 0,
         axis: "y", span: LATCH_SPAN, sign: 1, pickWeight: 1.6,
       });
-      // The mirror still turns (as in the storyboard), from its frame's foot, clear of the glass.
-      out.push({
-        key: "mirror", id: "mirror", kind: "slide", grab: this.mirror.tr.getWorldPosition().add(f.normal.uniformScale(0.6 * J)),
-        radiusCm: 2.6 * J, value: s.mirror, axis: "x", span: MIRROR_SPAN_CM / f.cmPerUnitX, sign: 1, snaps: MIRROR_STOPS, verb: "push right",
-      });
+      out.push({ ...mirror, grab: this.mirror.tr.getWorldPosition().add(f.normal.uniformScale(0.6 * J)), radiusCm: 2.6 * J });
     } else {
-      out.push({
-        key: "mirror", id: "mirror", kind: "slide", grab: oval, radiusCm: 3 * J, value: s.mirror,
-        axis: "x", span: MIRROR_SPAN_CM / f.cmPerUnitX, sign: 1, snaps: MIRROR_STOPS, verb: "push right",
-      });
-      if (s.bird === "gutter") {
-        out.push({
-          key: "bird", id: "bird", kind: "carry", grab: this.bird.tr.getWorldPosition().add(f.normal.uniformScale(1 * J)),
-          radiusCm: 2.2 * J, value: 0, target: this.ovalWorld(), seatUpright: true,
-        });
-      }
+      out.push({ ...mirror, grab: this.ovalWorld().add(f.towardReader.uniformScale(0.8 * J)), radiusCm: 3 * J });
     }
     return out;
   }
@@ -225,14 +260,9 @@ export class BtpReflection extends BtpViewBase implements BtpSpreadView {
     return null;
   }
 
-  inSeat(id: BtpActionId, book: vec3): boolean {
-    const f = this.frame;
-    if (!f || id !== "bird") return false;
-    const seat = f.toBook(this.ovalWorld());
-    // At most half way from the gutter: on a small book a 5 cm seat reached back to where the bird
-    // waits, so the first nudge "carried" it into the glass and it never seemed to be in hand.
-    const reach = Math.min(SEAT_CM * this.joScale(f), 0.5 * f.distanceCm(GUTTER.x, GUTTER.y, seat.x, seat.y));
-    return f.distanceCm(book.x, book.y, seat.x, seat.y) <= reach;
+  /** Nothing is carried on this spread: the bird goes where the mirror looks. */
+  inSeat(_id: BtpActionId, _book: vec3): boolean {
+    return false;
   }
 
   celebrate(): void {
@@ -261,10 +291,11 @@ export class BtpReflection extends BtpViewBase implements BtpSpreadView {
     this.appleVis = lerp(this.appleVis, s.apple, ease(14));
     this.mirrorVis = lerp(this.mirrorVis, s.mirror, ease(12));
     this.stopVis = lerp(this.stopVis, s.stop ? 1 : 0, ease(4));
-    // The reflection fades in as the mirror swings (storyboard: from 0.33 to 0.88), the stop's
-    // image at 0.79 of the reveal, full once the latch can be seen in it.
-    const reveal = clamp01((this.mirrorVis - 0.33) / 0.55);
-    this.ghostVis = lerp(this.ghostVis, s.stop ? 0 : d.latchVisible ? 1 : 0.79 * reveal, ease(6));
+    // What the glass shows follows its angle: the stop's reflection (faint while its catch is
+    // hidden behind the rail), the bowler's.
+    const stopSeen = s.stop ? 0 : this.near(mirrorAt("stop"), SIGHT_FADE) * (s.apple >= 0.32 ? 1 : 0.4);
+    this.ghostVis = lerp(this.ghostVis, stopSeen, ease(10));
+    this.bowlerVis = lerp(this.bowlerVis, this.near(mirrorAt("bowler"), SIGHT_FADE), ease(10));
     if (this.celebrateT >= 0) this.celebrateT += dt;
 
     this.layoutPageArt(f, ART_BRIGHTNESS);
@@ -302,17 +333,34 @@ export class BtpReflection extends BtpViewBase implements BtpSpreadView {
     const knob = oval.add(f.right.uniformScale(1.4 * J)).add(f.normal.uniformScale(1.2 * J));
     this.knobTr.setWorldPosition(knob);
     this.knobTr.setWorldScale(vec3.one().uniformScale(0.45 * J));
-    setGlow(this.knobMat, dim(WARM, s.mirror >= 0.78 ? 0.7 : 0.12));
-    const atStopNow = !s.stop && s.apple >= 0.32;
-    const glint = atStopNow && reveal < 0.58 ? 0.62 - reveal : 0;
+    setGlow(this.knobMat, dim(WARM, d.aim ? 0.7 : 0.12));
+    // Warmer, colder: the shimmer brightens as the mirror nears the angle the step wants (the
+    // bird at the spine, then the stop with the bird inside), and is gone once the stop is clear.
+    const wantAt = mirrorAt(s.bird === "mirror" ? "stop" : "gutter");
+    const warmth = s.stop || s.apple < 0.32 ? 0 : this.near(wantAt, SHIMMER_FADE);
+    const glint = warmth > 0 ? 0.15 + 0.65 * warmth * warmth : 0;
     this.glintTr.setWorldPosition(oval.add(f.towardReader.uniformScale(0.5 * J)).add(f.right.uniformScale(0.5 * J)));
     this.glintTr.setWorldRotation(quat.angleAxis(0.6 + 0.3 * Math.sin(this.time * 2), f.normal).multiply(stand));
     this.glintTr.setWorldScale(glint > 0 ? new vec3(1.6 * J, 0.15 * J, 0.15 * J) : vec3.one().uniformScale(1e-4));
-    setGlow(this.glintMat, dim(WARM, 0.8 * glint));
+    setGlow(this.glintMat, dim(WARM, glint * (0.85 + 0.15 * Math.sin(this.time * 6))));
+
+    // The bowler's reflection, when the mirror points at it.
+    this.ghostBowler.tr.setWorldPosition(oval.add(f.towardReader.uniformScale(0.4 * J)));
+    this.ghostBowler.tr.setWorldRotation(halfTurn);
+    this.ghostBowler.tr.setWorldScale(vec3.one().uniformScale(Math.max(1e-4, 0.45 * J * this.bowlerVis)));
+
+    this.layoutHand(f, oval, J, ease(10));
 
     // The link of light: reflected stop -> real stop, while the reflection shows it.
-    const linkK = s.stop ? 0.85 * (1 - this.stopVis) : atStop ? (d.latchVisible ? 0.62 : 0.34) : 0;
-    this.layoutLink(f, ghostAt, this.stop.tr.getWorldPosition().add(f.normal.uniformScale(0.8 * J)), linkK);
+    const linkK = s.stop ? 0.85 * (1 - this.stopVis) : d.latchVisible ? 0.62 : 0;
+    this.layoutLink(this.linkTr, this.linkMat, f, ghostAt, this.stop.tr.getWorldPosition().add(f.normal.uniformScale(0.8 * J)), linkK);
+
+    // The twin apples' thread: it lights while either is moved (they move as one), then fades.
+    const movingApple = !!drag && drag.id === "apple";
+    this.appleLinkVis = lerp(this.appleLinkVis, movingApple && !d.solved ? 0.5 : 0, ease(movingApple ? 12 : 3));
+    const lift = f.normal.uniformScale(1.2 * J);
+    this.layoutLink(this.appleLinkTr, this.appleLinkMat, f, this.leftApple.tr.getWorldPosition().add(lift),
+      this.rightApple.tr.getWorldPosition().add(lift), this.appleLinkVis);
 
     // The bird: at the gutter, carried, inside the mirror, or flying out with a shard.
     this.layoutBird(f, s, d, drag, J, stand, oval, ease(12));
@@ -382,17 +430,50 @@ export class BtpReflection extends BtpViewBase implements BtpSpreadView {
     setGlow(this.haloMat, dim(BRASS, glowK * 0.5));
   }
 
-  private layoutLink(f: BtpBookFrame, a: vec3, b: vec3, k: number): void {
+  private layoutLink(tr: Transform, mat: Material | null, f: BtpBookFrame, a: vec3, b: vec3, k: number): void {
     const along = b.sub(a);
     const len = along.length;
     if (k <= 0.01 || len < 1e-3) {
-      this.linkTr.setWorldScale(vec3.one().uniformScale(1e-4));
+      tr.setWorldScale(vec3.one().uniformScale(1e-4));
       return;
     }
-    this.linkTr.setWorldPosition(a.add(b).uniformScale(0.5));
-    this.linkTr.setWorldRotation(quat.lookAt(along.normalize(), f.normal));
+    tr.setWorldPosition(a.add(b).uniformScale(0.5));
+    tr.setWorldRotation(quat.lookAt(along.normalize(), f.normal));
     const w = Math.max(0.12, 0.08 * f.propScale);
-    this.linkTr.setWorldScale(new vec3(w, w, len));
-    setGlow(this.linkMat, dim(WARM, k * (0.7 + 0.3 * Math.sin(this.time * 4))));
+    tr.setWorldScale(new vec3(w, w, len));
+    setGlow(mat, dim(WARM, k * (0.7 + 0.3 * Math.sin(this.time * 4))));
+  }
+
+  /**
+   * A hand near the glass sees its fingertip reflected: mirrored across the pane, held just
+   * behind the surface (it cannot come through) and within the oval. Brighter the nearer it is.
+   */
+  private layoutHand(f: BtpBookFrame, oval: vec3, J: number, k: number): void {
+    const n = this.ovalSwing().multiplyVec3(f.towardReader).normalize();
+    let best: vec3 | null = null;
+    let bestD = HAND_SEEN_CM * J;
+    for (const p of this.handPts) {
+      const dd = p.distance(oval);
+      if (dd < bestD && p.sub(oval).dot(n) > 0) {
+        best = p;
+        bestD = dd;
+      }
+    }
+    const want = best ? clamp01(1 - bestD / (HAND_SEEN_CM * J)) : 0;
+    this.handVis = lerp(this.handVis, want, k);
+    if (this.handVis < 0.02) {
+      this.handTr.setWorldScale(vec3.one().uniformScale(1e-4));
+      setGlow(this.handMat, dim(IVORY, 0));
+      return;
+    }
+    if (best) {
+      const off = best.sub(oval);
+      let planar = off.sub(n.uniformScale(off.dot(n)));
+      const maxR = 1.5 * J;
+      if (planar.length > maxR) planar = planar.normalize().uniformScale(maxR);
+      this.handTr.setWorldPosition(oval.add(planar).sub(n.uniformScale(0.25 * J)));
+    }
+    this.handTr.setWorldScale(vec3.one().uniformScale(0.55 * J * (0.6 + 0.4 * this.handVis)));
+    setGlow(this.handMat, dim(IVORY, 0.55 * this.handVis));
   }
 }

@@ -46,21 +46,48 @@ test("I. Elective Affinities: the door pins the nest; the nest caps the door", (
   assert.equal(capped.s.door, 0, "the catch stays hidden until the nest is inside");
 });
 
+const GUTTER = E.mirrorAt("gutter");
+const STOP = E.mirrorAt("stop");
+
 test("II. Reflection: the stop holds and the hand cannot reach into the glass", () => {
   assert.equal(play(1, [a("apple")]).s.apple, 0.35);
-  const glass = play(1, [a("apple"), a("mirror"), a("latch")]);
+  const glass = play(1, [a("apple"), a("mirror", STOP), a("latch")]);
+  assert.equal(glass.d.latchVisible, true);
   assert.equal(glass.s.stop, false);
   assert.match(glass.message, /glass/);
 });
 
-test("II. Reflection: the bird reaches the reflected stop", () => {
-  assert.equal(play(1, [place("bird")]).s.bird, "gutter", "mirror closed");
-  assert.equal(play(1, [a("mirror"), place("bird")]).s.bird, "gutter", "apple not at the stop");
-  const freed = play(1, [a("apple"), a("mirror"), place("bird")]);
+test("II. Reflection: the mirror shows what it points at", () => {
+  assert.equal(play(1, [a("mirror", E.mirrorAt("bowler"))]).d.aim, "bowler");
+  assert.equal(play(1, [a("mirror", STOP)]).d.aim, "stop");
+  assert.equal(play(1, [a("mirror", 0.45)]).d.aim, null);
+  assert.equal(play(1, [a("mirror", STOP)]).d.latchVisible, false, "the catch hides behind the rail until the apple strikes the stop");
+  assert.equal(play(1, [a("apple"), a("mirror", 1)]).d.latchVisible, false, "aimed past the stop");
+});
+
+test("II. Reflection: the bird goes where the mirror looks", () => {
+  assert.equal(play(1, [place("bird")]).s.bird, "gutter", "a hand cannot carry it in");
+  const found = play(1, [a("mirror", GUTTER)]);
+  assert.equal(found.s.bird, "mirror");
+  assert.match(found.message, /flies in/);
+  // Turned back to the stop before the apple has reached it: nothing to land on.
+  const early = play(1, [a("mirror", GUTTER), a("mirror", STOP)]);
+  assert.equal(early.s.stop, false);
+  assert.match(early.message, /nothing to land on/);
+  // Then the apple strikes the stop while the mirror still shows it: the bird lands.
+  assert.equal(play(1, [a("mirror", GUTTER), a("mirror", STOP), a("apple")]).s.stop, true);
+  const freed = play(1, [a("apple"), a("mirror", GUTTER), a("mirror", STOP)]);
   assert.equal(freed.s.stop, true);
-  assert.equal(freed.s.bird, "mirror");
   assert.equal(freed.d.solved, false);
-  assert.equal(play(1, [a("apple"), a("mirror"), place("bird"), a("mirror", 0), a("apple")]).d.solved, true, "the stop stays clear");
+  assert.equal(play(1, [a("apple"), a("mirror", GUTTER), a("mirror", STOP), a("mirror", 0), a("apple")]).d.solved, true, "the stop stays clear");
+});
+
+test("II. Reflection: the cue follows the bird", () => {
+  const cue = (acts: E.BtpAction[]) => { const r = play(1, acts); return E.nextCue(1, r.s, r.d); };
+  assert.deepEqual(cue([]), ["left-apple", "left"]);
+  assert.deepEqual(cue([a("apple")]), ["mirror", "right"]);
+  assert.deepEqual(cue([a("apple"), a("mirror", GUTTER)]), ["mirror", "left"]);
+  assert.deepEqual(cue([a("apple"), a("mirror", GUTTER), a("mirror", STOP)]), ["left-apple", "left"]);
 });
 
 test("III. Flame and Frost: the baluster alone cannot free the ice", () => {
@@ -162,7 +189,7 @@ test("IV. The Weight of Smoke: what the mechanism refuses", () => {
   assert.equal(E.blocked(3, s0, d0, tap("hatch")), true);
   assert.equal(E.blocked(3, s0, d0, a("train", 0.5)), true);
   assert.equal(E.blocked(3, s0, d0, tap("mirror")), false);
-  assert.deepEqual(E.nextCue(3, s0, d0), ["mirror", "tap"]);
+  assert.deepEqual(E.nextCue(3, s0, d0), ["mirror", "left"]);
 });
 
 test("IV. The Weight of Smoke: the two rooms always have opposite gravity", () => {
@@ -203,9 +230,11 @@ test("Solved spreads ignore further input", () => {
   assert.deepEqual(E.reduce(0, done, a("door", 0)).state, done);
 });
 
-/** The storyboard's levels 0-3 are the port's 0, 1, 2 and 4 (IV, The Weight of Smoke, is Lens-only). */
+/** The storyboard's levels 0-3 are the port's 0, 1, 2 and 4 (IV, The Weight of Smoke, is Lens-only).
+ *  II (storyboard level 1) is reworked for AR (an aimed mirror), so parity covers I, III and V. */
 const PORT_LEVEL = [0, 1, 2, 4];
-const storyboardMeta = () => E.meta.filter((_, i) => i !== 3);
+const PARITY_LEVELS = [0, 2, 3];
+const storyboardMeta = () => E.meta.filter((_, i) => i !== 3 && i !== 1);
 
 test("Parity: the port matches the storyboard engine on random play", () => {
   const ids: Record<number, string[]> = {
@@ -217,7 +246,7 @@ test("Parity: the port matches the storyboard engine on random play", () => {
   let seed = 12345;
   const rnd = () => ((seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff);
   const values = [0, 0.1, 0.2, 0.3, 0.32, 0.35, 0.5, 0.65, 0.7, 0.78, 0.8, 0.82, 0.9, 0.95, 1, 1.3, -0.2];
-  for (let level = 0; level < 4; level++) {
+  for (const level of PARITY_LEVELS) {
     const port = PORT_LEVEL[level] as E.Level;
     for (let run = 0; run < 2000; run++) {
       let mine: any = E.initial(port);
@@ -241,7 +270,9 @@ test("Parity: the port matches the storyboard engine on random play", () => {
 });
 
 test("meta, progression and keepsakes match the storyboard exactly (IV aside)", () => {
-  assert.deepEqual(storyboardMeta(), R.meta);
+  assert.deepEqual(storyboardMeta(), R.meta.filter((_: unknown, i: number) => i !== 1));
+  // II keeps its title, goal, finish and keepsake; only its hints describe the aimed mirror.
+  for (const k of ["title", "goal", "finish", "keepsake"]) assert.deepEqual((E.meta[1] as any)[k], R.meta[1][k]);
   const theirs = [0, 1, 2, 3].map((l) => R.initial(l));
   const mine = ([0, 1, 2, 3, 4] as E.Level[]).map((l) => E.initial(l));
   for (let l = 0; l < 4; l++) {
@@ -289,7 +320,7 @@ test("every step of every spread has one hint, and the aim cue is a sideways sli
   // Walk each spread along its solution; at every step the hint and the cue agree.
   const walk: [E.Level, E.BtpAction[]][] = [
     [0, [a("nest", 1), a("catch", 1), a("door", 1), { id: "bird", placed: true } as E.BtpAction]],
-    [1, [a("apple", 0.4), a("mirror", 1), { id: "bird", placed: true } as E.BtpAction, a("apple", 1)]],
+    [1, [a("apple", 0.4), a("mirror", E.mirrorAt("gutter")), a("mirror", E.mirrorAt("stop")), a("apple", 1)]],
     [2, [a("collar", 1), a("valve", 1), { id: "shard", placed: true } as E.BtpAction, a("aim", 0.8), a("ice", 1)]],
     [3, [tap("mirror"), a("train", E.TRAIN_ALIGN), tap("hatch"), tap("mirror"), tap("mirror"), place("bird")]],
     [4, [a("time", 1), { id: "wedge" } as E.BtpAction, { id: "wedge", placed: true } as E.BtpAction, a("time", 0), { id: "ember", placed: true } as E.BtpAction]],
@@ -322,7 +353,7 @@ test("each step's hint names the gesture its cue asks for", () => {
   };
   const walk: [E.Level, E.BtpAction[]][] = [
     [0, [a("nest", 1), a("catch", 1), a("door", 1), { id: "bird", placed: true } as E.BtpAction]],
-    [1, [a("apple", E.APPLE_STOP), a("mirror", 1), { id: "bird", placed: true } as E.BtpAction, a("apple", 1)]],
+    [1, [a("apple", E.APPLE_STOP), a("mirror", E.mirrorAt("gutter")), a("mirror", E.mirrorAt("stop")), a("apple", 1)]],
     [2, [a("collar", 1), a("valve", 1), { id: "shard", placed: true } as E.BtpAction, a("aim", 0.8), a("ice", 1)]],
     [3, [tap("mirror"), a("train", E.TRAIN_ALIGN), tap("hatch"), tap("mirror"), tap("mirror"), place("bird")]],
     [4, [a("time", 1), { id: "wedge" } as E.BtpAction, { id: "wedge", placed: true } as E.BtpAction, a("time", 0), { id: "ember", placed: true } as E.BtpAction]],
@@ -354,17 +385,16 @@ test("the wedge's seat is at the night gate, and a daylight drop is not taken", 
   assert.notEqual(dropped.wedge, "placed", "the book must show this drop as refused (coral), not taken");
 });
 
-test("a drop is accepted exactly when it earns a beat, for each of the five carries", () => {
+test("a drop is accepted exactly when it earns a beat, for each carry", () => {
   // Spread I: the bird into the ring by the egg once a door is open.
   let s0 = E.initial(0);
   assert.equal(E.dropAccepted(0, s0, "bird"), false, "caged bird");
   for (const act of [a("nest", 1), a("catch", 1), a("door", 1)]) s0 = E.reduce(0, s0, act).state;
   assert.equal(E.dropAccepted(0, s0, "bird"), true);
-  // Spread II: the bird into the mirror once it stands open at the stop.
+  // Spread II: no carry any more. The bird goes where the mirror looks, so a drop never takes.
   let s1 = E.initial(1);
-  assert.equal(E.dropAccepted(1, s1, "bird"), false, "closed pane");
-  for (const act of [a("apple", E.APPLE_STOP), a("mirror", 1)]) s1 = E.reduce(1, s1, act).state;
-  assert.equal(E.dropAccepted(1, s1, "bird"), true);
+  for (const act of [a("apple", E.APPLE_STOP), a("mirror", E.mirrorAt("stop"))]) s1 = E.reduce(1, s1, act).state;
+  assert.equal(E.dropAccepted(1, s1, "bird"), false);
   // Spread III: the shard onto the baluster once the valve is open.
   let s2 = E.initial(2);
   // (The engine takes the shard any time; the view only offers it once the valve is open.)

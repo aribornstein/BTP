@@ -222,6 +222,7 @@ export class BtpBook {
   private wasSolved = false;
   private solvedAt = -1;
   private logHandlesIn = -1;
+  private loggedHandleCount = -1;
   /** Beats as of the last update: a diff against them finds the beat just earned (any order). */
   private seenBeats: boolean[] = [];
   /** Reused every frame by dragView(); filled before it is first returned. */
@@ -1380,6 +1381,7 @@ export class BtpBook {
     // Hands near the book, once per frame (the cursor and the hover highlight share it).
     this.hoverCache.length = 0;
     if (!this.drag) for (const p of this.pointer.hoverPoints()) if (this.nearBook(p)) this.hoverCache.push(p);
+    if (this.view.reach) this.view.reach(this.hoverCache);
 
     // The beat just earned, if any (diffed, so spreads that earn beats out of order work too).
     let earned = -1;
@@ -1399,6 +1401,14 @@ export class BtpBook {
     this.updatePageTurn(f, dt);
     this.updateGhost(f);
     this.updateLabel(f, dt);
+    // Preview only: log again whenever the set of grabbables changes (a scripted test aims by it).
+    if (this.isEditor && this.view) {
+      const n = this.handles().length;
+      if (n !== this.loggedHandleCount) {
+        this.loggedHandleCount = n;
+        if (this.logHandlesIn <= 0) this.logHandlesIn = 0.3;
+      }
+    }
     if (this.logHandlesIn > 0) {
       this.logHandlesIn -= dt;
       if (this.logHandlesIn <= 0) this.logHandles();

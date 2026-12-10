@@ -10,6 +10,13 @@
  * Spread IV, "The Weight of Smoke", is new to the Lens (not in the storyboard's engine.js): it
  * sits between Flame and Frost and The Empire of Time, which becomes V (level 4). The parity
  * test maps the storyboard's levels 0-3 onto 0, 1, 2 and 4.
+ *
+ * Spread II, "The Treachery of Reflection", is reworked for AR: the mirror is aimed, not just
+ * opened. Turned on its hinge it shows the bowler, the brass stop or the bird at the spine,
+ * depending on where it points. Aimed at the bird it draws the bird into the glass; the bird
+ * then lives in the reflection and goes wherever the mirror looks, so aiming it back at the
+ * stop lands it there and the real stop swings clear. Its rules and hints no longer follow the
+ * storyboard (the parity test leaves II out, as it does IV).
  */
 
 export type Level = 0 | 1 | 2 | 3 | 4;
@@ -99,9 +106,9 @@ export const meta: SpreadMeta[] = [
     title: "The Treachery of Reflection",
     goal: "Reveal the left face. Conceal the right.",
     hint: [
-      "The apples move together, but one is in the way of a face and the other is in the clear.",
-      "Slide an apple left until it stops. Swing the small mirror panel to the right.",
-      "Your hand cannot enter the mirror, but the bird can. Carry it into the glass, then slide either apple farther left.",
+      "The apples move together, but one is in the way of a face and the other is in the clear. Slide one left until it stops.",
+      "Turn the mirror. What it shows depends on where it points: the hat, the stop, the bird at the spine.",
+      "Your hand cannot enter the mirror, but the bird lives in reflections. Find it with the mirror, then turn the mirror back to the stop.",
     ],
     finish: "One man is revealed. The bird flies out of the mirror with a piece of it.",
     keepsake: "shard",
@@ -121,9 +128,9 @@ export const meta: SpreadMeta[] = [
     title: "The Weight of Smoke",
     goal: "Let the train arrive. Hold it level in both rooms.",
     hint: [
-      "Wait for the train to stop. Then tap the mirror: on its side, nothing weighs anything.",
-      "Drag the floating train right, slowly, until the dashed line turns gold. Then tap the coal wagon.",
-      "Tap the mirror through reversed and back to upright, then fly the dove onto the grate.",
+      "Wait for the train to stop. Then pinch the mirror's corner and twist it left: on its side, nothing weighs anything.",
+      "Drag the floating train right, slowly, until the dashed line turns gold. Then pinch the wagon's lid and lift it open.",
+      "Twist the mirror on to reversed, then back to upright, then fly the dove onto the grate.",
     ],
     finish: "The train hangs still and the clock ticks again. The ember rides the smoke into the next page.",
     keepsake: "ember",
@@ -146,7 +153,23 @@ const doorLimit = 0.35;
 const appleStop = 0.35;
 /** Where the apple halts until the stop swings clear (the AR slide has a detent there). */
 export const APPLE_STOP = appleStop;
-const mirrorOpen = 0.78;
+/** The things the aimed mirror can show, and the angle (0 shut .. 1) at which it shows each:
+ *  the bowler first, the brass stop next, the bird at the spine at the far end of the swing. */
+export type MirrorSight = "bowler" | "stop" | "gutter";
+export const MIRROR_SIGHTS: { sight: MirrorSight; at: number }[] = [
+  { sight: "bowler", at: 0.3 },
+  { sight: "stop", at: 0.6 },
+  { sight: "gutter", at: 0.92 },
+];
+/** How far either side of its angle the mirror still shows a thing. */
+export const MIRROR_WITHIN = 0.07;
+export const mirrorAt = (sight: MirrorSight): number => MIRROR_SIGHTS.find((m) => m.sight === sight)!.at;
+export const mirrorSight = (v: number): MirrorSight | null => {
+  for (const m of MIRROR_SIGHTS) if (Math.abs(v - m.at) <= MIRROR_WITHIN) return m.sight;
+  return null;
+};
+/** The apple has reached the stop (the catch on its back shows in a mirror aimed at it). */
+const appleAtStop = 0.32;
 const collarSet = 0.7;
 const iceLoose = 0.8;
 const nightHour = 0.8;
@@ -204,6 +227,8 @@ export interface CagesDerived extends Derived {
   perched: boolean;
 }
 export interface ReflectionDerived extends Derived {
+  /** What the mirror shows at its angle (null between the three things it can find). */
+  aim: MirrorSight | null;
   latchVisible: boolean;
   faceVisible: boolean;
   faceHidden: boolean;
@@ -255,13 +280,15 @@ export function derive(level: Level, state: SpreadState): Derived {
     case 1: {
       const s = state as ReflectionState;
       const faceVisible = s.apple >= 0.9;
-      const latchVisible = s.apple >= 0.32 && s.mirror >= mirrorOpen;
+      const aim = mirrorSight(s.mirror);
+      const latchVisible = !s.stop && s.apple >= appleAtStop && aim === "stop";
       const d: ReflectionDerived = {
+        aim,
         latchVisible,
         faceVisible,
         faceHidden: faceVisible,
         birdInMirror: s.bird === "mirror",
-        beats: [s.apple >= 0.32 || s.stop, latchVisible || s.stop, s.stop, faceVisible && s.stop],
+        beats: [s.apple >= appleAtStop || s.stop, s.bird === "mirror", s.stop, faceVisible && s.stop],
         solved: faceVisible && s.stop,
       };
       return d;
@@ -358,37 +385,51 @@ function moveBird(state: CagesState, derived: CagesDerived, action: BtpAction): 
   return "The bird rides on your hand.";
 }
 
+/** The bird in the glass lands on the reflected stop once the mirror shows its catch. */
+function landBird(state: ReflectionState): string {
+  if (state.stop || state.bird !== "mirror" || mirrorSight(state.mirror) !== "stop") return "";
+  if (state.apple < appleAtStop) return "The bird’s reflection finds nothing to land on: the catch is hidden behind the rail.";
+  state.stop = true;
+  return "The bird’s reflection lands on the stop, and the real stop swings clear.";
+}
+
 function changeReflection(state: ReflectionState, derived: ReflectionDerived, id: string, v: number): string {
   switch (id) {
-    case "apple":
+    case "apple": {
       state.apple = state.stop ? v : Math.min(v, appleStop);
+      const landed = landBird(state);
+      if (landed) return landed;
       if (v > appleStop && !state.stop) return "The apple has struck the brass stop.";
       return "The other apple follows.";
-    case "mirror":
-      state.mirror = v;
+    }
+    case "mirror": {
+      state.mirror = clamp(v);
       if (state.stop) return "The reflected stop has already swung clear.";
-      if (v >= mirrorOpen) {
-        return state.apple >= 0.32 ? "The mirror shows the back of the stop." : "The reflected catch is behind the rail.";
+      const sight = mirrorSight(state.mirror);
+      if (sight === "gutter" && state.bird === "gutter") {
+        state.bird = "mirror";
+        return "The mirror finds the bird at the spine. It sees itself in the glass and flies in.";
       }
-      return "The hinged pane is turning.";
+      const landed = landBird(state);
+      if (landed) return landed;
+      if (sight === "stop") {
+        return state.apple >= appleAtStop ? "The mirror shows the back of the stop, and a catch on it." : "The mirror finds the stop, but its catch is hidden behind the rail.";
+      }
+      if (sight === "bowler") return "The mirror shows a bowler hat, and no face beneath it.";
+      if (sight === "gutter") return "The spine is empty in the glass.";
+      return state.bird === "mirror" ? "The bird rides the reflection as the mirror turns." : "The mirror turns on its hinge.";
+    }
     case "latch":
       if (!derived.latchVisible) return "The reflected stop is out of reach.";
-      return "Your fingers meet glass. Only something that can live in a reflection will reach it.";
+      return "Your fingers meet glass. Only something that lives in a reflection can reach it.";
   }
   return "";
 }
 
-function moveReflectedBird(state: ReflectionState, derived: ReflectionDerived, action: BtpAction): string {
+/** The bird is no longer carried: it goes where the mirror looks. */
+function moveReflectedBird(state: ReflectionState, _derived: ReflectionDerived, _action: BtpAction): string {
   if (state.bird === "mirror") return "";
-  if (action.placed) {
-    if (state.mirror < mirrorOpen) return "The bird meets the back of the hinged pane.";
-    if (!derived.latchVisible) return "The bird’s reflection finds nothing to land on.";
-    state.bird = "mirror";
-    state.stop = true;
-    return "The bird flies into the mirror. Its reflection lands on the stop, and the real stop swings clear.";
-  }
-  if (action.dropped) return "The bird returns to the spine.";
-  return "The bird rides on your hand.";
+  return "The bird will not leave the spine for a hand. It goes where a mirror looks.";
 }
 
 function changeElements(state: ElementsState, derived: ElementsDerived, id: string, v: number): string {
@@ -553,7 +594,8 @@ export function reduce(level: Level, previous: SpreadState, action: BtpAction): 
       else if (action.id === "mirror") message = setGravity(ss, sd, nextGravity(ss.gravity));
       else if (action.id === "twist") message = setGravity(ss, sd, nearestGravity(v));
       else if (action.id === "train") message = pushTrain(ss, sd, v);
-      else if (action.id === "hatch") message = openHatch(ss, sd);
+      // The lid is lifted by hand: it opens once it is raised past halfway.
+      else if (action.id === "hatch") message = action.value !== undefined && action.value < 0.5 ? "" : openHatch(ss, sd);
       break;
     }
     default:
@@ -686,9 +728,9 @@ export function stepHint(level: Level, state: SpreadState, derived: Derived): st
     case "1:left-apple":
       return s.stop ? "The stop has swung clear. Slide an apple farther left." : "Slide an apple left until it stops.";
     case "1:mirror":
-      return "Push the small mirror pane to the right. It swings open.";
-    case "1:bird":
-      return "Your hand cannot enter the mirror, but the bird can. Carry it into the glowing ring on the glass.";
+      return s.bird === "mirror"
+        ? "The bird is in the glass and goes where the mirror looks. Turn the mirror back left, to the stop."
+        : "Turn the mirror right, past the hat and the stop, until it finds the bird at the spine.";
     case "2:frost-collar":
       return "Lift the frost collar straight up the baluster.";
     case "2:valve":
@@ -704,13 +746,13 @@ export function stepHint(level: Level, state: SpreadState, derived: Derived): st
     case "3:mirror":
       if (s.hatch && s.coal === "wagon")
         return s.gravity === GRAVITY_REVERSED
-          ? "Tap the gilded mirror again. Across the wall gravity turns over and pulls the coal up."
-          : "Tap the gilded mirror to turn it. Watch the coal in the open wagon.";
-      return "Tap the gilded mirror. It turns, and the weight goes out of both rooms.";
+          ? "Twist the gilded mirror right, back to upright. Across the wall gravity turns over and pulls the coal up."
+          : "Twist the gilded mirror left, on to reversed. Watch the coal in the open wagon.";
+      return "Pinch the gilded mirror's corner and twist it left. It turns, and the weight goes out of both rooms.";
     case "3:train":
       return "The train floats. Slide it right until the wagon sits under the stovepipe.";
-    case "3:wagon":
-      return "The wagon is under the stovepipe. Tap it to open the hatch.";
+    case "3:hatch":
+      return "The wagon is under the stovepipe. Pinch its lid and lift it up.";
     case "3:bird":
       return "The coal is in the grate. Carry the dove to the fireplace to light it.";
     case "4:sun":
@@ -736,9 +778,8 @@ export function nextCue(level: Level, state: SpreadState, derived: Derived): [st
       if (!d.birdFree) return ["bird-door", "left"];
       return ["bird", "left"];
     case 1:
-      if (s.stop || s.apple < 0.32) return ["left-apple", "left"];
-      if (!d.latchVisible) return ["mirror", "right"];
-      return ["bird", "place"];
+      if (s.stop || s.apple < appleAtStop) return ["left-apple", "left"];
+      return s.bird === "mirror" ? ["mirror", "left"] : ["mirror", "right"];
     case 2:
       if (!d.exposed) return ["frost-collar", "up"];
       if (s.valve < 0.9) return ["valve", "clockwise"];
@@ -748,10 +789,11 @@ export function nextCue(level: Level, state: SpreadState, derived: Derived): [st
       return ["ice", "left"];
     case 3:
       if (s.coal === "grate") return ["bird", "place"];
-      if (s.hatch) return ["mirror", "tap"];
-      if (d.weightless && d.aligned) return ["wagon", "tap"];
+      // The mirror twists left toward reversed and right back toward upright, a stop at a time.
+      if (s.hatch) return ["mirror", s.gravity === GRAVITY_REVERSED ? "right" : "left"];
+      if (d.weightless && d.aligned) return ["hatch", "up"];
       if (d.weightless) return ["train", "right"];
-      return ["mirror", "tap"];
+      return ["mirror", "left"];
     default:
       if (d.gatesOpen) return ["ember", "left"];
       if (s.wedge === "placed") return ["sun", "left"];

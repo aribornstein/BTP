@@ -103,6 +103,8 @@ export interface BtpSpreadView {
   /** Optional: how high (cm above the page) the spread's tallest prop reaches, so the book's
    *  text can float clear of it. */
   propTopCm?(): number;
+  /** Optional: hands near the book this frame (world points; none while something is held). */
+  reach?(points: vec3[]): void;
   /** Pose everything from state; dt in seconds. */
   update(state: SpreadState, derived: Derived, drag: BtpDragView | null, dt: number): void;
   /** Visible refusal (the engine said no, or a drop was refused). */

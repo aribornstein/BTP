@@ -31,10 +31,13 @@
  */
 
 import type { BtpBookFrame } from "./BtpBookFrame";
-import { type BtpActionId, type Derived, GRAVITY_REVERSED, GRAVITY_WEIGHTLESS, type SmokeDerived, type SmokeState, type SpreadState, TRAIN_ALIGN, gravityName, otherSide } from "./BtpEngine";
+import { ALIGN_HALF, type BtpActionId, type Derived, GRAVITY_REVERSED, GRAVITY_WEIGHTLESS, type SmokeDerived, type SmokeState, type SpreadState, TRAIN_ALIGN, gravityName, otherSide } from "./BtpEngine";
 import { BRASS, HANDLE, IVORY, LEFT_TINT, RIGHT_TINT, WARM, dim, meshObject, setGlow, unitBox, unitCylinder, unitRing, unitSphere } from "./BtpPrims";
 import type { BtpDragView, BtpHandle, BtpSpreadView } from "./BtpSpreadTypes";
 import { BtpViewBase, Piece, lerp } from "./BtpViewBase";
+
+/** The train stops with its hatch under the stovepipe (the drag ends there). */
+const TRAIN_SNAPS = [{ to: TRAIN_ALIGN, within: ALIGN_HALF }];
 
 // ---- layout (book units) ----
 const FIRE_X = 190;
@@ -446,14 +449,15 @@ export class BtpSmoke extends BtpViewBase implements BtpSpreadView {
       });
     }
     if (d.trainFree) {
+      // A detent under the stovepipe: the guide's path ends there, and a push past it stops there.
       out.push({
         key: "train", id: "train", kind: "slide", grab: this.locoGrab(), radiusCm: 1.8 * S, value: s.trainX,
-        axis: "x", span: LOCO_SPAN, sign: 1,
+        axis: "x", span: LOCO_SPAN, sign: 1, snaps: TRAIN_SNAPS,
       });
       // The wagon: a big target, since a pinch near it must not land on the locomotive instead.
       out.push({
         key: "wagon", id: "train", kind: "slide", grab: this.hatchWorld(), radiusCm: 2.8 * S, value: s.trainX,
-        axis: "x", span: LOCO_SPAN, sign: 1,
+        axis: "x", span: LOCO_SPAN, sign: 1, snaps: TRAIN_SNAPS,
       });
     }
     if (!s.lit) {

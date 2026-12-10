@@ -353,3 +353,11 @@ test("the wedge's seat is at the night gate, and a daylight drop is not taken", 
   const dropped = E.reduce(4, day, { id: "wedge", placed: true } as E.BtpAction).state as any;
   assert.notEqual(dropped.wedge, "placed", "the book must show this drop as refused (coral), not taken");
 });
+
+test("IV. The Weight of Smoke: a train pushed past the stovepipe is cued back left", () => {
+  const past = play(3, [tap("mirror"), a("train", 0.94)]);
+  assert.deepEqual(E.nextCue(3, past.s, past.d), ["train", "left"]);
+  assert.match(E.stepHint(3, past.s, past.d), /back left/);
+  const short = play(3, [tap("mirror"), a("train", 0.2)]);
+  assert.deepEqual(E.nextCue(3, short.s, short.d), ["train", "right"]);
+});

@@ -680,7 +680,9 @@ export function stepHint(level: Level, state: SpreadState, derived: Derived): st
           : "Tap the gilded mirror to turn it. Watch the coal in the open wagon.";
       return "Tap the gilded mirror. It turns, and the weight goes out of both rooms.";
     case "3:train":
-      return "The train floats. Slide it right until the wagon sits under the stovepipe.";
+      return s.trainX > TRAIN_ALIGN
+        ? "The wagon has passed the stovepipe. Slide the train back left until it sits under it."
+        : "The train floats. Slide it right until the wagon sits under the stovepipe.";
     case "3:wagon":
       return "The wagon is under the stovepipe. Tap it to open the hatch.";
     case "3:bird":
@@ -722,7 +724,7 @@ export function nextCue(level: Level, state: SpreadState, derived: Derived): [st
       if (s.coal === "grate") return ["bird", "place"];
       if (s.hatch) return ["mirror", "tap"];
       if (d.weightless && d.aligned) return ["wagon", "tap"];
-      if (d.weightless) return ["train", "right"];
+      if (d.weightless) return ["train", s.trainX > TRAIN_ALIGN ? "left" : "right"];
       return ["mirror", "tap"];
     default:
       if (d.gatesOpen) return ["ember", "left"];

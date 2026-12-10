@@ -9,6 +9,7 @@ import { Baluster3D } from "./Baluster3D";
 import { Fire3D } from "./Fire3D";
 import { Ice3D } from "./Ice3D";
 import { Women3D } from "./Women3D";
+import { DEFAULT_SKIN_ID, getSkin } from "./skins/index";
 
 type Pt = { x: number; y: number };
 export type Corners = [Pt, Pt, Pt, Pt]; // top-left, top-right, bottom-left, bottom-right (Jo's crop order)
@@ -81,7 +82,7 @@ export class FlameFrost3D {
   private warned = new Set<string>();
   private destroyed = false;
 
-  constructor(pose: SceneObject, artMaterial: Material, atlas: Texture, crop: Corners) {
+  constructor(pose: SceneObject, artMaterial: Material, atlas: Texture, crop: Corners, skinId: string = DEFAULT_SKIN_ID) {
     this.root = global.scene.createSceneObject("Flame and Frost 3D");
     this.root.setParent(pose);
     this.root.layer = pose.layer;
@@ -96,6 +97,17 @@ export class FlameFrost3D {
       }
       this.slots.push({ name, module });
     };
+    if (skinId !== DEFAULT_SKIN_ID) {
+      const skin = getSkin(skinId);
+      let modules: FF3DModule[] = [];
+      try {
+        modules = skin.build({ parent: this.root, material: artMaterial.clone(), atlas, layout });
+      } catch (error) {
+        this.warn(skin.id, "build", error);
+      }
+      modules.forEach((m, i) => this.slots.push({ name: skin.id + "#" + i, module: m }));
+      return;
+    }
     // Draw/tween order is irrelevant; the baluster goes first so the others can read the same layout.
     build("Baluster3D", ctx => new Baluster3D(ctx));
     build("Women3D", ctx => new Women3D(ctx));

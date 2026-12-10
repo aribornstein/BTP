@@ -35,6 +35,7 @@ import { type BtpActionId, type Derived, GRAVITY_REVERSED, GRAVITY_WEIGHTLESS, t
 import { BRASS, HANDLE, IVORY, LEFT_TINT, RIGHT_TINT, WARM, dim, meshObject, setGlow, unitBox, unitCylinder, unitRing, unitSphere } from "./BtpPrims";
 import type { BtpDragView, BtpHandle, BtpSpreadView } from "./BtpSpreadTypes";
 import { BtpViewBase, Piece, lerp } from "./BtpViewBase";
+import { UNFOLD_S } from "./BtpMotion";
 
 // ---- layout (book units) ----
 const FIRE_X = 190;
@@ -332,7 +333,7 @@ export class BtpSmoke extends BtpViewBase implements BtpSpreadView {
     meshObject("Hand", this.minuteHand.obj, box, this.handMat);
 
     // The dove and the ember it brings.
-    this.dove = this.piece("Dove", this.root, 0);
+    this.dove = this.piece("Dove", this.root, -UNFOLD_S); // flies in on its own: no pop-up unfold
     this.prop(this.dovePrefab, this.dove.obj, new vec4(1, 1, 1, 1), 0.8);
     this.emberMat = this.glow(EMBER);
     this.ember = this.piece("Ember", this.root, 0);
@@ -837,10 +838,12 @@ export class BtpSmoke extends BtpViewBase implements BtpSpreadView {
     }
     const press = this.shake("bird", 0.6 * S);
     const bob = Math.sin(this.time * 2.2) * 0.06 * S;
-    this.dove.tr.setWorldPosition(this.doveWorld.add(up.uniformScale(bob)).add(f.right.uniformScale(press)));
-    this.dove.tr.setWorldRotation(f.standingRotation(s.lit ? f.towardReader : f.right.uniformScale(-1)));
+    const lean = this.carryLean("bird", this.doveWorld, carrying);
+    // Through pose() so a completed step can make it hop; the wing beat goes on top.
+    this.pose(this.dove, this.doveWorld.add(up.uniformScale(bob)).add(f.right.uniformScale(press)),
+      lean.multiply(f.standingRotation(s.lit ? f.towardReader : f.right.uniformScale(-1))), S);
     const flap = carrying || intro > 0 ? 1 + 0.2 * Math.sin(this.time * 38) : 1;
-    this.dove.tr.setWorldScale(new vec3(S * flap, S * (2 - flap), S));
+    if (flap !== 1) this.dove.tr.setWorldScale(this.dove.tr.getWorldScale().mult(new vec3(flap, 2 - flap, 1)));
 
     // The ember: with the dove, then in the grate; at the finish it rides the smoke up the
     // chimney and along the stovepipe to the spine.

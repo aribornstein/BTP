@@ -51,6 +51,8 @@ import { SPREAD_COUNT, turnPage } from "./BtpProgress";
 import { BtpHandoff, alongIndex, bezier1, carryPull, detentHit, gestureWords, rehearsalPose, slideEnd } from "./BtpGuide";
 import type { BtpCarryHandle, BtpDialHandle, BtpDragView, BtpHandle, BtpHingeHandle, BtpSlideHandle, BtpSpreadView } from "./BtpSpreadTypes";
 import { hasSpreadView, spreadView } from "./BtpSpreads";
+import { SparkField, sparkFade } from "./BtpSparks";
+import type { P3, SparkTint } from "./BtpSparks";
 
 const LOG_PREFIX = "[BtpBook] ";
 const ROMAN = ["I", "II", "III", "IV", "V"];
@@ -118,6 +120,15 @@ const TURN_SWING_RAD_S = 4.2;
 /** The turned leaf lies on the left page this long, fading, as the next spread opens. */
 const TURN_SETTLE_S = 0.45;
 const SPARK_S = 0.7;
+/** Glowing motes for the effects (step bursts, carry trails, the solve fountain). */
+const MOTE_POOL = 90;
+const STEP_BURST = 18;
+/** A carried object leaves a mote this often (s). */
+const TRAIL_EVERY_S = 0.035;
+/** The solve fountain: how long it plays (s), motes per second, and the burst at each step's prop. */
+const FOUNTAIN_S = 1.5;
+const FOUNTAIN_RATE = 40;
+const FINALE_BURST = 10;
 const GHOST = new vec4(0.85, 0.95, 1.0, 1);
 /** The cue's own color: a pale cyan that no brass or ivory prop shares, so "try this" stands out. */
 const CUE_LIGHT = new vec4(0.55, 0.95, 1.0, 1);
@@ -238,6 +249,14 @@ export class BtpBook {
   private sparkFrom: vec3 | null = null;
   private sparkTo = 0;
   private sparkT = -1;
+  /** The effects' motes: the pure simulation, and the glowing spheres that draw it. */
+  private motes = new SparkField(MOTE_POOL);
+  private moteObjs: { obj: SceneObject; mat: Material | null; tr: Transform }[] = [];
+  private trailIn = 0;
+  private fountainLeft = 0;
+  private fountainCarry = 0;
+  /** The solve time the finale was played for (so it plays once per solve). */
+  private finaleFor = -1;
   private dots: SceneObject[] = [];
   private dotMat: Material | null;
   private cueGhost: SceneObject;
@@ -345,6 +364,12 @@ export class BtpBook {
     }
     this.spark = meshObject("BeatSpark", this.root, sphere, this.glow(dim(WARM, 1)));
     this.spark.enabled = false;
+    for (let i = 0; i < MOTE_POOL; i++) {
+      const mat = this.glow(dim(WARM, 0));
+      const obj = meshObject("Mote_" + i, this.root, sphere, mat);
+      obj.enabled = false;
+      this.moteObjs.push({ obj, mat, tr: obj.getTransform() });
+    }
     this.dotMat = this.glow(dim(CUE_LIGHT, 0.9));
     for (let i = 0; i < 4; i++) this.dots.push(meshObject("TouchPoint_" + i, this.root, sphere, this.dotMat));
     this.cueRingMat = this.glow(dim(CUE_LIGHT, 0.8));
@@ -679,6 +704,9 @@ export class BtpBook {
     this.seenBeats = this.derived.beats.slice();
     this.sparkT = -1;
     this.spark.enabled = false;
+    this.motes.clear();
+    this.fountainLeft = 0;
+    this.finaleFor = -1;
     this.flash.t = -1;
     this.grabPop = 0;
     this.lastHint = "";
@@ -1343,6 +1371,7 @@ export class BtpBook {
 
     this.updateEdges();
     this.updateStuds(f, dt, earned);
+    this.updateMotes(f, dt, earned);
     this.updateHandoff();
     this.updateThread(f, dt);
     this.updateTouchPoints(f);
@@ -1445,11 +1474,78 @@ export class BtpBook {
     for (const e of this.edges) setGlow(e.mat, dim(e.tint, e.spine ? breathe + 0.15 + flare : breathe));
   }
 
+  /**
+   * The effects: a burst of sparks from the prop that earned a step, a trail of light behind a
+   * carried object, and at the solve a fountain from the spine with a burst at every step's prop.
+   */
+  private updateMotes(f: BtpBookFrame, dt: number, earned: number): void {
+    const S = f.propScale;
+    const m = this.motes;
+    m.normal = { x: f.normal.x, y: f.normal.y, z: f.normal.z };
+    const p3 = (v: vec3): P3 => ({ x: v.x, y: v.y, z: v.z });
+    // A step: sparks fly from where it was earned (the same place the beat spark leaves).
+    if (earned >= 0 && this.view) {
+      const from = this.view.beatSource(earned);
+      if (from) m.burst(p3(from), STEP_BURST, S);
+    }
+    // Carrying: a mote left behind every few frames.
+    const d = this.drag;
+    if (d && d.handle.kind === "carry" && d.moved && d.carryWorld) {
+      this.trailIn -= dt;
+      if (this.trailIn <= 0) {
+        m.trail(p3(d.carryWorld), S);
+        this.trailIn = TRAIL_EVERY_S;
+      }
+    } else {
+      this.trailIn = 0;
+    }
+    // The solve: once per solve, bursts at every step's prop and a fountain from the spine.
+    if (this.solvedAt >= 0 && this.finaleFor !== this.solvedAt && this.view) {
+      this.finaleFor = this.solvedAt;
+      this.fountainLeft = FOUNTAIN_S;
+      this.fountainCarry = 0;
+      for (let i = 0; i < this.derived.beats.length; i++) {
+        const from = this.view.beatSource(i);
+        if (from) m.burst(p3(from), FINALE_BURST, S, ["warm", "brass", "cue"]);
+      }
+    }
+    if (this.fountainLeft > 0) {
+      this.fountainLeft -= dt;
+      this.fountainCarry += FOUNTAIN_RATE * dt;
+      const base = p3(f.toWorld(SPINE_X, BOOK_H * 0.5, 0.3 * S));
+      while (this.fountainCarry >= 1) {
+        m.fountain(base, S);
+        this.fountainCarry -= 1;
+      }
+    }
+    m.step(dt);
+    // Draw: each live mote a small glowing sphere, flaring in then fading and shrinking.
+    for (let i = 0; i < this.moteObjs.length; i++) {
+      const s = m.parts[i];
+      const o = this.moteObjs[i];
+      if (!s.alive) {
+        if (o.obj.enabled) o.obj.enabled = false;
+        continue;
+      }
+      const fade = sparkFade(s.age / s.life);
+      o.obj.enabled = true;
+      o.tr.setWorldPosition(new vec3(s.pos.x, s.pos.y, s.pos.z));
+      o.tr.setWorldScale(vec3.one().uniformScale(Math.max(1e-4, s.size * fade.size)));
+      setGlow(o.mat, dim(this.moteColor(s.tint), fade.glow));
+    }
+  }
+
+  private moteColor(t: SparkTint): vec4 {
+    return t === "cue" ? CUE_LIGHT : t === "brass" ? BRASS : WARM;
+  }
+
   private updateStuds(f: BtpBookFrame, dt: number, earned: number): void {
     const S = f.propScale;
     // A new beat: a spark flies from the prop that earned it to its stud.
     if (earned >= 0 && this.view) {
       this.sparkFrom = this.view.beatSource(earned);
+      // The prop that earned it hops for joy as the spark leaves it.
+      if (this.sparkFrom && this.view.bounceNear) this.view.bounceNear(this.sparkFrom);
       this.sparkTo = earned;
       this.sparkT = this.sparkFrom ? 0 : -1;
     }

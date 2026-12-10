@@ -342,7 +342,7 @@ export class BtpReflection extends BtpViewBase implements BtpSpreadView {
       rot = quat.slerp(quat.angleAxis(Math.PI, f.normal).multiply(stand), stand, k);
       scale = lerp(0.5, 1, k) * J;
     }
-    this.pose(this.bird, pos, rot, scale);
+    this.pose(this.bird, pos, this.carryLean("bird", pos, carrying).multiply(rot), scale);
     // The shard of mirror rides out beside the bird (storyboard: offset -20, +26 book units) and
     // settles at the gutter as the flight ends: spread III's keepsake leaves with it.
     const home = f.toWorld(SHARD_AT.x, SHARD_AT.y, 0);

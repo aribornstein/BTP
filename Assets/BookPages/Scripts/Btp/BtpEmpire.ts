@@ -20,6 +20,7 @@ import type { BtpActionId, Derived, SpreadState, TimeDerived, TimeState } from "
 import { BRASS, CUE, WARM, dim, meshObject, setGlow, unitBox, unitSphere } from "./BtpPrims";
 import type { BtpDragView, BtpHandle, BtpSpreadView } from "./BtpSpreadTypes";
 import { BtpViewBase, Piece, findChild, lerp } from "./BtpViewBase";
+import { UNFOLD_S } from "./BtpMotion";
 
 const ART_BRIGHTNESS = 0.45;
 /** The day gate's bolt (storyboard): it slides along its rail, and the set wedge draws it back. */
@@ -159,7 +160,7 @@ export class BtpEmpire extends BtpViewBase implements BtpSpreadView {
     this.lamp = this.piece("DaylightLamp", this.root, 0.3);
     const lamp = this.joProp(this.lampPrefab, this.lamp.obj, 0.4);
     this.lampEmber = lamp ? findChild(lamp, "Removable lamp ember") : null;
-    this.wedge = this.piece("BrassWedge", this.root, 0);
+    this.wedge = this.piece("BrassWedge", this.root, -UNFOLD_S); // appears on its own: no pop-up unfold
     this.joProp(this.wedgePrefab, this.wedge.obj, 0.5);
     this.ember = this.piece("Ember", this.root, 0.6);
     this.joProp(this.emberPrefab, this.ember.obj, 0.9);
@@ -360,9 +361,8 @@ export class BtpEmpire extends BtpViewBase implements BtpSpreadView {
       if (nearSeat) target = seat;
     }
     this.wedgePos = !this.wedgePos || carrying ? target : vec3.lerp(this.wedgePos, target, k);
-    this.wedge.tr.setWorldPosition(this.wedgePos);
-    this.wedge.tr.setWorldRotation(stand);
-    this.wedge.tr.setWorldScale(vec3.one().uniformScale(visible ? J : 1e-4));
+    // Through pose() so a completed step can make it hop.
+    this.pose(this.wedge, this.wedgePos, this.carryLean("wedge", this.wedgePos, carrying).multiply(stand), visible ? J : 1e-4);
     // Its seat at the night gate's foot is drawn by the book (one seat ring for every carry).
   }
 
@@ -376,7 +376,7 @@ export class BtpEmpire extends BtpViewBase implements BtpSpreadView {
     const show = !s.lamp && d.gatesOpen;
     // Before the gates open the ember waits, small, in the fold; once lit it lives in the lamp.
     const scale = s.lamp ? 1e-4 : show || carrying ? 1.4 * J : 0.7 * J;
-    this.pose(this.ember, pos, quat.angleAxis(-0.4, f.normal).multiply(stand), scale);
+    this.pose(this.ember, pos, this.carryLean("ember", pos, carrying).multiply(quat.angleAxis(-0.4, f.normal).multiply(stand)), scale);
   }
 
   private flat(f: BtpBookFrame): quat {

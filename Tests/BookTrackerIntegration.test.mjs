@@ -388,7 +388,7 @@ test("BtpViewBase.repose re-poses static parts without snapping eases or touchin
     step(dt) { const snap = this.tick(dt); const dirty = this.layoutDirty; this.tock(); return { snap, dirty }; }
   }
   const v = Object.create(Probe.prototype); // constructor bypassed (it creates scene objects)
-  Object.assign(v, { root: { enabled: false }, frame: null, built: false, reveal: 0, time: 0, snapNext: true, relayoutNext: false, shakes: {}, mats: [] });
+  Object.assign(v, { root: { enabled: false }, frame: null, built: false, reveal: 0, time: 0, snapNext: true, relayoutNext: false, shakes: {}, mats: [], pieces: [], carries: {}, frameDt: 0 });
   const f0 = new BtpBookFrame(tableQuad(), null), f1 = new BtpBookFrame(tableQuad(3), null);
   // Unbuilt view: repose falls back to place (build once, snap, show).
   v.repose(f0);

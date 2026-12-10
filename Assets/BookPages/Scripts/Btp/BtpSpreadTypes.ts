@@ -112,6 +112,8 @@ export interface BtpSpreadView {
   nudge(key: string): void;
   /** Start the solve celebration. */
   celebrate(): void;
+  /** Optional: a step was completed at `world` (its spark's source); the prop there hops. */
+  bounceNear?(world: vec3): void;
   /**
    * A tap that grabbed nothing, near a part that exists but cannot move yet (e.g. a locked
    * door): the action to try, so the engine can say why not. Null when nothing is near.

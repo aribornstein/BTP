@@ -463,7 +463,7 @@ export class BtpElements extends BtpViewBase implements BtpSpreadView {
       const toIce = f.flatten(this.iceWorld(0).sub(seat)).normalize();
       rot = this.aimTurn(f, this.aimVis).multiply(quat.lookAt(f.flatten(toFire.add(toIce)), f.normal));
     }
-    this.pose(this.shard, pos, rot, J * (d.placed ? 1.2 : 1));
+    this.pose(this.shard, pos, this.carryLean("shard", pos, carrying).multiply(rot), J * (d.placed ? 1.2 : 1));
     // Its seat on the column top is drawn by the book (one seat ring for every carry).
   }
 

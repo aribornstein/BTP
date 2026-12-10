@@ -540,8 +540,9 @@ export class BtpAffinities extends BtpViewBase implements BtpSpreadView {
     const ct = this.celebrateT;
     const hop = d.perched && ct >= 0 && ct < 2.4 ? Math.abs(Math.sin(ct * 7)) * 1.2 * S * (1 - ct / 2.4) : 0;
     const bob = Math.sin(this.time * 2.2) * 0.06 * S;
+    const lean = this.carryLean("bird", this.birdWorld, carrying);
     this.pose(this.bird, this.birdWorld.add(up.uniformScale(hop + bob)).add(f.right.uniformScale(press)),
-      f.standingRotation(birdFacing), S);
+      lean.multiply(f.standingRotation(birdFacing)), S);
     if (this.flap > 0.01) {
       const w = 1 + 0.22 * this.flap * Math.sin(this.time * 38);
       this.bird.tr.setWorldScale(this.bird.tr.getWorldScale().mult(new vec3(w, 2 - w, 1)));

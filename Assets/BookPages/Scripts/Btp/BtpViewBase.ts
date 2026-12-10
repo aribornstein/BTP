@@ -8,6 +8,7 @@
 
 import type { BtpBookFrame } from "./BtpBookFrame";
 import { forgetGlow, glowMaterial, meshObject, paintProp, setGlow, unitQuad } from "./BtpPrims";
+import { HOP_S, UNFOLD_S, carryTiltDeg, easeOutBack, hopPose, unfoldPose } from "./BtpMotion";
 
 /** Jo's spread II-IV props (Assets/BookPages/3D_assets_2-4) are authored for a page this wide (cm). */
 export const JO_PAGE_CM = 12;
@@ -151,16 +152,18 @@ export interface Piece {
   tr: Transform;
   /** Seconds after the reveal starts before this piece pops in. */
   delay: number;
+  /** Seconds left of a step-bounce hop (0 = resting). */
+  hop?: number;
+  /** Set once the piece is placed through pose(), which is where a hop is drawn. */
+  posed?: boolean;
 }
+
+/** How high a step-bounce hop lifts a prop (cm, x prop scale). */
+const HOP_CM = 1.6;
+/** A step bounce finds the prop within this distance (cm, x prop scale) of the step's spark. */
+const HOP_REACH_CM = 9;
 
 const NUDGE_S = 0.45;
-
-export function easeOutBack(t: number): number {
-  const c1 = 1.70158;
-  const c3 = c1 + 1;
-  const x = Math.min(1, Math.max(0, t));
-  return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2);
-}
 
 export function lerp(a: number, b: number, k: number): number {
   return a + (b - a) * k;
@@ -179,6 +182,12 @@ export abstract class BtpViewBase {
   private glowBase: Material | null;
   private mats: (Material | null)[] = [];
   private shakes: { [key: string]: number } = {};
+  /** Every piece made by piece(), for the step bounce to choose from. */
+  private pieces: Piece[] = [];
+  /** This frame's dt (set by tick()). */
+  private frameDt = 0;
+  /** Per carried object: its last position and its smoothed lean (carry feel). */
+  private carries: { [key: string]: { last: vec3 | null; lean: vec3 } } = {};
   private logPrefix: string;
 
   protected constructor(parent: SceneObject, glowBase: Material | null, name: string) {
@@ -293,7 +302,9 @@ export abstract class BtpViewBase {
   protected piece(name: string, parent: SceneObject, delay: number): Piece {
     const obj = global.scene.createSceneObject(name);
     obj.setParent(parent);
-    return { obj, tr: obj.getTransform(), delay };
+    const p: Piece = { obj, tr: obj.getTransform(), delay };
+    this.pieces.push(p);
+    return p;
   }
 
   /** 0 -> ~1 (with overshoot) as a piece pops in. */
@@ -301,16 +312,101 @@ export abstract class BtpViewBase {
     return easeOutBack((this.reveal - p.delay) / 0.55);
   }
 
-  /** True while anything is still popping in, or right after a re-frame: static parts must be posed. */
+  /** True while anything is still popping in, or right after a re-frame: static parts must be posed.
+   *  The latest piece starts unfolding at 0.6 s; the window covers its whole unfold, with margin. */
   protected get layoutDirty(): boolean {
-    return this.snapNext || this.relayoutNext || this.reveal < 1.6;
+    return this.snapNext || this.relayoutNext || this.reveal < 0.85 + UNFOLD_S || this.hopping;
   }
 
+  /**
+   * Place a piece. While the spread opens it unfolds out of the page like a pop-up: hinged at its
+   * base on the page's left-right axis, it swings up from lying flat (away from the reader), past
+   * upright, and settles, growing in as it rises.
+   */
   protected pose(p: Piece, pos: vec3, rot: quat, scale: number): void {
-    const kr = this.revealK(p);
+    const { foldDeg, size } = unfoldPose(this.reveal - p.delay);
+    p.posed = true;
+    const f = this.frame;
+    // A step bounce: up off the page, squashed and stretched along the piece's own up.
+    const hop = p.hop ? hopPose(HOP_S - p.hop) : null;
+    if (hop && f) pos = pos.add(f.normal.uniformScale(hop.lift * HOP_CM * f.propScale));
     p.tr.setWorldPosition(pos);
-    p.tr.setWorldRotation(rot);
-    p.tr.setWorldScale(vec3.one().uniformScale(Math.max(0.0001, scale * kr)));
+    if (foldDeg !== 0 && f) {
+      // Which way round the hinge lays the piece's up onto the far side of the page.
+      const away = f.right.cross(f.normal).dot(f.towardReader) < 0 ? 1 : -1;
+      p.tr.setWorldRotation(quat.angleAxis(away * foldDeg * (Math.PI / 180), f.right).multiply(rot));
+    } else {
+      p.tr.setWorldRotation(rot);
+    }
+    const k = Math.max(0.0001, scale * size);
+    if (hop && hop.stretch !== 1) {
+      const side = k / Math.sqrt(hop.stretch);
+      p.tr.setWorldScale(new vec3(side, k * hop.stretch, side));
+    } else {
+      p.tr.setWorldScale(vec3.one().uniformScale(k));
+    }
+  }
+
+  /** True while any piece is mid-hop (static parts must be re-posed to draw it). */
+  private get hopping(): boolean {
+    for (const p of this.pieces) if (p.hop && p.hop > 0) return true;
+    return false;
+  }
+
+  /**
+   * A step was completed at `world` (the spark's source): the posed piece nearest it hops. Does
+   * nothing when no piece is near enough (the step's prop is not a pose()d piece).
+   */
+  bounceNear(world: vec3): void {
+    const f = this.frame;
+    if (!f) return;
+    let best: Piece | null = null;
+    let bestD = HOP_REACH_CM * f.propScale;
+    for (const p of this.pieces) {
+      if (!p.posed || !p.obj.enabled) continue;
+      const d = p.tr.getWorldPosition().distance(world);
+      if (d < bestD) {
+        bestD = d;
+        best = p;
+      }
+    }
+    if (best) best.hop = HOP_S;
+  }
+
+  /**
+   * Carry feel: the lean to put on a carried object this frame (multiply it onto its rotation).
+   * It leans into its motion, sways a little while held, and eases back upright when let go.
+   * `key` names the object (one smoothed lean each); `pos` is where it is drawn this frame. Call
+   * once per frame per object, after tick().
+   */
+  protected carryLean(key: string, pos: vec3, carrying: boolean): quat {
+    const f = this.frame;
+    const dt = this.frameDt;
+    if (!f) return quat.quatIdentity();
+    let c = this.carries[key];
+    if (!c) c = this.carries[key] = { last: null, lean: vec3.zero() };
+    // Page-plane velocity (cm/s) while carried; nothing when let go, so it settles upright.
+    let want = vec3.zero();
+    if (carrying && c.last && dt > 1e-4) {
+      const v = pos.sub(c.last).uniformScale(1 / dt);
+      const flat = v.sub(f.normal.uniformScale(v.dot(f.normal)));
+      want = flat;
+    }
+    c.last = carrying ? pos : null;
+    c.lean = vec3.lerp(c.lean, want, 1 - Math.exp(-8 * dt));
+    const speed = c.lean.length;
+    let q = quat.quatIdentity();
+    if (speed > 1e-3) {
+      // Lean the top forward, into the motion: about the axis across it.
+      const axis = f.normal.cross(c.lean.uniformScale(1 / speed));
+      q = quat.angleAxis(carryTiltDeg(speed) * (Math.PI / 180), axis);
+    }
+    if (carrying) {
+      // A gentle sway while held, as if hanging from the pinch.
+      const sway = Math.sin(this.time * 3.1) * 5 * (Math.PI / 180);
+      q = quat.angleAxis(sway, f.towardReader).multiply(q);
+    }
+    return q;
   }
 
   /** A short shake on the keyed part (the engine refused, or a drop was refused). */
@@ -327,6 +423,8 @@ export abstract class BtpViewBase {
   protected tick(dt: number): boolean {
     this.time += dt;
     this.reveal += dt;
+    this.frameDt = dt;
+    for (const p of this.pieces) if (p.hop) p.hop = Math.max(0, p.hop - dt);
     for (const k of Object.keys(this.shakes)) this.shakes[k] = Math.max(0, this.shakes[k] - dt);
     const snap = this.snapNext;
     return snap;
@@ -371,6 +469,8 @@ export abstract class BtpViewBase {
   reset(): void {
     this.reveal = 0;
     this.shakes = {};
+    this.carries = {};
+    for (const p of this.pieces) p.hop = 0;
     this.snapNext = true;
   }
 

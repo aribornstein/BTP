@@ -72,21 +72,28 @@ Interconnected objects derive their behavior from a shared state, ensuring consi
 
 ## Repo Layout
 
-- **Root (`Project.esproj`, `Assets/`, `Packages/`, `Tests/`)**: Ari's Lens Studio project — native 3D Spread I (*Elective Affinities*) anchored on a framed physical book, plus engine and book-frame unit tests.
-- **`Jo - Book Template_1/`**: Full 4-spread Lens Studio game, including real-3D Flame & Frost (`ff3d`), `Book3D`, and the `BetweenTwoPagesSource/` browser prototype.
-- **`docs/`**: Design and polish notes (`docs/DESIGN_PLAN.md`).
+- **Root (`Project.esproj`, `Assets/`, `Packages/`)**: the Lens Studio project. Native 3D spreads anchored on a framed physical book; spread I (*Elective Affinities*) is built, II–IV are being ported.
+- **`Tests/`**: engine parity and book-frame tests for the Lens; `Tests/ports/` tests the code waiting to be ported.
+- **`ports/`**: code and media brought over from the former nested `Jo - Book Template_1` project, kept outside `Assets/` so Lens Studio does not compile it until it is wired in:
+  - `ports/flame-frost/`: real-3D Flame & Frost (fire, ice, baluster, women), the basis for spread III.
+  - `ports/book-edges/`: on-device page edge finder for snapping the crop to the book.
+  - `ports/media/`: screenprint egg-blast art and sound.
+- **`storyboard/`**: the browser prototype of all four spreads (`engine.js` is the reference rules engine).
+- **`docs/`**: design and polish notes (`docs/DESIGN_PLAN.md`).
+
+The full nested project is preserved at the git tag `pre-jo-removal` and on `main`.
 
 ### Running Tests (Node 22+)
 
 ```bash
-# Nested 4-spread game tests
-cd "Jo - Book Template_1" && node --test tests/*.test.mjs
+# Lens engine parity and book frame
+node --test Tests/BtpEngine.test.ts Tests/BtpBookFrame.test.ts
 
-# Browser prototype engine tests
-cd "Jo - Book Template_1/BetweenTwoPagesSource" && node --test engine.test.js
+# Code waiting to be ported (Flame & Frost 3D, page edges)
+node --test Tests/ports/*.test.mjs
 
-# Root native-3D project tests
-node --test Tests/*.test.ts
+# Browser prototype engine
+cd storyboard && node --test engine.test.js
 ```
 
 ## Hackathon Scope

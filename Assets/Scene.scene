@@ -304,7 +304,7 @@
     - 0a397940-5832-4b3d-8cbc-ef9537739be6: dd14548f-264a-45cc-68d3-e4e4fe42ddb1
     - de242922-0b51-4417-996a-e6df258e37cb: 6aa112c6-3796-4aba-4366-4d0488a98160
   Name: FirePageEffect
-  Enabled: false
+  Enabled: true
   Layers: 1
   LocalTransform: !<TransformEntity>
     Position: {x: -12.000000, y: -35.000000, z: -55.000000}
@@ -3904,7 +3904,7 @@
     - defc910f-b120-4cb8-b15d-07f0f680f27f: c1d0901d-0569-4fca-607b-9a9858871e68
     - e7cebdb1-6ef7-4ad0-8f67-f1fee641a55e: 8fe132c5-4e53-4b30-7cdf-d23774f498fb
   Name: IcePageEffect
-  Enabled: false
+  Enabled: true
   Layers: 1
   LocalTransform: !<TransformEntity>
     Position: {x: 12.000000, y: -35.000000, z: -55.000000}

@@ -67,3 +67,39 @@ export function rehearsalPose(u: number): { visible: boolean; close: number; tra
   const close = u < 0.15 ? u / 0.15 : u > 0.9 ? 1 - (u - 0.9) / 0.1 : 1;
   return { visible: true, close, travel };
 }
+
+/**
+ * The detent a slide drag has reached, or jumped past in one frame, given where the drag
+ * started (a detent the drag started on does not count: leaving it is not arriving).
+ */
+export function detentHit<T extends { to: number; within: number }>(start: number, value: number, snaps: T[] | undefined): T | undefined {
+  if (!snaps) return undefined;
+  return snaps.find((p) => Math.abs(start - p.to) > p.within && (Math.abs(value - p.to) <= p.within || (start - p.to) * (value - p.to) < 0));
+}
+
+/**
+ * The gesture as two or three words. `right` and `toward` are how far the cued path runs along
+ * the page's right and toward the reader; `verb` is a handle's own word, which wins.
+ */
+export function gestureWords(kind: "slide" | "hinge" | "carry" | "dial", axis: "x" | "y" | "z" | undefined, right: number, toward: number, verb?: string): string {
+  if (verb) return verb;
+  switch (kind) {
+    case "carry":
+      return "carry to the ring";
+    case "hinge":
+      return "swing open";
+    case "dial":
+      return "turn along the arc";
+    case "slide":
+      if (axis === "z") return "lift up";
+      if (axis === "y") return toward >= 0 ? "pull toward you" : "push away";
+      return right >= 0 ? "slide right" : "slide left";
+  }
+}
+
+/** Eases a carried object's offset from the fingers to nothing once it moves, so it sits in the hand. */
+export function carryPull(sinceMoveS: number, settleS = 0.12): number {
+  if (sinceMoveS <= 0) return 1;
+  const k = Math.min(1, sinceMoveS / settleS);
+  return 1 - k * k * (3 - 2 * k);
+}

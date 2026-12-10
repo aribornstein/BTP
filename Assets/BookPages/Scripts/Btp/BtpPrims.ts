@@ -268,8 +268,10 @@ export const BRASS = new vec4(1.0, 0.76, 0.4, 1);
 export const CUE = new vec4(1.0, 0.93, 0.76, 1);
 export const WARM = new vec4(1.0, 0.82, 0.55, 1);
 /** The two pages of a spread contrast: the left page cool, the right page warm (storyboard art). */
-export const LEFT_TINT = new vec4(0.72, 0.87, 1.0, 1);
-export const RIGHT_TINT = new vec4(1.0, 0.7, 0.4, 1);
+// The two pages' identities (cool left, warm right), kept pale and grey enough not to read as
+// the cue cyan ("try this") or the brass ("done") that sit on top of them.
+export const LEFT_TINT = new vec4(0.74, 0.8, 0.94, 1);
+export const RIGHT_TINT = new vec4(0.95, 0.8, 0.66, 1);
 /** Ivory for painted props (egg, dove): the storyboard's palette, bright on the additive display. */
 export const IVORY = new vec4(1.0, 0.96, 0.88, 1);
 /** Things the hand can move: a deep amber, saturated enough to hold its own over white paper. */

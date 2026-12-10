@@ -192,12 +192,12 @@ export class BtpReflection extends BtpViewBase implements BtpSpreadView {
       // The mirror still turns (as in the storyboard), from its frame's foot, clear of the glass.
       out.push({
         key: "mirror", id: "mirror", kind: "slide", grab: this.mirror.tr.getWorldPosition().add(f.normal.uniformScale(0.6 * J)),
-        radiusCm: 2.6 * J, value: s.mirror, axis: "x", span: MIRROR_SPAN_CM / f.cmPerUnitX, sign: 1, snaps: MIRROR_STOPS,
+        radiusCm: 2.6 * J, value: s.mirror, axis: "x", span: MIRROR_SPAN_CM / f.cmPerUnitX, sign: 1, snaps: MIRROR_STOPS, verb: "push right",
       });
     } else {
       out.push({
         key: "mirror", id: "mirror", kind: "slide", grab: oval, radiusCm: 3 * J, value: s.mirror,
-        axis: "x", span: MIRROR_SPAN_CM / f.cmPerUnitX, sign: 1, snaps: MIRROR_STOPS,
+        axis: "x", span: MIRROR_SPAN_CM / f.cmPerUnitX, sign: 1, snaps: MIRROR_STOPS, verb: "push right",
       });
       if (s.bird === "gutter") {
         out.push({
@@ -330,11 +330,9 @@ export class BtpReflection extends BtpViewBase implements BtpSpreadView {
     if (carrying) {
       pos = drag!.carryWorld as vec3;
       const book = f.toBook(pos);
-      const near = s.mirror >= 0.78 && this.inSeat("bird", book);
-      if (near) {
-        pos = oval;
-        halo = 0.7;
-      }
+      // The bird stays in the hand for the whole carry; over the glass the halo says it would
+      // land (it flies in only when let go).
+      if (s.mirror >= 0.78 && this.inSeat("bird", book)) halo = 0.7;
     } else if (s.bird === "mirror") {
       const t = this.celebrateT < 0 ? 0 : Math.min(1, this.celebrateT / 1.6);
       // Inside the glass: small and turned; when solved it flies back out to the gutter.

@@ -287,6 +287,7 @@
       fireEffect: !<reference.SceneObject> 0a397940-5832-4b3d-8cbc-ef9537739be6
       iceEffect: !<reference.SceneObject> defc910f-b120-4cb8-b15d-07f0f680f27f
       cameraObject: !<reference.SceneObject> 00000000-0000-0065-0000-000000000064
+      bookFont: !<reference.Font> 0ce88d98-3aa9-44f6-aa7c-b9e4f205bd05
       fireLoopAudio: !<reference.AudioComponent> 00000000-0000-0000-0000-000000000000
       iceShimmerAudio: !<reference.AudioComponent> 00000000-0000-0000-0000-000000000000
       detectChimeAudio: !<reference.AudioComponent> 00000000-0000-0000-0000-000000000000

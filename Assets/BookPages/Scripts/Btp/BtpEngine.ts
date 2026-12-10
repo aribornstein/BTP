@@ -6,9 +6,13 @@
  * and progression. Presentation-independent: the 3D spreads read derive() and send
  * actions through reduce(); nothing here knows about meshes, hands or the camera.
  * Tested outside Lens Studio by Tests/BtpEngine.test.ts (node --test).
+ *
+ * Spread IV, "The Weight of Smoke", is new to the Lens (not in the storyboard's engine.js): it
+ * sits between Flame and Frost and The Empire of Time, which becomes V (level 4). The parity
+ * test maps the storyboard's levels 0-3 onto 0, 1, 2 and 4.
  */
 
-export type Level = 0 | 1 | 2 | 3;
+export type Level = 0 | 1 | 2 | 3 | 4;
 
 export interface CagesState {
   nest: number;
@@ -30,12 +34,27 @@ export interface ElementsState {
   ice: boolean;
   icePull: number;
 }
+/**
+ * IV. The Weight of Smoke. `gravity` is the gilded mirror's stop, and the left room's gravity:
+ * 0 normal (upright), 0.5 weightless (on its side), 1 reversed (upside down). The right room,
+ * across the wall, always has the opposite (see otherSide): normal here is reversed there, and
+ * weightless is weightless in both. `trainX` is where the floating train has been pushed
+ * (0 = resting on the hearth); it lands where it is. The coal travels wagon -> grate: up the
+ * stovepipe in the reversed right room, down the chimney in the normal left one.
+ */
+export interface SmokeState {
+  gravity: number;
+  trainX: number;
+  hatch: boolean;
+  coal: "wagon" | "grate";
+  lit: boolean;
+}
 export interface TimeState {
   time: number;
   wedge: "hidden" | "held" | "placed";
   lamp: boolean;
 }
-export type SpreadState = CagesState | ReflectionState | ElementsState | TimeState;
+export type SpreadState = CagesState | ReflectionState | ElementsState | SmokeState | TimeState;
 
 /** A direct action: an absolute normalized value, or a carried object being moved/dropped. */
 /** Every action id the four spreads accept (a typo is a compile error, not a silent no-op). */
@@ -43,7 +62,8 @@ export type BtpActionId =
   | "nest" | "catch" | "door" | "bird"
   | "mirror" | "shard" | "aim" | "apple"
   | "ember" | "ice" | "valve" | "latch"
-  | "collar" | "time" | "wedge";
+  | "collar" | "time" | "wedge"
+  | "train" | "hatch" | "twist";
 
 export interface BtpAction {
   id: BtpActionId;
@@ -98,6 +118,17 @@ export const meta: SpreadMeta[] = [
     keepsake: "ember",
   },
   {
+    title: "The Weight of Smoke",
+    goal: "Let the train arrive. Hold it level in both rooms.",
+    hint: [
+      "Wait for the train to stop. Then tap the mirror: on its side, nothing weighs anything.",
+      "Drag the floating train right, slowly, until the dashed line turns gold. Then tap the coal wagon.",
+      "Tap the mirror through reversed and back to upright, then fly the dove onto the grate.",
+    ],
+    finish: "The train hangs still and the clock ticks again. The ember rides the smoke into the next page.",
+    keepsake: "ember",
+  },
+  {
     title: "The Empire of Time",
     goal: "Open both gates. Then bring night into the day.",
     hint: [
@@ -123,6 +154,23 @@ const dayHour = 0.2;
 const pipeShare = 0.55;
 const beamShare = 0.45;
 const aimTarget = 0.8;
+/** The gilded mirror's three stops, in the order one tap each turns it. */
+export const GRAVITY_NORMAL = 0;
+export const GRAVITY_WEIGHTLESS = 0.5;
+export const GRAVITY_REVERSED = 1;
+export const nextGravity = (g: number): number =>
+  g === GRAVITY_NORMAL ? GRAVITY_WEIGHTLESS : g === GRAVITY_WEIGHTLESS ? GRAVITY_REVERSED : GRAVITY_NORMAL;
+/** A twisted mirror settles on the nearest stop. */
+export const nearestGravity = (v: number): number =>
+  v < 0.25 ? GRAVITY_NORMAL : v < 0.75 ? GRAVITY_WEIGHTLESS : GRAVITY_REVERSED;
+/** The right room's gravity for the left room's `g`: the opposite, and weightless stays weightless. */
+export const otherSide = (g: number): number => (g === GRAVITY_WEIGHTLESS ? g : GRAVITY_REVERSED - g);
+export const gravityName = (g: number): string =>
+  g === GRAVITY_WEIGHTLESS ? "Weightless" : g === GRAVITY_REVERSED ? "Reversed" : "Gravity normal";
+/** The coal wagon's hatch is under the stovepipe's mouth while trainX is within ALIGN_HALF of this. */
+export const TRAIN_ALIGN = 0.52;
+export const ALIGN_HALF = 0.06;
+export const hatchAligned = (x: number): boolean => Math.abs(x - TRAIN_ALIGN) <= ALIGN_HALF;
 
 /** How much of the flame the mirror shard throws onto the ice at a given angle. */
 export const beamAt = (aim: number): number => clamp(1 - Math.max(0, Math.abs(aim - aimTarget) - 0.1) / 0.2);
@@ -135,6 +183,8 @@ export function initial(level: Level): SpreadState {
       return { apple: 0, mirror: 0, stop: false, bird: "gutter" } as ReflectionState;
     case 2:
       return { collar: 0, valve: 0, shard: "gutter", aim: 0.3, ice: false, icePull: 0 } as ElementsState;
+    case 3:
+      return { gravity: GRAVITY_NORMAL, trainX: 0, hatch: false, coal: "wagon", lit: false } as SmokeState;
     default:
       return { time: 0.5, wedge: "hidden", lamp: false } as TimeState;
   }
@@ -169,6 +219,18 @@ export interface ElementsDerived extends Derived {
   fire: number;
   crack: number;
   loose: boolean;
+}
+export interface SmokeDerived extends Derived {
+  weightless: boolean;
+  reversed: boolean;
+  /** The wagon's hatch is under the stovepipe's mouth (the dashed line turns gold). */
+  aligned: boolean;
+  /** The train can be pushed: weightless, and nothing committed to the pipe yet. */
+  trainFree: boolean;
+  /** Once the coal is in the grate the mirror holds still. */
+  mirrorLocked: boolean;
+  /** Lit: the smoke lifts the train and holds it level (the solve). */
+  held: boolean;
 }
 export interface TimeDerived extends Derived {
   nightOpen: boolean;
@@ -224,6 +286,21 @@ export function derive(level: Level, state: SpreadState): Derived {
         loose,
         beats: [exposed, placed, beam >= 0.5, loose || s.ice],
         solved: s.ice,
+      };
+      return d;
+    }
+    case 3: {
+      const s = state as SmokeState;
+      const weightless = s.gravity === GRAVITY_WEIGHTLESS;
+      const d: SmokeDerived = {
+        weightless,
+        reversed: s.gravity === GRAVITY_REVERSED,
+        aligned: hatchAligned(s.trainX),
+        trainFree: weightless && !s.hatch && s.coal === "wagon",
+        mirrorLocked: s.coal === "grate",
+        held: s.lit,
+        beats: [hatchAligned(s.trainX) || s.hatch || s.coal !== "wagon", s.hatch || s.coal !== "wagon", s.coal === "grate", s.lit],
+        solved: s.lit,
       };
       return d;
     }
@@ -360,19 +437,66 @@ function moveShard(state: ElementsState, derived: ElementsDerived, action: BtpAc
   return "The shard shows the other page.";
 }
 
+/** Gravity changes to `g` here, and to its opposite across the wall (a tap or a twist). The
+ *  train lands where it is: on the floor or the ceiling of whichever room it is in. */
+function setGravity(state: SmokeState, derived: SmokeDerived, g: number): string {
+  if (derived.mirrorLocked) return "The mirror will not turn. The coal has to stay in the grate.";
+  if (g === state.gravity) return "";
+  state.gravity = g;
+  const name = gravityName(g);
+  if (g === GRAVITY_WEIGHTLESS) return name + " in both rooms. The plumb lines drift loose and the train floats.";
+  if (g === GRAVITY_REVERSED) {
+    if (state.hatch && state.coal === "wagon") return name + ". Across the wall gravity is normal: the coal stays in the open wagon.";
+    return name + ". Here everything falls to the ceiling; across the wall, to the floor.";
+  }
+  // Normal here, reversed across the wall: the coal falls up out of the wagon into the stovepipe,
+  // crosses the spine, and in this room falls down the chimney into the grate.
+  if (state.hatch && state.coal === "wagon") {
+    state.coal = "grate";
+    return name + ". Across the wall it is reversed: the coal falls up into the stovepipe, crosses the spine and drops into the grate.";
+  }
+  return name + ". Across the wall gravity is reversed.";
+}
+
+function pushTrain(state: SmokeState, derived: SmokeDerived, v: number): string {
+  if (!derived.weightless) return "The train is far too heavy to move.";
+  if (!derived.trainFree) return "The open hatch has to stay under the stovepipe.";
+  state.trainX = v;
+  return hatchAligned(v) ? "The hatch is under the stovepipe." : "The train drifts across the room.";
+}
+
+function openHatch(state: SmokeState, derived: SmokeDerived): string {
+  if (state.hatch) return "";
+  if (!derived.weightless) return "The train rests on the hearth, far from the stovepipe.";
+  if (!derived.aligned) return "The hatch is not under the stovepipe.";
+  state.hatch = true;
+  return "The hatch opens. Nothing pours: without gravity the coal just floats.";
+}
+
+function moveEmber(state: SmokeState, action: BtpAction): string {
+  if (state.lit) return "";
+  if (action.placed) {
+    if (state.coal !== "grate") return "The grate is empty. There is nothing for the ember to light.";
+    state.lit = true;
+    return "The dove sets the ember on the coal and flies to the clock.";
+  }
+  if (action.dropped) return "The dove returns with the ember.";
+  return "The dove carries the ember. Gravity cannot touch it.";
+}
+
 function changeTime(state: TimeState, derived: TimeDerived, action: BtpAction, v: number): string {
   if (action.id === "ember") {
     if (state.lamp) return "";
     if (!action.placed) return action.dropped ? "The ember sinks back into the fold." : "The ember is warm in your hand.";
     state.lamp = true;
-    return (derive(3, state) as TimeDerived).empire
+    return (derive(4, state) as TimeDerived).empire
       ? "The lamp lights under a daylight sky. Night pools around it."
       : "The lamp lights. At night, that seems ordinary.";
   }
   if (action.id === "time") {
     state.time = v;
     if (state.wedge === "held" && v < nightHour) return "The wedge has traveled with you. The night gate has closed.";
-    if (state.wedge === "placed" && (derive(3, state) as TimeDerived).gatesOpen && !state.lamp) {
+    if (state.wedge === "placed" && (derive(4, state) as TimeDerived).gatesOpen && !state.lamp) {
       return "Both gates stand open, but each garden still keeps its own hour.";
     }
     if (state.wedge === "placed") return "The wedge keeps the night gate open through time.";
@@ -421,6 +545,17 @@ export function reduce(level: Level, previous: SpreadState, action: BtpAction): 
           ? moveShard(state as ElementsState, derived as ElementsDerived, action)
           : changeElements(state as ElementsState, derived as ElementsDerived, action.id, v);
       break;
+    case 3: {
+      const ss = state as SmokeState;
+      const sd = derived as SmokeDerived;
+      if (action.id === "bird") message = moveEmber(ss, action);
+      // A tap turns the mirror one stop; a twist settles it on the nearest stop.
+      else if (action.id === "mirror") message = setGravity(ss, sd, nextGravity(ss.gravity));
+      else if (action.id === "twist") message = setGravity(ss, sd, nearestGravity(v));
+      else if (action.id === "train") message = pushTrain(ss, sd, v);
+      else if (action.id === "hatch") message = openHatch(ss, sd);
+      break;
+    }
     default:
       message = changeTime(state as TimeState, derived as TimeDerived, action, v);
       break;
@@ -445,8 +580,26 @@ export function carried(level: Level): SpreadMeta["keepsake"] {
 // ---------------------------------------------------------------------------------------------
 // Feedback rules from the storyboard's game.js (kept beside the rules so every view agrees).
 
+/** Beats earned in a derived state. */
+function beatCount(d: Derived): number {
+  let n = 0;
+  for (const b of d.beats) if (b) n++;
+  return n;
+}
+
+/**
+ * Would letting a carried object go in its seat now be taken? A drop is taken when it earns a
+ * beat (the wedge set in daylight is not: it falls back). The book lights the seat brass or
+ * coral from this, and plays the matching sound on release.
+ */
+export function dropAccepted(level: Level, state: SpreadState, id: BtpActionId): boolean {
+  const r = reduce(level, state, { id, placed: true, dropped: true });
+  return beatCount(derive(level, r.state)) > beatCount(derive(level, state));
+}
+
 /** game.js `blocked`: the push is refused by the mechanism (shake + dull rattle). */
 export function blocked(level: Level, state: SpreadState, derived: Derived, action: BtpAction): boolean {
+  if (level === 3) return blockedSmoke(state as SmokeState, derived as SmokeDerived, action);
   if (action.value === undefined || action.value < 0.02 || derived.solved) return false;
   const s = state as any;
   const d = derived as any;
@@ -466,6 +619,21 @@ export function blocked(level: Level, state: SpreadState, derived: Derived, acti
   }
 }
 
+/** IV: taps (mirror, hatch) and pushes the mechanism refuses. */
+function blockedSmoke(s: SmokeState, d: SmokeDerived, action: BtpAction): boolean {
+  if (d.solved) return false;
+  switch (action.id) {
+    // (The mirror is not here: this runs on the state after the tap, where the tap that drops the
+    // coal into the grate and a refused later tap look the same. Its message says why.)
+    case "train":
+      return !d.trainFree && action.value !== undefined && Math.abs(action.value - s.trainX) > 0.02;
+    case "hatch":
+      return !s.hatch && !(d.weightless && d.aligned);
+    default:
+      return false;
+  }
+}
+
 export type BtpSound = "unlock" | "click" | "fracture" | "beat" | null;
 
 /** game.js sound choice for a state change (the solve chime is handled separately). */
@@ -478,6 +646,8 @@ export function soundFor(before: SpreadState, after: SpreadState, prev: Derived,
   if ((!b.unlocked && a.unlocked) || (!p.exposed && n.exposed) || (!p.catchVisible && n.catchVisible) ||
       (!p.nightOpen && n.nightOpen)) return "click";
   if (!p.loose && n.loose) return "fracture";
+  if (!b.hatch && a.hatch) return "unlock";
+  if (b.gravity !== undefined && b.gravity !== a.gravity) return "click";
   const count = (d: Derived) => d.beats.filter((x) => x).length;
   if (count(next) > count(prev)) return "beat";
   return null;
@@ -520,11 +690,23 @@ export function stepHint(level: Level, state: SpreadState, derived: Derived): st
       return "Slide the shard sideways until its beam lands on the ice.";
     case "2:ice":
       return "The ice has split. Pull the casing left.";
-    case "3:sun":
+    case "3:mirror":
+      if (s.hatch && s.coal === "wagon")
+        return s.gravity === GRAVITY_REVERSED
+          ? "Tap the gilded mirror again. Across the wall gravity turns over and pulls the coal up."
+          : "Tap the gilded mirror to turn it. Watch the coal in the open wagon.";
+      return "Tap the gilded mirror. It turns, and the weight goes out of both rooms.";
+    case "3:train":
+      return "The train floats. Slide it right until the wagon sits under the stovepipe.";
+    case "3:wagon":
+      return "The wagon is under the stovepipe. Tap it to open the hatch.";
+    case "3:bird":
+      return "The coal is in the grate. Carry the dove to the fireplace to light it.";
+    case "4:sun":
       return s.wedge === "placed" ? "The wedge holds the night gate. Slide the sun back to the left." : "Slide the sun right to bring the night.";
-    case "3:wedge":
+    case "4:wedge":
       return "A wedge waits behind the night gate. Carry it to the glowing ring at the night gate's foot.";
-    case "3:ember":
+    case "4:ember":
       return "Both gates are open. Carry the ember to the lamp on the day page.";
     default:
       return "";
@@ -553,6 +735,12 @@ export function nextCue(level: Level, state: SpreadState, derived: Derived): [st
       // The AR shard is aimed by sliding it sideways (the storyboard turned it).
       if (!d.loose) return ["shard-aim", "sideways"];
       return ["ice", "left"];
+    case 3:
+      if (s.coal === "grate") return ["bird", "place"];
+      if (s.hatch) return ["mirror", "tap"];
+      if (d.weightless && d.aligned) return ["wagon", "tap"];
+      if (d.weightless) return ["train", "right"];
+      return ["mirror", "tap"];
     default:
       if (d.gatesOpen) return ["ember", "left"];
       if (s.wedge === "placed") return ["sun", "left"];

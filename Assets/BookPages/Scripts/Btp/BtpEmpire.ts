@@ -1,5 +1,5 @@
 /**
- * BtpEmpire — spread IV, The Empire of Time, and the book's ending (plain TS, not a @component).
+ * BtpEmpire — spread V, The Empire of Time, and the book's ending (plain TS, not a @component).
  *
  * Jo's props on the framed book, laid out as in the storyboard (scene.js empire()):
  *   - the day gate (left page) and the night gate (right page), whose leaves swing on Jo's
@@ -254,14 +254,14 @@ export class BtpEmpire extends BtpViewBase implements BtpSpreadView {
     return out;
   }
 
-  probe(point: vec3, state: SpreadState, derived: Derived): { key: string; action: { id: BtpActionId; value?: number } } | null {
+  probe(point: vec3, state: SpreadState, derived: Derived): { key: string; action: { id: BtpActionId; value?: number }; say?: string } | null {
     const f = this.frame;
     const s = state as TimeState;
     const d = derived as TimeDerived;
     if (!f || !this.built) return null;
     // The lamp before the gates are open: the ember is still out of reach.
     if (!d.gatesOpen && !s.lamp && point.distance(this.lampHead()) < Math.max(3, 2.5 * this.joScale(f))) {
-      return { key: "ember", action: { id: "ember" } };
+      return { key: "ember", action: { id: "ember" }, say: "The lamp is not lit yet. Both gates must open first." };
     }
     return null;
   }

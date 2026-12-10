@@ -25,7 +25,7 @@
 import type { BookPagesSurfaceQuad } from "../BookPagesSceneContracts";
 import { BOOK_H, BOOK_W, BtpBookFrame, SPINE_X } from "./BtpBookFrame";
 import type { BtpViewBasis } from "./BtpBookFrame";
-import { blocked, derive, initial, meta, nextCue, reduce, soundFor, stepHint } from "./BtpEngine";
+import { blocked, derive, initial, meta, nextCue, reduce, soundFor, stepHint, dropAccepted } from "./BtpEngine";
 import type { BtpAction, BtpSound, Derived, Level, SpreadState } from "./BtpEngine";
 import { BtpPointer } from "./BtpPointer";
 import type { BtpPointerSample } from "./BtpPointer";
@@ -47,13 +47,13 @@ import {
   unitRing,
   unitSphere,
 } from "./BtpPrims";
-import { turnPage } from "./BtpProgress";
-import { BtpHandoff, alongIndex, bezier1, rehearsalPose, slideEnd } from "./BtpGuide";
+import { SPREAD_COUNT, turnPage } from "./BtpProgress";
+import { BtpHandoff, alongIndex, bezier1, carryPull, detentHit, gestureWords, rehearsalPose, slideEnd } from "./BtpGuide";
 import type { BtpCarryHandle, BtpDialHandle, BtpDragView, BtpHandle, BtpHingeHandle, BtpSlideHandle, BtpSpreadView } from "./BtpSpreadTypes";
 import { hasSpreadView, spreadView } from "./BtpSpreads";
 
 const LOG_PREFIX = "[BtpBook] ";
-const ROMAN = ["I", "II", "III", "IV"];
+const ROMAN = ["I", "II", "III", "IV", "V"];
 /** The first hint comes quickly (a show floor), later ones are spaced out. */
 const FIRST_HINT_AFTER_S = 8;
 /** After a step lands, a thread of light runs from it to the next object over this long (s). */
@@ -73,8 +73,10 @@ const PATH_DOTS = 12;
 const THREAD_REPLAY_S = 3;
 /** After a hand-off, the message about what happened stands this long before the next step's line (s). */
 const STEP_LINE_AFTER_S = 1.8;
+/** A spread's goal stands this long before its first step's line (s). */
+const GOAL_THEN_STEP_S = 4.5;
 /** Scale of the gesture tag beside the cued object (text units to cm, x prop scale). */
-const TAG_SCALE = 1.3;
+const TAG_SCALE = 2.6;
 const HINT_AFTER_S = 10;
 const REPEAT_HINT_AFTER_S = 30;
 const MOVE_THRESHOLD_CM = 0.3;
@@ -104,7 +106,8 @@ const MIN_CUE_CM = 0.8;
 const STUD_Y = [60, 100, 140, 180];
 const STUD_MIN_CM = 1.8;
 /** After a solve, the near-right page corner dog-ears up ("turn the page") after this delay (s). */
-const PAGE_TAB_AFTER_S = 2.6;
+/** The spread's finish line stands this long before the page corner is offered (s). */
+const PAGE_TAB_AFTER_S = 4;
 /** Turning the page by hand: released past this angle (rad) it goes over, short of it it falls back. */
 const TURN_COMMIT_RAD = Math.PI / 2;
 /** ...unless flicked toward the spine at least this fast (rad/s). */
@@ -150,6 +153,8 @@ interface Drag {
   transient: number;
   carryWorld: vec3 | null;
   carryOffset: vec3;
+  /** When the drag first moved (s): a carried object eases from where it was pinched into the fingers. */
+  movedAt: number;
   age: number;
 }
 
@@ -269,6 +274,9 @@ export class BtpBook {
   private ghostUntil = -1;
   /** The path is refilled into this one array every frame. */
   private pathBuf: vec3[] = [];
+  private takenMemo: { state: SpreadState; id: BtpCarryHandle["id"]; taken: boolean } | null = null;
+  /** Ghost rehearsals are per step: set when the step began, cleared by a hand-off. */
+  private stepHinted = false;
   /** The chevron on the path (two thin bars), and the gesture tag beside the cued object. */
   private pathArrow: SceneObject[] = [];
   private stepTag: Text | null = null;
@@ -404,7 +412,7 @@ export class BtpBook {
     this.stepTagObj = global.scene.createSceneObject("StepTag");
     this.stepTagObj.setParent(this.root);
     this.stepTag = this.makeLabel(this.stepTagObj);
-    if (this.stepTag) this.stepTag.worldSpaceRect = Rect.create(-7, 7, -0.7, 0.7);
+    if (this.stepTag) this.stepTag.worldSpaceRect = Rect.create(-7, 7, -1.1, 1.1);
     this.stepTagObj.enabled = false;
     this.loadSounds();
   }
@@ -510,7 +518,7 @@ export class BtpBook {
     if (!frame.valid) return false;
     this.frame = frame;
     this.poseCorners = quad.corners.map((c) => c);
-    // repose() (every BtpViewBase spread, I-IV) follows the frame without snapping in-flight eases.
+    // repose() (every BtpViewBase spread, I-V) follows the frame without snapping in-flight eases.
     if (this.view.repose) this.view.repose(frame);
     else this.view.place(frame);
     this.layoutStatic(frame);
@@ -536,6 +544,7 @@ export class BtpBook {
     if (!this.placed) return;
     this.cancelGesture();
     this.dropTurn();
+    this.clearGuidance();
     this.placed = false;
     this.lifted = true;
     this.pointer.setEnabled(false);
@@ -597,6 +606,21 @@ export class BtpBook {
     this.revertDrag();
   }
 
+  /** Pending guidance (threads, step lines, ghost rehearsals) goes: the book is restarting or lifted. */
+  private clearGuidance(): void {
+    this.handoff.reset();
+    this.touchedBook = null;
+    this.thread = null;
+    for (const d of this.threadDots) d.enabled = false;
+    this.lastPointAt = -10;
+    this.threadReplayAt = -1;
+    this.stepLineAt = -1;
+    this.ghostFrom = -1;
+    this.ghostUntil = -1;
+    this.stepHinted = false;
+    this.takenMemo = null;
+  }
+
   /** A page turn in progress stops where it is (restart, reframe): it must not turn the page later. */
   private dropTurn(): void {
     this.turn = null;
@@ -643,14 +667,7 @@ export class BtpBook {
     this.flash.t = -1;
     this.grabPop = 0;
     this.lastHint = "";
-    this.handoff.reset();
-    this.touchedBook = null;
-    this.thread = null;
-    this.lastPointAt = -10;
-    this.threadReplayAt = -1;
-    this.stepLineAt = -1;
-    this.ghostFrom = -1;
-    this.ghostUntil = -1;
+    this.clearGuidance();
     this.pageTab.enabled = false;
     this.tabSaid = false;
     this.lastMessage = "";
@@ -668,6 +685,8 @@ export class BtpBook {
   private announceGoal(): void {
     const m = meta[this.level];
     this.say(ROMAN[this.level] + ". " + m.title + "\n" + m.goal, true);
+    // Then the first step's own line, once the goal has been read (no 8 s wait for a hint).
+    this.stepLineAt = this.time + GOAL_THEN_STEP_S;
   }
 
   private say(text: string, force = false): void {
@@ -814,17 +833,17 @@ export class BtpBook {
       // Near a part that cannot move yet (a locked door): let the engine say why.
       const probe = at ? this.view.probe(at, this.state, this.derived) : null;
       if (probe) {
-        this.apply(probe.action);
+        // Views only offer probes on parts that cannot move yet: each is a "not yet".
+        if (probe.say) this.say(probe.say, true);
+        else this.apply(probe.action);
         if (at) this.touchedBook = f.toBook(at);
-        if (blocked(this.level, this.state, this.derived, probe.action)) {
-          // Not this, yet: a coral ring where the hand met it (the mirror's glass ripples), and
-          // a thread to what has to happen first.
-          this.play("rattle");
-          this.view.nudge(probe.key);
-          if (at) {
-            this.flashAt(at, REFUSE, FLASH_S);
-            this.pointPast(probe.key, at);
-          }
+        // Not this, yet: a coral ring where the hand met it (the mirror's glass ripples), and a
+        // thread to what has to happen first.
+        this.play("rattle");
+        this.view.nudge(probe.key);
+        if (at) {
+          this.flashAt(at, REFUSE, FLASH_S);
+          this.pointPast(probe.key, at);
         }
         return;
       }
@@ -862,6 +881,7 @@ export class BtpBook {
       transient: best.value,
       carryWorld: null,
       carryOffset: s.point ? best.grab.sub(s.point) : vec3.zero(),
+      movedAt: -1,
       age: 0,
     };
     this.idle = 0;
@@ -972,6 +992,8 @@ export class BtpBook {
    * While the page is in hand: a column of light standing up from the spine, the line the leaf
    * has to pass for letting go to turn the page. Cyan until the leaf passes it, then brass.
    */
+  // Borrows the path dots: updatePageTurn runs after updateTouchPoints, and no path is cued
+  // while the page is in hand (the spread is solved), so they are free.
   private showCommitMark(f: BtpBookFrame, on: boolean): void {
     if (!on) return;
     const S = f.propScale;
@@ -1065,6 +1087,7 @@ export class BtpBook {
       const need = s.point ? Math.max(HAND_MOVE_THRESHOLD_CM, HAND_MOVE_THRESHOLD_CM * f.propScale) : MOVE_THRESHOLD_CM * f.propScale;
       if (cm < need) return;
       d.moved = true;
+      d.movedAt = this.time;
       if (h.kind === "carry") {
         this.apply({ id: h.id });
         this.play("flutter");
@@ -1084,19 +1107,18 @@ export class BtpBook {
       const delta = (along * h.sign) / h.span;
       let value = d.startValue + delta;
       // Reached (or jumped past in one frame) a detent the drag did not start on.
-      const stop = h.snaps
-        ? h.snaps.find((p) => Math.abs(d.startValue - p.to) > p.within && (Math.abs(value - p.to) <= p.within || (d.startValue - p.to) * (value - p.to) < 0))
-        : undefined;
+      const stop = detentHit(d.startValue, value, h.snaps);
       if (stop) {
         // Detent reached: set it exactly and end the drag so letting go cannot undo it. A brass
         // ring says it is set (the shard's aim locking on, the mirror swung open).
         value = stop.to;
         this.apply({ id: h.id, value });
         this.play("tick");
-        const set = this.handleByKey(h.key);
-        this.flashAt(set ? this.grabOf(set) : h.grab, BRASS, 0.6);
+        // At the hand: the handles are re-read from last frame's pose, before the view moves it.
+        this.flashAt(world, BRASS, 0.6);
         this.drag = null;
         this.pointer.cancel();
+        if (this.derived.solved) return;
         this.cueAt = this.time + CUE_AFTER_MOVE_S;
         this.logHandlesIn = 0.8;
         return;
@@ -1135,12 +1157,15 @@ export class BtpBook {
         if (value === 0 && this.time - this.lastStopSound > 0.5) {
           this.lastStopSound = this.time;
           this.play("rattle");
+          this.flashAt(h.center, REFUSE, FLASH_S);
         }
       }
       d.transient = value;
       this.apply({ id: h.id, value });
     } else {
-      d.carryWorld = s.point ? world.add(d.carryOffset) : world;
+      // Pinching is forgiving (it can catch an object a few cm off), so once the carry moves the
+      // object eases into the fingers and rides there: it is in the hand, not floating beside it.
+      d.carryWorld = s.point ? world.add(d.carryOffset.uniformScale(carryPull(this.time - d.movedAt))) : world;
     }
   }
 
@@ -1160,9 +1185,9 @@ export class BtpBook {
     if (d.handle.kind === "carry" && d.moved && this.view && this.frame) {
       const at = d.carryWorld ? this.frame.toBook(d.carryWorld) : d.book;
       const placed = this.view.inSeat(d.handle.id, at);
-      const before = this.beatCount(this.derived);
+      const taken = placed && dropAccepted(this.level, this.state, d.handle.id);
       this.apply({ id: d.handle.id, placed, dropped: true });
-      if (placed && this.beatCount(this.derived) > before) {
+      if (taken) {
         this.play("flutter");
       } else {
         // Not here (or not yet, like the wedge in daylight): a coral ring marks the refused spot,
@@ -1177,6 +1202,17 @@ export class BtpBook {
           this.lastPointAt = this.time;
         } else {
           this.pointPast(d.handle.key, spot);
+        }
+      }
+    }
+    // Grabbed and let go without moving: a tap on that handle, if the spread gives taps a meaning.
+    if (!d.moved && this.view && this.view.tap) {
+      const action = this.view.tap(d.handle.key, this.state, this.derived);
+      if (action) {
+        this.apply(action);
+        if (blocked(this.level, this.state, this.derived, action)) {
+          this.play("rattle");
+          this.view.nudge(d.handle.key);
         }
       }
     }
@@ -1313,11 +1349,12 @@ export class BtpBook {
       this.idle += dt;
       const text = stepHint(this.level, this.state, this.derived);
       // The same hint again waits longer: repeating it every few seconds only nags.
-      const wait = this.hintsGiven === 0 ? FIRST_HINT_AFTER_S : text === this.lastHint ? REPEAT_HINT_AFTER_S : HINT_AFTER_S;
+      const wait = text === this.lastHint ? REPEAT_HINT_AFTER_S : this.hintsGiven === 0 ? FIRST_HINT_AFTER_S : HINT_AFTER_S;
       if (text && this.idle > wait) {
         this.idle = 0;
         this.lastHint = text;
         this.hintsGiven++;
+        this.stepHinted = true;
         this.say("Hint: " + text, true);
       }
     }
@@ -1432,7 +1469,7 @@ export class BtpBook {
       const rr = size * (on ? 1.9 * pop : 1.25);
       st.ring.getTransform().setWorldScale(new vec3(rr, 1, rr));
       setGlow(st.mat, dim(BRASS, 1.0));
-      setGlow(st.ringMat, dim(BRASS, on ? 0.75 + 0.15 * Math.sin(this.time * 3 + i) : 0.28));
+      setGlow(st.ringMat, dim(BRASS, on ? 0.75 + 0.15 * Math.sin(this.time * 3 + i) : 0.12));
     }
   }
 
@@ -1497,7 +1534,10 @@ export class BtpBook {
     // pinches it, carries it along its path ("this way") and lets go, then a rest, then again.
     // After spread I (which teaches it) the ghost plays once when a step begins, then waits for
     // the player to stall (or a hint).
-    const rehearse = !!cueHandle && (this.level === 0 || this.hintsGiven > 0 || this.idle >= GHOST_AFTER_IDLE_S || this.time < this.ghostUntil);
+    // The very first step of the game rehearses until it is done (it teaches the ghost); every
+    // other step gets it once as it begins, then again only after a stall or a hint for it.
+    const firstOfAll = this.level === 0 && !!cueHandle && cueHandle.key === "nest";
+    const rehearse = !!cueHandle && (firstOfAll || this.stepHinted || this.idle >= GHOST_AFTER_IDLE_S || this.time < this.ghostUntil);
     if (rehearse && this.ghostFrom < 0) this.ghostFrom = this.time;
     if (!rehearse) this.ghostFrom = -1;
     this.cueGhost.enabled = rehearse;
@@ -1602,6 +1642,8 @@ export class BtpBook {
   private pathPoints(f: BtpBookFrame, h: BtpHandle, dir: string): vec3[] {
     const out = this.pathBuf;
     out.length = 0;
+    // A tap goes nowhere: no path, and the ghost pinches in place.
+    if (dir === "tap") return out;
     const n = PATH_DOTS;
     switch (h.kind) {
       case "slide": {
@@ -1725,17 +1767,11 @@ export class BtpBook {
     return p.add(f.normal.uniformScale(0.3 * S));
   }
 
-  /** Beats earned so far (a drop that earns none was not taken). */
-  private beatCount(d: Derived): number {
-    let n = 0;
-    for (const b of d.beats) if (b) n++;
-    return n;
-  }
-
-  /** Would dropping this carry in its seat now be taken (earn a beat)? Asks the engine. */
+  /** dropAccepted for a carry, memoised: the state cannot change while it is carried. */
   private dropTaken(id: BtpCarryHandle["id"]): boolean {
-    const r = reduce(this.level, this.state, { id, placed: true, dropped: true });
-    return this.beatCount(derive(this.level, r.state)) > this.beatCount(this.derived);
+    const m = this.takenMemo;
+    if (!m || m.state !== this.state || m.id !== id) this.takenMemo = { state: this.state, id, taken: dropAccepted(this.level, this.state, id) };
+    return this.takenMemo!.taken;
   }
 
   /**
@@ -1783,23 +1819,11 @@ export class BtpBook {
     tr.setWorldScale(vec3.one().uniformScale(TAG_SCALE * S));
   }
 
-  /** The gesture as two or three words, from the handle and the path it is cued along. */
+  /** The gesture as two or three words, from the handle and the path it is cued along (BtpGuide.gestureWords). */
   private gestureWords(f: BtpBookFrame, h: BtpHandle, path: vec3[]): string {
-    switch (h.kind) {
-      case "carry":
-        return "carry to the ring";
-      case "hinge":
-        return "swing open";
-      case "dial":
-        return "turn along the arc";
-      case "slide": {
-        if (h.axis === "z") return "lift up";
-        if (path.length < 2) return "slide";
-        const d = path[path.length - 1].sub(path[0]);
-        if (h.axis === "y") return d.dot(f.towardReader) >= 0 ? "pull toward you" : "push away";
-        return d.dot(f.right) >= 0 ? "slide right" : "slide left";
-      }
-    }
+    if (this.stepDir(h) === "tap") return "tap it";
+    const d = path.length > 1 ? path[path.length - 1].sub(path[0]) : vec3.zero();
+    return gestureWords(h.kind, h.kind === "slide" ? h.axis : undefined, d.dot(f.right), d.dot(f.towardReader), h.verb);
   }
 
   /**
@@ -1820,11 +1844,12 @@ export class BtpBook {
     const key = cue ? cue[0] : "";
     const left = this.handoff.observe(key, !!this.drag);
     if (left !== null) {
-      // The hint clock starts over with each step.
+      // The hint clock and the ghost start over with each step.
       this.idle = 0;
+      this.stepHinted = false;
       const to = this.handleByKey(key);
       const from = this.touchedBook ? f.toWorld(this.touchedBook.x, this.touchedBook.y, this.touchedBook.z) : null;
-      const far = !!to && !!from && from.distance(this.grabOf(to)) > 2;
+      const far = !!to && !!from && from.distance(this.grabOf(to)) > Math.max(2, 1.5 * f.propScale);
       if (far && from) this.startThread(from, key, false);
       this.cueAt = this.time + (far ? HANDOFF_S : 0) + CUE_AFTER_HANDOFF_S;
       this.ghostUntil = this.cueAt + 2.2;
@@ -1854,7 +1879,14 @@ export class BtpBook {
   private pointPast(fromKey: string, from: vec3): void {
     if (this.time - this.lastPointAt < POINT_GAP_S) return;
     const cue = nextCue(this.level, this.state, this.derived);
-    if (!cue || cue[0] === fromKey || !this.handleByKey(cue[0])) return;
+    if (!cue || !this.handleByKey(cue[0])) return;
+    if (cue[0] === fromKey) {
+      // It is the right thing, the wrong way (the sun pushed back to day): its cue and path,
+      // which run the way it does go, come back at once.
+      this.lastPointAt = this.time;
+      if (!this.drag) this.cueAt = this.time;
+      return;
+    }
     this.lastPointAt = this.time;
     this.startThread(from, cue[0], false);
     if (!this.drag) this.cueAt = this.time + HANDOFF_S + CUE_AFTER_HANDOFF_S;
@@ -1969,7 +2001,7 @@ export class BtpBook {
       this.tabSaid = true;
       // The finish line has had its moment; now one short instruction that fits the line.
       // After the last spread, the book is complete and the corner begins it again.
-      this.say(this.level === 3 ? "Book complete.\nTurn the page to read again." : "Pinch the page corner\nand turn it over.", true);
+      this.say(this.level === SPREAD_COUNT - 1 ? "Book complete.\nTurn the page to read again." : "Pinch the page corner\nand turn it over.", true);
       this.logHandlesIn = 0.2;
       this.cueAt = this.time;
     }
@@ -1994,7 +2026,8 @@ export class BtpBook {
       .add(f.normal.uniformScale(0.2 * leg));
     this.pageTabAt = at;
     setGlow(this.pageSheetMat, dim(IVORY, 0.62 + 0.1 * pulse));
-    setGlow(this.pageTabMat, dim(BRASS, 0.8 + 0.2 * pulse));
+    // The corner is a "try this" affordance: cue cyan, like every other cue.
+    setGlow(this.pageTabMat, dim(CUE_LIGHT, 0.7 + 0.25 * pulse));
     // The same "touch here" ripple as every other cue.
     if (!this.drag) this.showRipple(f, at, 3.2 * S, (this.time - this.cueAt) % 1.8);
     // Still not turned a while later: the ghost pinches the corner and swings it over the spine.
@@ -2037,6 +2070,7 @@ export class BtpBook {
   /** The book's own typeface (titles, hints, messages); the menu UI keeps its own. */
   setFont(font: Font): void {
     if (this.label) this.label.font = font;
+    if (this.stepTag) this.stepTag.font = font;
   }
 
   private makeLabel(obj: SceneObject): Text | null {

@@ -48,6 +48,7 @@ import {
   unitSphere,
 } from "./BtpPrims";
 import { SPREAD_COUNT, turnPage } from "./BtpProgress";
+import { setBookFont } from "./BtpViewBase";
 import { BtpHandoff, alongIndex, bezier1, carryPull, detentHit, gestureWords, hintWait, rehearsalPose, shouldRehearse, slideEnd } from "./BtpGuide";
 import type { BtpCarryHandle, BtpDialHandle, BtpDragView, BtpHandle, BtpHingeHandle, BtpSlideHandle, BtpSpreadView } from "./BtpSpreadTypes";
 import { hasSpreadView, spreadView } from "./BtpSpreads";
@@ -2162,11 +2163,12 @@ export class BtpBook {
 
   // ------------------------------------------------------------------ text on the book
 
-  /**
-   * The book's display face, for the spread's title and goal. Instructions (step lines, hints,
-   * the gesture tag) keep the sturdy default face: a thin script is hard to read at arm's length.
-   */
+  /** The book's face for all in-world text: title, goal, step lines, hints, the gesture tag and
+   *  the spreads' own labels (the UI panel keeps its own face). */
   setFont(font: Font): void {
+    setBookFont(font);
+    if (this.label) this.label.font = font;
+    if (this.stepTag) this.stepTag.font = font;
     // A second line in the same place (a child of the book line, so it shares its pose) that
     // carries the display face; say() shows one or the other.
     if (!this.titleLabel) {

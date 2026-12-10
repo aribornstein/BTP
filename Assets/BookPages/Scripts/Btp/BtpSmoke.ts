@@ -34,7 +34,7 @@ import type { BtpBookFrame } from "./BtpBookFrame";
 import { type BtpActionId, type Derived, GRAVITY_REVERSED, GRAVITY_WEIGHTLESS, type SmokeDerived, type SmokeState, type SpreadState, TRAIN_ALIGN, gravityName, otherSide } from "./BtpEngine";
 import { BRASS, IVORY, LEFT_TINT, RIGHT_TINT, WARM, dim, meshObject, setGlow, unitBox, unitCylinder, unitRing, unitSphere } from "./BtpPrims";
 import type { BtpDragView, BtpHandle, BtpSpreadView } from "./BtpSpreadTypes";
-import { BtpViewBase, Piece, lerp } from "./BtpViewBase";
+import { BtpViewBase, Piece, applyBookFont, lerp } from "./BtpViewBase";
 
 // ---- layout (book units) ----
 const FIRE_X = 190;
@@ -388,6 +388,7 @@ export class BtpSmoke extends BtpViewBase implements BtpSpreadView {
       t.twoSided = true;
       t.enableRichText = false;
       t.worldSpaceRect = Rect.create(-6, 6, -1, 1);
+      applyBookFont(t);
       return t;
     } catch (e) {
       print("[BtpSpread_WeightOfSmoke] gravity readout unavailable: " + e);
@@ -755,7 +756,7 @@ export class BtpSmoke extends BtpViewBase implements BtpSpreadView {
     const textUp = f.normal.uniformScale(Math.cos(lean)).sub(f.towardReader.uniformScale(Math.sin(lean)));
     tr.setWorldRotation(quat.lookAt(facing, textUp));
     // About the size of the book's own step text, so it reads at arm's length.
-    tr.setWorldScale(vec3.one().uniformScale(1.3 * S * this.revealK({ delay: 0.5 })));
+    tr.setWorldScale(vec3.one().uniformScale(1.8 * S * this.revealK({ delay: 0.5 })));
   }
 
   /** The train follows the gravity of the room its locomotive is in; held level once lit. */

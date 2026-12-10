@@ -80,6 +80,15 @@ function readVec(pass: any, name: string): vec3 | null {
  * textured one in its material's tint x `floor` (see JO_TEXTURE_TINTS); and a surface Jo made
  * glow (sun, lamp, fire, ember) keeps her emissive wherever that is brighter.
  */
+/** The book's face (Handelson Three) for all in-world text; set once by BtpBook.setFont. */
+let bookFont: Font | null = null;
+export function setBookFont(font: Font): void {
+  bookFont = font;
+}
+export function applyBookFont(t: Text): void {
+  if (bookFont) t.font = bookFont;
+}
+
 export function lightJoProp(obj: SceneObject, floor: number, tint?: vec3): void {
   const visit = (o: SceneObject) => {
     const rmvs = o.getComponents("Component.RenderMeshVisual") as RenderMeshVisual[];

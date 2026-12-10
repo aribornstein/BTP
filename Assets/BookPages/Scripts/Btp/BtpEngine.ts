@@ -35,16 +35,18 @@ export interface ElementsState {
   icePull: number;
 }
 /**
- * IV. The Weight of Smoke. `gravity` is the gilded mirror's stop: 0 normal (upright),
- * 0.5 weightless (on its side), 1 reversed (upside down). `trainX` is where the floating train
- * has been pushed along the room (0 = resting on the hearth). The coal travels
- * wagon -> stovepipe -> grate.
+ * IV. The Weight of Smoke. `gravity` is the gilded mirror's stop, and the left room's gravity:
+ * 0 normal (upright), 0.5 weightless (on its side), 1 reversed (upside down). The right room,
+ * across the wall, always has the opposite (see otherSide): normal here is reversed there, and
+ * weightless is weightless in both. `trainX` is where the floating train has been pushed
+ * (0 = resting on the hearth); it lands where it is. The coal travels wagon -> grate: up the
+ * stovepipe in the reversed right room, down the chimney in the normal left one.
  */
 export interface SmokeState {
   gravity: number;
   trainX: number;
   hatch: boolean;
-  coal: "wagon" | "pipe" | "grate";
+  coal: "wagon" | "grate";
   lit: boolean;
 }
 export interface TimeState {
@@ -158,6 +160,8 @@ export const nextGravity = (g: number): number =>
 /** A twisted mirror settles on the nearest stop. */
 export const nearestGravity = (v: number): number =>
   v < 0.25 ? GRAVITY_NORMAL : v < 0.75 ? GRAVITY_WEIGHTLESS : GRAVITY_REVERSED;
+/** The right room's gravity for the left room's `g`: the opposite, and weightless stays weightless. */
+export const otherSide = (g: number): number => (g === GRAVITY_WEIGHTLESS ? g : GRAVITY_REVERSED - g);
 export const gravityName = (g: number): string =>
   g === GRAVITY_WEIGHTLESS ? "Weightless" : g === GRAVITY_REVERSED ? "Reversed" : "Gravity normal";
 /** The coal wagon's hatch is under the stovepipe's mouth while trainX is within ALIGN_HALF of this. */
@@ -292,7 +296,7 @@ export function derive(level: Level, state: SpreadState): Derived {
         trainFree: weightless && !s.hatch && s.coal === "wagon",
         mirrorLocked: s.coal === "grate",
         held: s.lit,
-        beats: [s.hatch || s.coal !== "wagon", s.coal !== "wagon", s.coal === "grate", s.lit],
+        beats: [hatchAligned(s.trainX) || s.hatch || s.coal !== "wagon", s.hatch || s.coal !== "wagon", s.coal === "grate", s.lit],
         solved: s.lit,
       };
       return d;
@@ -430,32 +434,25 @@ function moveShard(state: ElementsState, derived: ElementsDerived, action: BtpAc
   return "The shard shows the other page.";
 }
 
-/** Gravity changes to `g` (by a tap or a twist); what moves with it. */
+/** Gravity changes to `g` here, and to its opposite across the wall (a tap or a twist). The
+ *  train lands where it is: on the floor or the ceiling of whichever room it is in. */
 function setGravity(state: SmokeState, derived: SmokeDerived, g: number): string {
   if (derived.mirrorLocked) return "The mirror will not turn. The coal has to stay in the grate.";
   if (g === state.gravity) return "";
   state.gravity = g;
   const name = gravityName(g);
-  if (g === GRAVITY_WEIGHTLESS) {
-    if (state.coal === "pipe") return name + ". The coal hangs in the stovepipe.";
-    return name + ". The plumb line drifts loose and the train floats off the hearth.";
-  }
+  if (g === GRAVITY_WEIGHTLESS) return name + " in both rooms. The plumb lines drift loose and the train floats.";
   if (g === GRAVITY_REVERSED) {
-    if (state.hatch && state.coal === "wagon") {
-      state.coal = "pipe";
-      return name + ". The coal falls up out of the wagon and into the stovepipe.";
-    }
-    return name + ". Everything presses against the ceiling.";
+    if (state.hatch && state.coal === "wagon") return name + ". Across the wall gravity is normal: the coal stays in the open wagon.";
+    return name + ". Here everything falls to the ceiling; across the wall, to the floor.";
   }
-  // Back to normal: lined up under the stovepipe, the train comes down where it is;
-  // anywhere else it settles back onto the hearth.
-  const stays = hatchAligned(state.trainX);
-  if (!stays) state.trainX = 0;
-  if (state.coal === "pipe") {
+  // Normal here, reversed across the wall: the coal falls up out of the wagon into the stovepipe,
+  // crosses the spine, and in this room falls down the chimney into the grate.
+  if (state.hatch && state.coal === "wagon") {
     state.coal = "grate";
-    return name + ". The coal crosses the spine and drops into the grate.";
+    return name + ". Across the wall it is reversed: the coal falls up into the stovepipe, crosses the spine and drops into the grate.";
   }
-  return name + (stays ? ". The train comes down under the stovepipe." : ". The train settles back onto the hearth.");
+  return name + ". Across the wall gravity is reversed.";
 }
 
 function pushTrain(state: SmokeState, derived: SmokeDerived, v: number): string {

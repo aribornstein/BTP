@@ -6,11 +6,15 @@
  * nothing can be moved until it stops. The gold-framed mirror above the left mantel turns
  * gravity for the whole book, one quarter turn per tap: normal -> weightless -> reversed ->
  * normal. It can also be twisted (drag its top corner sideways) and let go: it settles on the
- * nearest stop. A readout under the plumb line names the current gravity. Weightless, the train floats and can be pushed along the room until its coal
- * wagon's hatch sits under the stovepipe's mouth (a dashed line from the mouth turns gold).
- * A tap opens the hatch; nothing pours until gravity is reversed and the coal falls UP into
- * the stovepipe, which crosses the spine (over the wall) and comes down the chimney: back at
- * normal, the coal drops into the grate. The dove, which gravity cannot move, sets the ember
+ * nearest stop. The mirror sets the left room; the right room, across the wall, always has the
+ * opposite (normal here is reversed there; weightless is weightless in both). Each room has a
+ * plumb line, a readout naming its gravity and an apple that falls its way, and the train
+ * follows the gravity of the room it is in. Weightless, the train floats and can be pushed
+ * until its coal wagon's hatch sits under the stovepipe's mouth in the right room (a dashed
+ * line from the mouth turns gold). A tap opens the hatch; nothing pours while the right room
+ * is normal. Back to normal here, the right room is reversed: the coal falls UP into the
+ * stovepipe, crosses the spine (over the wall), and in the left room falls down the chimney
+ * into the grate. The dove, which gravity cannot move, sets the ember
  * on it; the fire lights, the smoke lifts the train and holds it level, and the clock stopped
  * at 12:43 ticks again. At the finish the ember rides the smoke up the chimney and along the
  * stovepipe, back into the mirror shard at the near end of the spine, and the dove lands beside it.
@@ -20,13 +24,14 @@
  *   - Left page: fireplace (facing the reader) with its grate, the mirror over the mantel, the
  *     plumb line beside it; the hearth runs along the room in front of it.
  *   - Spine: the wall between the rooms.
- *   - Right page: the stovepipe's mouth hanging over the train's path, the clock.
+ *   - Right page: the stovepipe's mouth hanging over the train's path, the clock, and its own
+ *     plumb line, readout and apple.
  *   - The train runs along book x, nose toward the fireplace, so it is always seen side-on.
  * Reads state only; never changes it (the controller does). Must not: read input or touch UI.
  */
 
 import type { BtpBookFrame } from "./BtpBookFrame";
-import { type BtpActionId, type Derived, type SmokeDerived, type SmokeState, type SpreadState, TRAIN_ALIGN } from "./BtpEngine";
+import { type BtpActionId, type Derived, GRAVITY_REVERSED, GRAVITY_WEIGHTLESS, type SmokeDerived, type SmokeState, type SpreadState, TRAIN_ALIGN, gravityName, otherSide } from "./BtpEngine";
 import { BRASS, HANDLE, IVORY, LEFT_TINT, RIGHT_TINT, WARM, dim, meshObject, setGlow, unitBox, unitCylinder, unitRing, unitSphere } from "./BtpPrims";
 import type { BtpDragView, BtpHandle, BtpSpreadView } from "./BtpSpreadTypes";
 import { BtpViewBase, Piece, lerp } from "./BtpViewBase";
@@ -44,11 +49,13 @@ const LOCO_SPAN = 420;
 const LOCO_ENTER_X = 800;
 const DOVE_X = 385;
 const DOVE_Y = 480;
-const PLUMB_X = 80;
-/** The apple on the left room's floor: it rests, floats or presses on the ceiling with gravity. */
-const APPLE_X = 140;
-const APPLE_Y = 430;
-const PLUMB_Y = 230;
+/** Each room's plumb line and apple (book units): left by the fireplace, right by the clock. */
+const ROOMS = [
+  { plumbX: 80, plumbY: 230, appleX: 140, appleY: 430 },
+  { plumbX: 830, plumbY: 420, appleX: 700, appleY: 460 },
+];
+/** The locomotive is in the right room once its centre is past the wall. */
+const SPINE_X = 450;
 const CLOCK_X = 800;
 const CLOCK_Y = 200;
 const LEDGE_Y = 540;
@@ -86,6 +93,9 @@ const COAL_LUMPS = 6;
 const SMOKE_PUFFS = 16;
 const DASHES = 9;
 const MIN_DOT_CM = 0.45;
+/** The coal's trip: up from the hatch into the stovepipe's mouth, then along it into the grate. */
+const COAL_RISE_S = 0.9;
+const COAL_RUN_S = 2.2;
 /** The apple model is 3 cm tall and centred; shown at this scale (so its half height is 0.75). */
 const APPLE_SCALE = 0.5;
 const APPLE_HALF = 1.5 * APPLE_SCALE;
@@ -99,6 +109,28 @@ const EMBER = new vec4(1.0, 0.45, 0.12, 1);
 const STEEL = new vec4(0.92, 0.94, 1, 1);
 const COAL = new vec4(0.55, 0.6, 0.75, 1);
 
+interface Room {
+  plumbX: number;
+  plumbY: number;
+  appleX: number;
+  appleY: number;
+  top: Piece;
+  line: Piece;
+  bob: Piece;
+  hang: vec3 | null;
+  apple: Piece;
+  /** Height above the floor (reference cm), vertical speed, tumble, and weightless wander. */
+  appleH: number;
+  appleV: number;
+  appleSpin: number;
+  appleDx: number;
+  appleDy: number;
+  appleRot: quat | null;
+  readoutObj: SceneObject;
+  readout: Text | null;
+  readoutText: string;
+}
+
 export class BtpSmoke extends BtpViewBase implements BtpSpreadView {
   private firePrefab: ObjectPrefab | null;
   private trainPrefab: ObjectPrefab | null;
@@ -109,14 +141,8 @@ export class BtpSmoke extends BtpViewBase implements BtpSpreadView {
   private applePrefab: ObjectPrefab | null;
 
   private fireplace: Piece;
-  private apple: Piece;
-  /** The apple's height above the floor (reference cm), its vertical speed, and its tumble. */
-  private appleH = 0;
-  private appleV = 0;
-  private appleSpin = 0;
-  private appleDx = 0;
-  private appleDy = 0;
-  private appleRot: quat | null = null;
+  /** The two rooms (0 left, 1 right): plumb line, readout and apple, each under its own gravity. */
+  private rooms: Room[] = [];
   private grate: Piece;
   private grateMat: Material | null = null;
   private mirror: Piece;
@@ -129,9 +155,6 @@ export class BtpSmoke extends BtpViewBase implements BtpSpreadView {
   private pipeMat: Material | null = null;
   private dashes: Transform[] = [];
   private dashMat: Material | null = null;
-  private plumbTop: Piece;
-  private plumbLine: Piece;
-  private plumbBob: Piece;
   private plumbMat: Material | null = null;
   private clock: Piece;
   private clockFace: Piece;
@@ -150,19 +173,19 @@ export class BtpSmoke extends BtpViewBase implements BtpSpreadView {
   private haloMat: Material | null = null;
   private shard: Piece;
   private shardMat: Material | null = null;
-  private readoutObj: SceneObject;
-  private readout: Text | null = null;
-  private readoutText = "";
 
   // smoothed / animated pose
   private trainPos: vec3 | null = null;
   private trainRot: quat | null = null;
   private mirrorAngle = 0;
-  private hangDir: vec3 | null = null;
   private doveWorld: vec3 | null = null;
   private hatchOpen = 0;
   private coalState: SmokeState["coal"] = "wagon";
   private coalT = 0;
+  /** The coal is inside the stovepipe right now (it glows a little brighter). */
+  private get coalInPipe(): boolean {
+    return this.coalState === "grate" && this.coalT < COAL_RISE_S + COAL_RUN_S;
+  }
   private clockMin = STOPPED_MIN;
   private celebrateT = -1;
 
@@ -269,21 +292,29 @@ export class BtpSmoke extends BtpViewBase implements BtpSpreadView {
     this.dashMat = this.glow(dim(IVORY, 0.4));
     for (let i = 0; i < DASHES; i++) this.dashes.push(meshObject("PipeDash", this.root, box, this.dashMat).getTransform());
 
-    // The apple: something ordinary in the room, to show which way gravity pulls.
-    this.apple = this.piece("Apple", this.root, 0.35);
-    if (!this.prop(this.applePrefab, this.apple.obj, APPLE_RED, 0.5)) {
-      const body = meshObject("AppleBody", this.apple.obj, sphere, this.glow(dim(APPLE_RED, 0.7)));
-      body.getTransform().setLocalScale(new vec3(2.4, 2.6, 2.4));
-    }
-
-    // The plumb line: bracket, line and bob.
+    // Each room: a plumb line (bracket, line, bob), an apple to show which way gravity pulls,
+    // and a readout naming its gravity.
     this.plumbMat = this.glow(dim(BRASS, 0.6));
-    this.plumbTop = this.piece("PlumbTop", this.root, 0.28);
-    meshObject("Bracket", this.plumbTop.obj, sphere, this.plumbMat);
-    this.plumbLine = this.piece("PlumbLine", this.root, 0.28);
-    meshObject("Line", this.plumbLine.obj, box, this.plumbMat);
-    this.plumbBob = this.piece("PlumbBob", this.root, 0.3);
-    meshObject("Bob", this.plumbBob.obj, sphere, this.plumbMat);
+    for (let i = 0; i < ROOMS.length; i++) {
+      const top = this.piece("PlumbTop", this.root, 0.28);
+      meshObject("Bracket", top.obj, sphere, this.plumbMat);
+      const line = this.piece("PlumbLine", this.root, 0.28);
+      meshObject("Line", line.obj, box, this.plumbMat);
+      const bob = this.piece("PlumbBob", this.root, 0.3);
+      meshObject("Bob", bob.obj, sphere, this.plumbMat);
+      const apple = this.piece("Apple", this.root, 0.35);
+      if (!this.prop(this.applePrefab, apple.obj, APPLE_RED, 0.5)) {
+        const body = meshObject("AppleBody", apple.obj, sphere, this.glow(dim(APPLE_RED, 0.7)));
+        body.getTransform().setLocalScale(new vec3(2.4, 2.6, 2.4));
+      }
+      const readoutObj = global.scene.createSceneObject("GravityReadout");
+      readoutObj.setParent(this.root);
+      this.rooms.push({
+        ...ROOMS[i], top, line, bob, hang: null,
+        apple, appleH: 0, appleV: 0, appleSpin: 0, appleDx: 0, appleDy: 0, appleRot: null,
+        readoutObj, readout: this.makeReadout(readoutObj), readoutText: "",
+      });
+    }
 
     // The clock, stopped at 12:43: a face and hands drawn in light.
     this.clock = this.piece("MantelClock", this.root, 0.12);
@@ -325,11 +356,12 @@ export class BtpSmoke extends BtpViewBase implements BtpSpreadView {
       sh.getTransform().setLocalScale(new vec3(0.5, 1.2, 0.08));
     }
 
-    // The gravity readout: a small line of text under the plumb line.
-    this.readoutObj = global.scene.createSceneObject("GravityReadout");
-    this.readoutObj.setParent(this.root);
+  }
+
+  /** A room's gravity readout: a small line of text under its plumb line. */
+  private makeReadout(obj: SceneObject): Text | null {
     try {
-      const t = this.readoutObj.createComponent("Component.Text") as Text;
+      const t = obj.createComponent("Component.Text") as Text;
       t.text = "";
       t.size = 32;
       t.horizontalAlignment = HorizontalAlignment.Center;
@@ -339,9 +371,10 @@ export class BtpSmoke extends BtpViewBase implements BtpSpreadView {
       t.twoSided = true;
       t.enableRichText = false;
       t.worldSpaceRect = Rect.create(-4.5, 4.5, -0.8, 0.8);
-      this.readout = t;
+      return t;
     } catch (e) {
       print("[BtpSpread_WeightOfSmoke] gravity readout unavailable: " + e);
+      return null;
     }
   }
 
@@ -379,7 +412,12 @@ export class BtpSmoke extends BtpViewBase implements BtpSpreadView {
     this.trainPos = null;
     this.trainRot = null;
     this.mirrorAngle = 0;
-    this.hangDir = null;
+    for (const r of this.rooms) {
+      r.hang = null;
+      r.appleRot = null;
+      r.appleDx = 0;
+      r.appleDy = 0;
+    }
     this.doveWorld = null;
     this.hatchOpen = 0;
     this.coalState = "wagon";
@@ -467,8 +505,8 @@ export class BtpSmoke extends BtpViewBase implements BtpSpreadView {
 
   beatSource(i: number): vec3 | null {
     if (!this.built) return null;
-    if (i === 0) return this.hatchWorld();
-    if (i === 1) return this.pipe[0].getWorldPosition();
+    if (i === 0) return this.pipe[0].getWorldPosition();
+    if (i === 1) return this.hatchWorld();
     if (i === 2) return this.grate.tr.getWorldPosition();
     if (i === 3) return this.clockFace.tr.getWorldPosition();
     return null;
@@ -545,7 +583,7 @@ export class BtpSmoke extends BtpViewBase implements BtpSpreadView {
       this.pose(this.fireplace, f.toWorld(FIRE_X, FIRE_Y), f.standingRotation(facing), S);
       this.pose(this.grate, this.grateWorld(f).sub(up.uniformScale(0.35 * S)), f.standingRotation(facing), S);
       this.pose(this.clock, f.toWorld(CLOCK_X, CLOCK_Y), f.standingRotation(facing), S);
-      this.pose(this.plumbTop, f.toWorld(PLUMB_X, PLUMB_Y, PLUMB_TOP_H * S), f.standingRotation(facing), 0.4 * S);
+      for (const r of this.rooms) this.pose(r.top, f.toWorld(r.plumbX, r.plumbY, PLUMB_TOP_H * S), f.standingRotation(facing), 0.4 * S);
       this.layoutWall(f, kk);
       this.layoutPipe(f, kk);
       for (const l of this.ledges) {
@@ -568,21 +606,13 @@ export class BtpSmoke extends BtpViewBase implements BtpSpreadView {
     const pulse = mirrorNext ? 1 + 0.04 * this.breathe : 1;
     this.pose(this.mirror, mirrorCentre, quat.angleAxis(this.mirrorAngle + this.shake("mirror", 0.08), facing).multiply(f.standingRotation(facing)), S * pulse);
 
-    // ---- plumb line: hangs down, drifts loose when weightless, points up when reversed ----
-    let want: vec3;
-    if (d.weightless) {
-      const t = this.time * 0.5;
-      want = up.uniformScale(Math.sin(t) * 0.6).add(f.right.uniformScale(Math.cos(t * 1.3))).add(facing.uniformScale(Math.sin(t * 0.7) * 0.6)).normalize();
-    } else {
-      want = d.reversed ? up : up.uniformScale(-1);
+    // ---- each room's plumb line, apple and readout, under that room's gravity ----
+    for (let i = 0; i < this.rooms.length; i++) {
+      const g = this.roomGravity(s, i);
+      this.updatePlumb(f, this.rooms[i], g, dt, snap);
+      this.updateApple(f, this.rooms[i], g, dt, snap);
+      this.updateReadout(f, this.rooms[i], g);
     }
-    this.hangDir = !this.hangDir || snap ? want : vec3.slerp(this.hangDir, want, 1 - Math.exp(-4 * dt)).normalize();
-    const top = f.toWorld(PLUMB_X, PLUMB_Y, PLUMB_TOP_H * S);
-    const bob = top.add(this.hangDir.uniformScale(PLUMB_LEN * S));
-    this.plumbLine.tr.setWorldPosition(top.add(bob).uniformScale(0.5));
-    this.plumbLine.tr.setWorldRotation(quat.lookAt(this.hangDir, Math.abs(this.hangDir.dot(facing)) > 0.9 ? up : facing));
-    this.plumbLine.tr.setWorldScale(new vec3(0.12 * S, 0.12 * S, Math.max(0.01, PLUMB_LEN * S * this.revealK(this.plumbLine))));
-    this.pose(this.plumbBob, bob, f.standingRotation(facing), Math.max(MIN_DOT_CM, 0.6 * S));
 
     // ---- train (posed directly: it arrives on its own rather than popping in) ----
     const [tPos, tRot] = this.trainPose(f, s, d);
@@ -602,77 +632,103 @@ export class BtpSmoke extends BtpViewBase implements BtpSpreadView {
 
     // ---- the dashed line from the stovepipe's mouth: gold when the hatch is under it ----
     this.updateDashes(f, d);
-    setGlow(this.pipeMat, dim(IVORY, s.coal === "pipe" ? 0.5 : 0.32));
+    setGlow(this.pipeMat, dim(IVORY, this.coalInPipe ? 0.5 : 0.32));
 
     // ---- grate: dull brass, then coal, then fire ----
     const flicker = 0.75 + 0.25 * Math.sin(this.time * 11) * Math.sin(this.time * 7.3);
     setGlow(this.grateMat, s.lit ? dim(EMBER, 0.75 * flicker) : dim(BRASS, s.coal === "grate" ? 0.5 : 0.35));
 
-    this.updateApple(f, d, dt, snap);
     this.updateDove(f, s, drag, dt, snap);
     this.updateSmoke(f, s);
     this.updateClock(f, d, dt, ct);
-    this.updateReadout(f, s, d);
     this.pose(this.shard, f.toWorld(450, SHARD_Y), f.standingRotation(facing), S);
     if (this.shardMat) setGlow(this.shardMat, dim(new vec4(0.8, 0.9, 1, 1), ct >= 3 ? 0.9 : 0.6));
     this.tock();
   }
 
-  /** The apple falls to the floor, falls up to the ceiling, or drifts and tumbles when weightless. */
-  private updateApple(f: BtpBookFrame, d: SmokeDerived, dt: number, snap: boolean): void {
+  /** A room's gravity: the mirror's in the left room, the opposite in the right. */
+  private roomGravity(s: SmokeState, room: number): number {
+    return room === 0 ? s.gravity : otherSide(s.gravity);
+  }
+
+  /** A plumb line hangs down, drifts loose when weightless, and points up when reversed. */
+  private updatePlumb(f: BtpBookFrame, r: Room, g: number, dt: number, snap: boolean): void {
     const S = f.propScale;
+    const up = f.normal;
+    const facing = f.towardReader;
+    let want: vec3;
+    if (g === GRAVITY_WEIGHTLESS) {
+      const t = this.time * 0.5 + r.plumbX;
+      want = up.uniformScale(Math.sin(t) * 0.6).add(f.right.uniformScale(Math.cos(t * 1.3))).add(facing.uniformScale(Math.sin(t * 0.7) * 0.6)).normalize();
+    } else {
+      want = g === GRAVITY_REVERSED ? up : up.uniformScale(-1);
+    }
+    r.hang = !r.hang || snap ? want : vec3.slerp(r.hang, want, 1 - Math.exp(-4 * dt)).normalize();
+    const top = f.toWorld(r.plumbX, r.plumbY, PLUMB_TOP_H * S);
+    const bob = top.add(r.hang.uniformScale(PLUMB_LEN * S));
+    r.line.tr.setWorldPosition(top.add(bob).uniformScale(0.5));
+    r.line.tr.setWorldRotation(quat.lookAt(r.hang, Math.abs(r.hang.dot(facing)) > 0.9 ? up : facing));
+    r.line.tr.setWorldScale(new vec3(0.12 * S, 0.12 * S, Math.max(0.01, PLUMB_LEN * S * this.revealK(r.line))));
+    this.pose(r.bob, bob, f.standingRotation(facing), Math.max(MIN_DOT_CM, 0.6 * S));
+  }
+
+  /** An apple falls to the floor, falls up to the ceiling, or drifts and tumbles when weightless. */
+  private updateApple(f: BtpBookFrame, r: Room, g: number, dt: number, snap: boolean): void {
+    const S = f.propScale;
+    const weightless = g === GRAVITY_WEIGHTLESS;
+    const reversed = g === GRAVITY_REVERSED;
     const floor = 0;
     const ceiling = CEILING_H + 0.4 - 2 * APPLE_HALF;
     const step = Math.min(dt, 1 / 30);
     if (snap) {
-      this.appleH = d.reversed ? ceiling : d.weightless ? FLOAT_H : floor;
-      this.appleV = 0;
-    } else if (d.weightless) {
+      r.appleH = reversed ? ceiling : weightless ? FLOAT_H : floor;
+      r.appleV = 0;
+    } else if (weightless) {
       // No weight: a slow spring toward a drifting height, and it keeps turning.
-      const target = FLOAT_H + 0.5 + Math.sin(this.time * 0.7) * 0.6;
-      this.appleV += (target - this.appleH) * 1.2 * step;
-      this.appleV *= Math.exp(-0.8 * step);
-      this.appleH += this.appleV * step;
-      this.appleSpin += step * 0.9;
+      const target = FLOAT_H + 0.5 + Math.sin(this.time * 0.7 + r.appleX) * 0.6;
+      r.appleV += (target - r.appleH) * 1.2 * step;
+      r.appleV *= Math.exp(-0.8 * step);
+      r.appleH += r.appleV * step;
+      r.appleSpin += step * 0.9;
     } else {
-      this.appleV += (d.reversed ? APPLE_G : -APPLE_G) * step;
-      this.appleH += this.appleV * step;
-      if (this.appleH < floor) {
-        this.appleH = floor;
-        this.appleV = Math.abs(this.appleV) * APPLE_BOUNCE;
-      } else if (this.appleH > ceiling) {
-        this.appleH = ceiling;
-        this.appleV = -Math.abs(this.appleV) * APPLE_BOUNCE;
+      r.appleV += (reversed ? APPLE_G : -APPLE_G) * step;
+      r.appleH += r.appleV * step;
+      if (r.appleH < floor) {
+        r.appleH = floor;
+        r.appleV = Math.abs(r.appleV) * APPLE_BOUNCE;
+      } else if (r.appleH > ceiling) {
+        r.appleH = ceiling;
+        r.appleV = -Math.abs(r.appleV) * APPLE_BOUNCE;
       }
     }
     const facing = f.towardReader;
     // It wanders a little while weightless, and stays where it was when it falls again.
     const kd = snap ? 1 : 1 - Math.exp(-2 * dt);
-    if (d.weightless) {
-      this.appleDx = lerp(this.appleDx, Math.sin(this.time * 0.5) * 18, kd);
-      this.appleDy = lerp(this.appleDy, Math.cos(this.time * 0.4) * 10, kd);
+    if (weightless) {
+      r.appleDx = lerp(r.appleDx, Math.sin(this.time * 0.5 + r.appleY) * 18, kd);
+      r.appleDy = lerp(r.appleDy, Math.cos(this.time * 0.4 + r.appleY) * 10, kd);
     }
-    const pos = f.toWorld(APPLE_X + this.appleDx, APPLE_Y + this.appleDy, (this.appleH + APPLE_HALF) * S);
+    const pos = f.toWorld(r.appleX + r.appleDx, r.appleY + r.appleDy, (r.appleH + APPLE_HALF) * S);
     const upright = f.standingRotation(facing);
     let want: quat;
-    if (d.weightless) want = quat.angleAxis(this.appleSpin, f.right.add(f.normal).normalize()).multiply(upright);
-    else want = d.reversed ? quat.angleAxis(Math.PI, facing).multiply(upright) : upright;
-    this.appleRot = !this.appleRot || snap ? want : quat.slerp(this.appleRot, want, 1 - Math.exp(-4 * dt));
-    this.pose(this.apple, pos, this.appleRot, APPLE_SCALE * S);
+    if (weightless) want = quat.angleAxis(r.appleSpin, f.right.add(f.normal).normalize()).multiply(upright);
+    else want = reversed ? quat.angleAxis(Math.PI, facing).multiply(upright) : upright;
+    r.appleRot = !r.appleRot || snap ? want : quat.slerp(r.appleRot, want, 1 - Math.exp(-4 * dt));
+    this.pose(r.apple, pos, r.appleRot, APPLE_SCALE * S);
   }
 
-  /** The readout under the plumb line: the current gravity, brass when it is not normal. */
-  private updateReadout(f: BtpBookFrame, s: SmokeState, d: SmokeDerived): void {
-    if (!this.readout) return;
+  /** A room's readout under its plumb line: that room's gravity, brass when it is not normal. */
+  private updateReadout(f: BtpBookFrame, r: Room, g: number): void {
+    if (!r.readout) return;
     const S = f.propScale;
-    const text = d.weightless ? "Weightless" : d.reversed ? "Reversed" : "Gravity normal";
-    if (text !== this.readoutText) {
-      this.readoutText = text;
-      this.readout.text = text;
-      this.readout.textFill.color = text === "Gravity normal" ? new vec4(0.85, 0.82, 0.74, 1) : new vec4(1.0, 0.78, 0.4, 1);
+    const text = gravityName(g);
+    if (text !== r.readoutText) {
+      r.readoutText = text;
+      r.readout.text = text;
+      r.readout.textFill.color = text === "Gravity normal" ? new vec4(0.85, 0.82, 0.74, 1) : new vec4(1.0, 0.78, 0.4, 1);
     }
-    const tr = this.readoutObj.getTransform();
-    tr.setWorldPosition(f.toWorld(PLUMB_X + 10, PLUMB_Y + 70, 0.9 * S));
+    const tr = r.readoutObj.getTransform();
+    tr.setWorldPosition(f.toWorld(r.plumbX + 10, r.plumbY + 70, 0.9 * S));
     // Standing on the page, leaning back toward the reader so it reads from above.
     const lean = (40 * Math.PI) / 180;
     const facing = f.towardReader.uniformScale(Math.cos(lean)).add(f.normal.uniformScale(Math.sin(lean)));
@@ -681,6 +737,7 @@ export class BtpSmoke extends BtpViewBase implements BtpSpreadView {
     tr.setWorldScale(vec3.one().uniformScale(0.9 * S * this.revealK({ delay: 0.5 })));
   }
 
+  /** The train follows the gravity of the room its locomotive is in; held level once lit. */
   private trainPose(f: BtpBookFrame, s: SmokeState, d: SmokeDerived): [vec3, quat] {
     const S = f.propScale;
     const nose = f.right.uniformScale(-1);
@@ -688,18 +745,23 @@ export class BtpSmoke extends BtpViewBase implements BtpSpreadView {
     // A positive angle about nose x normal lifts the nose; negative drops it.
     const side = nose.cross(f.normal).normalize();
     const pitch = (deg: number) => quat.angleAxis((deg * Math.PI) / 180, side).multiply(base);
+    const flipped = quat.angleAxis(Math.PI, nose).multiply(base);
     const at = (x: number, h: number) => f.toWorld(x, TRAIN_Y, h * S);
     if (this.arriving) {
-      // In through the wall, then the nose drops onto the hearth.
+      // In through the right room along its (reversed) ceiling, through the wall, down into the
+      // left room, and the nose drops onto the hearth.
       const u = Math.min(1, this.reveal / INTRO_RUN_S);
       const ease = 1 - Math.pow(1 - u, 3);
+      const x = lerp(LOCO_ENTER_X, LOCO_X0, ease);
+      const r = Math.max(0, Math.min(1, (x - (SPINE_X - 30)) / 60));
       const drop = Math.max(0, Math.min(1, (this.reveal - INTRO_RUN_S) / (INTRO_S - INTRO_RUN_S)));
-      return [at(lerp(LOCO_ENTER_X, LOCO_X0, ease), 0.15), pitch(-7 * drop)];
+      return [at(x, lerp(0.15, CEILING_H, r)), quat.slerp(pitch(-7 * drop), flipped, r)];
     }
     const x = LOCO_X0 + LOCO_SPAN * s.trainX;
     if (s.lit) return [at(x, HELD_H + Math.sin(this.time * 1.6) * 0.08), base];
     if (d.weightless) return [at(x, FLOAT_H + Math.sin(this.time * 1.3) * 0.15), pitch(Math.sin(this.time * 0.9) * 4)];
-    if (d.reversed) return [at(x, CEILING_H), quat.angleAxis(Math.PI, nose).multiply(base)];
+    const g = this.roomGravity(s, x > SPINE_X ? 1 : 0);
+    if (g === GRAVITY_REVERSED) return [at(x, CEILING_H), flipped];
     // On the hearth its nose rests down on the grate's lip; out in the room it stands level.
     return [at(x, 0.15), pitch(s.trainX < 0.05 ? -7 : 0)];
   }
@@ -723,16 +785,18 @@ export class BtpSmoke extends BtpViewBase implements BtpSpreadView {
         // In the wagon; with the hatch open and no gravity they float just above it.
         const lift = s.hatch && d.weightless ? (0.4 + 0.25 * Math.sin(this.time * 1.5 + i)) * S : -0.15 * S;
         p = hatch.add(jitter.uniformScale(0.8)).add(f.normal.uniformScale(lift));
-      } else if (s.coal === "pipe") {
-        // Falling up out of the hatch into the stovepipe's mouth, then gone inside.
-        const u = Math.max(0, Math.min(1, (this.coalT - i * 0.08) / 0.9));
-        p = vec3.lerp(hatch.add(jitter), path[0], u * u);
-        show = u < 1;
       } else {
-        // Along the pipe, over the wall, down the chimney and into the grate.
-        const u = Math.min(1, Math.max(0, (this.coalT - i * 0.1) / 2.2));
-        const route = path.slice(1).concat([grate]);
-        p = u < 1 ? this.along(route, u) : grate.add(jitter.uniformScale(0.7)).add(f.normal.uniformScale(0.15 * S));
+        // Up out of the hatch into the stovepipe's mouth (the right room is reversed), then along
+        // the pipe, over the wall, and down the chimney into the grate (the left room is normal).
+        const t = this.coalT - i * 0.08;
+        if (t < COAL_RISE_S) {
+          const u = Math.max(0, t / COAL_RISE_S);
+          p = vec3.lerp(hatch.add(jitter), path[0], u * u);
+        } else {
+          const u = Math.min(1, (t - COAL_RISE_S) / COAL_RUN_S);
+          const route = path.slice(1).concat([grate]);
+          p = u < 1 ? this.along(route, u) : grate.add(jitter.uniformScale(0.7)).add(f.normal.uniformScale(0.15 * S));
+        }
       }
       tr.getSceneObject().enabled = show;
       tr.setWorldPosition(p);

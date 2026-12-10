@@ -105,7 +105,7 @@ test("IV. The Weight of Smoke: the walkthrough, step by step", () => {
   // Tap the mirror once: weightless, the train floats.
   const float = play(3, [tap("mirror")]);
   assert.equal(float.s.gravity, 0.5);
-  assert.match(float.message, /^Weightless\./);
+  assert.match(float.message, /^Weightless in both rooms\./);
   assert.equal(float.d.trainFree, true);
   // Line up the hatch: drag the train right until it sits under the stovepipe.
   const near = play(3, [tap("mirror"), a("train", 0.3)]);
@@ -118,14 +118,16 @@ test("IV. The Weight of Smoke: the walkthrough, step by step", () => {
   assert.equal(open.s.hatch, true);
   assert.equal(open.s.coal, "wagon");
   assert.match(open.message, /Nothing pours/);
-  // Tap the mirror twice: reversed (the coal falls up into the pipe), then normal (into the grate).
+  // Tap the mirror twice. Reversed here is normal across the wall: the coal stays in the wagon.
   const up = play(3, [tap("mirror"), a("train", E.TRAIN_ALIGN), tap("hatch"), tap("mirror")]);
   assert.equal(up.s.gravity, 1);
-  assert.equal(up.s.coal, "pipe");
+  assert.equal(up.s.coal, "wagon");
+  assert.match(up.message, /stays in the open wagon/);
+  // Back to normal here, reversed across the wall: up the stovepipe, over the spine, into the grate.
   const down = play(3, [tap("mirror"), a("train", E.TRAIN_ALIGN), tap("hatch"), tap("mirror"), tap("mirror")]);
   assert.equal(down.s.gravity, 0);
   assert.equal(down.s.coal, "grate");
-  assert.match(down.message, /^Gravity normal\. The coal crosses the spine/);
+  assert.match(down.message, /^Gravity normal\. Across the wall it is reversed: the coal falls up into the stovepipe/);
   assert.equal(down.d.solved, false);
   // Drag the dove onto the grate: lit, solved.
   const done = play(3, [tap("mirror"), a("train", E.TRAIN_ALIGN), tap("hatch"), tap("mirror"), tap("mirror"), place("bird")]);
@@ -139,12 +141,12 @@ test("IV. The Weight of Smoke: what the mechanism refuses", () => {
   assert.equal(play(3, [tap("hatch")]).s.hatch, false);
   assert.equal(play(3, [place("bird")]).s.lit, false, "an empty grate cannot be lit");
   assert.match(play(3, [place("bird")]).message, /grate is empty/);
-  // Reversed with the hatch shut moves no coal; the mirror cycles back to normal and the train lands.
+  // With the hatch shut no gravity moves the coal; the train lands where it was pushed.
   const shut = play(3, [tap("mirror"), a("train", 0.4), tap("mirror"), tap("mirror")]);
   assert.equal(shut.s.coal, "wagon");
   assert.equal(shut.s.gravity, 0);
-  assert.equal(shut.s.trainX, 0);
-  // Lined up under the stovepipe, the train comes down where it is instead of back on the hearth.
+  assert.equal(shut.s.trainX, 0.4);
+  // Lined up under the stovepipe, the train stays there whatever the gravity.
   const under = play(3, [tap("mirror"), a("train", E.TRAIN_ALIGN), tap("mirror"), tap("mirror")]);
   assert.equal(under.s.gravity, 0);
   assert.equal(under.s.trainX, E.TRAIN_ALIGN);
@@ -163,11 +165,20 @@ test("IV. The Weight of Smoke: what the mechanism refuses", () => {
   assert.deepEqual(E.nextCue(3, s0, d0), ["mirror", "tap"]);
 });
 
+test("IV. The Weight of Smoke: the two rooms always have opposite gravity", () => {
+  assert.equal(E.otherSide(E.GRAVITY_NORMAL), E.GRAVITY_REVERSED);
+  assert.equal(E.otherSide(E.GRAVITY_REVERSED), E.GRAVITY_NORMAL);
+  assert.equal(E.otherSide(E.GRAVITY_WEIGHTLESS), E.GRAVITY_WEIGHTLESS);
+  // Straight from weightless back to normal (a twist) also sends the coal across: same chain.
+  const twistDown = play(3, [a("twist", 0.5), a("train", E.TRAIN_ALIGN), tap("hatch"), a("twist", 0)]);
+  assert.equal(twistDown.s.coal, "grate");
+});
+
 test("IV. The Weight of Smoke: a twisted mirror settles on the nearest stop", () => {
   assert.equal(play(3, [a("twist", 0.2)]).s.gravity, 0, "not far enough: it springs back");
   const side = play(3, [a("twist", 0.6)]);
   assert.equal(side.s.gravity, 0.5);
-  assert.match(side.message, /^Weightless\./);
+  assert.match(side.message, /^Weightless in both rooms\./);
   assert.equal(play(3, [a("twist", 0.9)]).s.gravity, 1);
   // Twisting runs the same chain as tapping: weightless, line up, hatch, reversed, normal, dove.
   const done = play(3, [a("twist", 0.5), a("train", E.TRAIN_ALIGN), tap("hatch"), a("twist", 1), a("twist", 0), place("bird")]);

@@ -14,10 +14,14 @@
 
 import type { BtpBookFrame } from "./BtpBookFrame";
 import type { BtpActionId, Derived, ElementsDerived, ElementsState, SpreadState } from "./BtpEngine";
-import { WARM, dim, meshObject, setGlow, unitBox, unitCylinder, unitSphere } from "./BtpPrims";
+import { WARM, dim, meshObject, setGlow, setGlowK, unitBox, unitCylinder, unitSphere } from "./BtpPrims";
 import type { BtpDragView, BtpHandle, BtpSpreadView } from "./BtpSpreadTypes";
 import { BtpViewBase, Piece, findChild, lerp } from "./BtpViewBase";
 import { FRAME_H, FRAME_W, FlameFrost3D, makeLayout } from "../FlameFrost/FlameFrost3D";
+
+/** After the frame or the state changes, the props' height is re-measured every TOP_EVERY_S for TOP_SETTLE_S. */
+const TOP_SETTLE_S = 4;
+const TOP_EVERY_S = 0.25;
 
 const ART_BRIGHTNESS = 0.4;
 /** Storyboard spans (book units) for a full 0..1. */
@@ -53,6 +57,10 @@ export class BtpElements extends BtpViewBase implements BtpSpreadView {
   /** Height of Ignas's statues above the page (cm), re-measured about once a second. */
   private topCm = 0;
   private topAge = 1e9;
+  /** What the props' height was last measured for, and how long it is still being re-measured. */
+  private topFrame: BtpBookFrame | null = null;
+  private topState: SpreadState | null = null;
+  private topWindow = 0;
   private ff: FlameFrost3D | null = null;
   private baseMat: Material | null = null;
   private atlas: Texture | null = null;
@@ -370,10 +378,27 @@ export class BtpElements extends BtpViewBase implements BtpSpreadView {
   }
 
   update(state: SpreadState, derived: Derived, drag: BtpDragView | null, dt: number): void {
+    // The props' height only changes with the frame or a move: measure (a walk of the whole
+    // FlameFrost tree) a few times while that settles, never on a steady clock.
+    // A move starts a settle window (re-measured every TOP_EVERY_S while the props animate); a
+    // re-pose re-measures (at most once a second) only when it changed the prop scale.
+    if (state !== this.topState) {
+      this.topState = state;
+      this.topWindow = TOP_SETTLE_S;
+      this.topAge = 1e9;
+    }
     this.topAge += dt;
-    if (this.frame && this.topAge > 1) {
-      this.topAge = 0;
-      this.topCm = this.measureTop(this.frame);
+    if (this.frame) {
+      const settling = this.topWindow > 0;
+      if (settling) this.topWindow -= dt;
+      // A re-pose leaves the height above the page alone unless the prop scale changed.
+      const rescaled = !this.topFrame || Math.abs(this.frame.propScale - this.topFrame.propScale) > 0.01 * this.topFrame.propScale;
+      const due = settling ? this.topAge > TOP_EVERY_S : rescaled && this.topAge > 1;
+      if (due) {
+        this.topAge = 0;
+        this.topFrame = this.frame;
+        this.topCm = this.measureTop(this.frame);
+      }
     }
     const f = this.frame;
     if (!f || !this.built) return;
@@ -382,12 +407,16 @@ export class BtpElements extends BtpViewBase implements BtpSpreadView {
     const snap = this.tick(dt);
     const J = this.joScale(f);
     const k = 1 - Math.exp(-14 * dt);
-    this.aimVis = snap ? s.aim : lerp(this.aimVis, s.aim, k);
-    this.collarVis = snap ? s.collar : lerp(this.collarVis, s.collar, k);
-    this.valveVis = snap ? s.valve : lerp(this.valveVis, s.valve, k);
+    const held = this.heldId(drag);
+    this.aimVis = snap || held === "aim" ? s.aim : lerp(this.aimVis, s.aim, k);
+    this.collarVis = snap || held === "collar" ? s.collar : lerp(this.collarVis, s.collar, k);
+    this.valveVis = snap || held === "valve" ? s.valve : lerp(this.valveVis, s.valve, k);
 
-    this.layoutPageArt(f, ART_BRIGHTNESS);
-    this.layoutFF(f);
+    // Static: posed only while they fade in or after a re-frame.
+    if (this.layoutDirty) {
+      this.layoutPageArt(f, ART_BRIGHTNESS);
+      this.layoutFF(f);
+    }
     this.poseCache = null;
     this.layoutShard(f, s, d, drag, J, snap ? 1 : k);
     this.layoutBeams(f, s, d, J);
@@ -485,7 +514,7 @@ export class BtpElements extends BtpViewBase implements BtpSpreadView {
     const splash = beam >= 0.5 && !s.ice ? beam : 0;
     this.splashTr.setWorldPosition(ice);
     this.splashTr.setWorldScale(vec3.one().uniformScale(Math.max(1e-4, splash * 2.6 * J)));
-    setGlow(this.splashMat, dim(WARM, 0.35 * splash * (0.85 + 0.15 * Math.sin(this.time * 7))));
+    setGlowK(this.splashMat, WARM, 0.35 * splash * (0.85 + 0.15 * Math.sin(this.time * 7)));
   }
 
   /** The linked collar: two glowing sleeves that slide up the column together. */
@@ -504,8 +533,8 @@ export class BtpElements extends BtpViewBase implements BtpSpreadView {
     place(this.flameSleeveTr, false);
     // Brighter while they still close the valve.
     const k = 0.22 + 0.12 * (1 - Math.min(1, s.collar / 0.7));
-    setGlow(this.frostSleeveMat, dim(FROST_TINT, k));
-    setGlow(this.flameSleeveMat, dim(WARM, k));
+    setGlowK(this.frostSleeveMat, FROST_TINT, k);
+    setGlowK(this.flameSleeveMat, WARM, k);
     // The wire beside the column, from one sleeve to the other.
     const a = this.sleeveWorld(true, this.collarVis);
     const b = this.sleeveWorld(false, this.collarVis);
@@ -515,7 +544,7 @@ export class BtpElements extends BtpViewBase implements BtpSpreadView {
     this.wireTr.setWorldRotation(rot);
     this.wireTr.setWorldScale(show ? new vec3(0.14 * c, len, 0.14 * c) : vec3.one().uniformScale(1e-4));
     const live = drag && drag.id === "collar" ? 0.6 : 0.29 * s.collar;
-    setGlow(this.wireMat, dim(WARM, live));
+    setGlowK(this.wireMat, WARM, live);
   }
 
   /** The keepsake: "one ember stays lit inside the shard" once the ice lets go. */
@@ -523,7 +552,7 @@ export class BtpElements extends BtpViewBase implements BtpSpreadView {
     const lit = s.ice ? 1 : 0;
     this.emberTr.setWorldPosition(this.seatWorld().add(f.normal.uniformScale(0.9 * J)));
     this.emberTr.setWorldScale(vec3.one().uniformScale(Math.max(1e-4, lit * 0.9 * J * (0.92 + 0.08 * Math.sin(this.time * 4)))));
-    setGlow(this.emberMat, dim(WARM, 0.85 * lit));
+    setGlowK(this.emberMat, WARM, 0.85 * lit);
   }
 
   private layoutBeam(f: BtpBookFrame, tr: Transform, mat: Material | null, a: vec3, b: vec3, k: number, widthCm: number): void {
@@ -537,6 +566,6 @@ export class BtpElements extends BtpViewBase implements BtpSpreadView {
     tr.setWorldRotation(quat.lookAt(along.normalize(), f.normal));
     const w = Math.max(0.08, widthCm * f.propScale);
     tr.setWorldScale(new vec3(w, w, len));
-    setGlow(mat, dim(WARM, k * (0.8 + 0.2 * Math.sin(this.time * 6))));
+    setGlowK(mat, WARM, k * (0.8 + 0.2 * Math.sin(this.time * 6)));
   }
 }

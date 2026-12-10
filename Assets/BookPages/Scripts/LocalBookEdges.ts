@@ -6,10 +6,14 @@ export function manualQuad(): Quad {
   return [{x:.25,y:.31},{x:.75,y:.31},{x:.25,y:.69},{x:.75,y:.69}];
 }
 
-export function imageGrid(width: number, height: number, sample: (x: number, y: number) => number):
-    { gray: Float32Array; width: number; height: number } {
+/**
+ * Resample `sample` (image uv -> luma) into a grid 144 wide, three taps per cell. `out` is used
+ * when it is large enough (no allocation); the returned `gray` then views its first w*h values.
+ */
+export function imageGrid(width: number, height: number, sample: (x: number, y: number) => number,
+    out?: Float32Array): { gray: Float32Array; width: number; height: number } {
   const w = 144, h = Math.max(50, Math.min(144, Math.round(height * w / width)));
-  const gray = new Float32Array(w*h);
+  const gray = out && out.length >= w*h ? (out.length === w*h ? out : out.subarray(0, w*h)) : new Float32Array(w*h);
   for (let y=0;y<h;y++) {
     for (let x=0;x<w;x++) {
       const px = (x + .5) / w, py = (y + .5) / h;
@@ -35,14 +39,38 @@ export function edgeThreshold(meanLuma: number, meanMagnitude: number): number {
 /** Second-best lines this strong (relative to the best) may still win if they are further out. */
 const OUTER_LINE_RATIO = .4;
 
+/** Per-slope constants, computed once: |(1, slope)|. */
+const SLOPE_NORMS: Float64Array = (() => {
+  const norms = new Float64Array(EDGE_SLOPES.length);
+  for (let i = 0; i < EDGE_SLOPES.length; i++) norms[i] = Math.hypot(1, EDGE_SLOPES[i]);
+  return norms;
+})();
+const EDGE_BINS = 100;
+/**
+ * Scratch for estimatePageEdges, shared by every call (it is synchronous and not re-entrant):
+ * the gradient planes grow only when a larger grid arrives; the vote tables are fixed size.
+ */
+let scratchGx = new Float32Array(0), scratchGy = new Float32Array(0), scratchMag = new Float32Array(0);
+const scratchHorizontal = new Float32Array(EDGE_SLOPES.length*EDGE_BINS);
+const scratchVertical = new Float32Array(EDGE_SLOPES.length*EDGE_BINS);
+const scratchRise = new Float64Array(EDGE_SLOPES.length), scratchRun = new Float64Array(EDGE_SLOPES.length);
+
 export function estimatePageEdges(gray: Float32Array, width: number, height: number, scoped = false): Quad | null {
   const angles = EDGE_SLOPES;
-  const bins = 100;
+  const bins = EDGE_BINS;
   const border=3;
-  const horizontal = new Float32Array(angles.length*bins);
-  const vertical = new Float32Array(angles.length*bins);
-  const gxs = new Float32Array(width*height), gys = new Float32Array(width*height);
-  const magnitudes = new Float32Array(width*height);
+  const n = width*height;
+  if (scratchGx.length < n) {
+    scratchGx = new Float32Array(n); scratchGy = new Float32Array(n); scratchMag = new Float32Array(n);
+  }
+  const horizontal = scratchHorizontal, vertical = scratchVertical;
+  horizontal.fill(0); vertical.fill(0);
+  const gxs = scratchGx, gys = scratchGy, magnitudes = scratchMag;
+  const norms = SLOPE_NORMS, rises = scratchRise, runs = scratchRun;
+  for (let step=0;step<angles.length;step++) {
+    rises[step]=angles[step]*width/height;
+    runs[step]=angles[step]*height/width;
+  }
   let lumaSum=0, magnitudeSum=0, counted=0;
   for (let y=2;y<height-2;y++) {
     for (let x=2;x<width-2;x++) {
@@ -67,10 +95,11 @@ export function estimatePageEdges(gray: Float32Array, width: number, height: num
       const px=x/(width-1), py=y/(height-1);
       for (let step=0;step<angles.length;step++) {
         const slope=angles[step];
-        const rise=slope*width/height;
-        const run=slope*height/width;
-        const horizontalAlignment=Math.abs(gy-gx*slope)/Math.hypot(1,slope)/magnitude;
-        const verticalAlignment=Math.abs(gx-gy*slope)/Math.hypot(1,slope)/magnitude;
+        const rise=rises[step];
+        const run=runs[step];
+        const norm=norms[step];
+        const horizontalAlignment=Math.abs(gy-gx*slope)/norm/magnitude;
+        const verticalAlignment=Math.abs(gx-gy*slope)/norm/magnitude;
         if (px>.08 && px<.92 && horizontalAlignment>.94) {
           const bucket=Math.round((py-rise*(px-.5))*bins);
           if(bucket>border && bucket<100-border) horizontal[step*bins+bucket]+=Math.min(260,magnitude);
@@ -89,12 +118,13 @@ export function estimatePageEdges(gray: Float32Array, width: number, height: num
     const lines:(Vote|null)[]=[];
     let strongest=0;
     for(let j=min-1;j<=max+1;j++){
-      let line:Vote|null=null;
+      let bestI=-1, bestScore=0;
       for(let i=0;i<angles.length;i++){
         const at=i*bins+j;
         const score=(votes[at]+.36*(votes[at-1]+votes[at+1]))*(1-.18*Math.abs(angles[i]));
-        if(!line || score>line.score) line={intercept:j/bins,slope:angles[i]*slopeScale,score};
+        if(bestI<0 || score>bestScore){ bestI=i; bestScore=score; }
       }
+      const line:Vote|null=bestI<0?null:{intercept:j/bins,slope:angles[bestI]*slopeScale,score:bestScore};
       lines.push(line);
       if(j>=min&&j<=max&&line&&line.score>strongest) strongest=line.score;
     }
@@ -145,6 +175,16 @@ export function mapQuad(q: Quad, u: number, v: number): Point2 {
   };
 }
 
+/** mapQuad's x alone (no allocation, same arithmetic). */
+export function mapQuadX(q: Quad, u: number, v: number): number {
+  return (q[0].x*(1-u)+q[1].x*u)*(1-v)+(q[2].x*(1-u)+q[3].x*u)*v;
+}
+
+/** mapQuad's y alone (no allocation, same arithmetic). */
+export function mapQuadY(q: Quad, u: number, v: number): number {
+  return (q[0].y*(1-u)+q[1].y*u)*(1-v)+(q[2].y*(1-u)+q[3].y*u)*v;
+}
+
 export function unmapQuad(q: Quad, p: Point2): Point2 {
   let u=.5,v=.5;
   for(let i=0;i<5;i++){
@@ -181,9 +221,12 @@ export function pageSignature(sample:(u:number,v:number)=>number, q:Quad):Float3
   for(let y=0;y<14;y++){
     for(let x=0;x<12;x++){
       const u=.55+(x+.5)*.39/12,v=.13+(y+.5)*.74/14;
-      const points=[[u,v],[u,v-.011],[u,v+.011],[u-.015,v],[u+.015,v]]
-        .map(([px,py])=>mapQuad(q,px,py));
-      const [centre,top,bottom,left,right]=points.map(p=>sample(p.x,p.y));
+      // Inline mapQuad: this runs 168 times per tracked frame, so no per-point objects.
+      const centre=sample(mapQuadX(q,u,v),mapQuadY(q,u,v));
+      const top=sample(mapQuadX(q,u,v-.011),mapQuadY(q,u,v-.011));
+      const bottom=sample(mapQuadX(q,u,v+.011),mapQuadY(q,u,v+.011));
+      const left=sample(mapQuadX(q,u-.015,v),mapQuadY(q,u-.015,v));
+      const right=sample(mapQuadX(q,u+.015,v),mapQuadY(q,u+.015,v));
       const contrast=Math.max(Math.abs(top-bottom),Math.abs(left-right),
         Math.abs(2*centre-top-bottom)*.55,Math.abs(2*centre-left-right)*.55);
       signature[index++]=Math.min(1,contrast/85);
@@ -211,6 +254,12 @@ const SPINE_ROWS = 28;
 const SPINE_MIN_DROP = 3;
 /** Share of rows that must agree before a line is called the spine. */
 const SPINE_MIN_SHARE = .55;
+/** The fewest agreeing rows that pass `agree / SPINE_ROWS >= SPINE_MIN_SHARE` (same expression). */
+const SPINE_MIN_AGREE = (() => {
+  let n = 0;
+  while (n <= SPINE_ROWS && !(n / SPINE_ROWS >= SPINE_MIN_SHARE)) n++;
+  return n;
+})();
 
 /**
  * Find the gutter of an open book inside `q` (TL, TR, BL, BR in image uv): the line near the
@@ -223,21 +272,31 @@ export function findSpine(sample: (x: number, y: number) => number, q: Quad): Sp
   const columns = 45, tilts = [-.06, -.03, 0, .03, .06];
   const gap = .035, side = .03; // in u: the valley's walls, and how wide each wall is read
   let best: Spine | null = null;
+  // One sampler for the whole search (no per-row closures or per-point objects).
+  const at = (u: number, v: number) => sample(mapQuadX(q, u, v), mapQuadY(q, u, v));
   for (let c = 0; c < columns; c++) {
     const u0 = .5 - SPINE_REACH + 2 * SPINE_REACH * c / (columns - 1);
     for (const tilt of tilts) {
-      let agree = 0, depth = 0;
+      let agree = 0, depth = 0, hopeless = false;
       for (let r = 0; r < SPINE_ROWS; r++) {
+        // Stop reading a line that can no longer be the answer: too few rows left to reach the
+        // share, or even a perfect finish (every row agreeing, full depth bonus) would not beat
+        // the best so far. Both bounds only over-estimate (float / and + are monotone), so the
+        // result is bit-identical to reading every row.
+        const rowsLeft = SPINE_ROWS - r;
+        if (agree + rowsLeft < SPINE_MIN_AGREE ||
+            (best && (agree + rowsLeft) / SPINE_ROWS + .25 <= best.strength)) { hopeless = true; break; }
         const v = .1 + .8 * (r + .5) / SPINE_ROWS;
         const u = u0 + tilt * (v - .5);
-        const at = (du: number) => { const p = mapQuad(q, u + du, v); return sample(p.x, p.y); };
-        const centre = Math.min(at(0), at(-.006), at(.006));
-        const left = (at(-gap) + at(-gap - side)) * .5;
-        const right = (at(gap) + at(gap + side)) * .5;
+        const centre = Math.min(at(u + 0, v), at(u + -.006, v), at(u + .006, v));
+        // Offsets added exactly as HEAD did (u + du), so every sample position is bit-identical.
+        const left = (at(u + (-gap), v) + at(u + (-gap - side), v)) * .5;
+        const right = (at(u + gap, v) + at(u + (gap + side), v)) * .5;
         const drop = Math.min(left, right) - centre;
         if (drop >= SPINE_MIN_DROP) agree++;
         depth += Math.max(0, drop);
       }
+      if (hopeless) continue;
       const share = agree / SPINE_ROWS;
       const strength = share + Math.min(.25, depth / SPINE_ROWS / 80);
       if (share >= SPINE_MIN_SHARE && (!best || strength > best.strength)) {

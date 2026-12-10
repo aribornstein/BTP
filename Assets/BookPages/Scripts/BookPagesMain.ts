@@ -38,6 +38,9 @@ import {
   REFERENCE_PAGE_CM,
 } from "./BookPagesSceneContracts";
 
+/** Longest frame the book's animations step through at once (s). */
+const MAX_ANIM_DT = 1 / 20;
+
 type BookPagesState = "idle" | "framing" | "locating" | "placed";
 
 /** Crop corners that must hit a real surface before the book locks in place. */
@@ -240,7 +243,9 @@ export class BookPagesMain extends BaseScriptComponent {
     this.projector.update(dt);
     this.edgeSnap.update(dt);
     this.placer.update(dt);
-    if (this.book) this.book.update(dt);
+    // Animations step at most 1/20 s: a hitch (a spread being built) slows them for a frame
+    // instead of skipping a fade or flinging an eased bird. Tracking and timeouts use real time.
+    if (this.book) this.book.update(Math.min(dt, MAX_ANIM_DT));
     this.updateOutline(dt);
   }
 

@@ -17,7 +17,7 @@
 
 import type { BtpBookFrame } from "./BtpBookFrame";
 import type { BtpActionId, Derived, SpreadState, TimeDerived, TimeState } from "./BtpEngine";
-import { BRASS, CUE, WARM, dim, meshObject, setGlow, unitBox, unitSphere } from "./BtpPrims";
+import { BRASS, CUE, WARM, dim, meshObject, setGlow, setGlowK, unitBox, unitSphere } from "./BtpPrims";
 import type { BtpDragView, BtpHandle, BtpSpreadView } from "./BtpSpreadTypes";
 import { BtpViewBase, Piece, findChild, lerp } from "./BtpViewBase";
 
@@ -307,13 +307,14 @@ export class BtpEmpire extends BtpViewBase implements BtpSpreadView {
     const snap = this.tick(dt);
     const J = this.joScale(f);
     const ease = (rate: number) => (snap ? 1 : 1 - Math.exp(-rate * dt));
-    this.timeVis = lerp(this.timeVis, s.time, ease(12));
+    this.timeVis = lerp(this.timeVis, s.time, this.heldId(drag) === "time" ? 1 : ease(12));
     this.lit = lerp(this.lit, s.lamp ? 1 : 0, ease(3));
     if (this.celebrateT >= 0) this.celebrateT += dt;
     const stand = this.standing(f);
     const t = this.timeVis;
 
-    this.layoutPageArt(f, ART_BRIGHTNESS);
+    // Static: posed only while it fades in or after a re-frame.
+    if (this.layoutDirty) this.layoutPageArt(f, ART_BRIGHTNESS);
     this.layoutHours(f, t, J);
 
     // Gates: the storyboard's openness (the day gate strains against its bolt in the morning).
@@ -332,10 +333,12 @@ export class BtpEmpire extends BtpViewBase implements BtpSpreadView {
     this.pose(this.moon, f.toWorld(mb.x, ARC_Y, mb.h * J), stand, J * lerp(0.8, 1.05, t));
 
     // Lamp, tree, monument.
-    this.pose(this.lamp, f.toWorld(LAMP.x, LAMP.y, 0), stand, J);
-    if (this.lampEmber) this.lampEmber.enabled = s.lamp;
-    this.pose(this.tree, f.toWorld(TREE.x, TREE.y, 0), stand, J * 0.85);
-    this.pose(this.monument, f.toWorld(MONUMENT.x, MONUMENT.y, 0), stand, J * 0.8);
+    if (this.layoutDirty) {
+      this.pose(this.lamp, f.toWorld(LAMP.x, LAMP.y, 0), stand, J);
+      this.pose(this.tree, f.toWorld(TREE.x, TREE.y, 0), stand, J * 0.85);
+      this.pose(this.monument, f.toWorld(MONUMENT.x, MONUMENT.y, 0), stand, J * 0.8);
+    }
+    if (this.lampEmber && this.lampEmber.enabled !== s.lamp) this.lampEmber.enabled = s.lamp;
 
     this.layoutWedge(f, s, d, drag, J, stand, ease(10));
     this.layoutBolt(f, s, d, J, ease(4));
@@ -409,8 +412,8 @@ export class BtpEmpire extends BtpViewBase implements BtpSpreadView {
     };
     wash(this.nightWashTr, 24, 446);
     wash(this.dayWashTr, 454, 876);
-    setGlow(this.nightWashMat, dim(SLATE, 0.22 * t * k));
-    setGlow(this.dayWashMat, dim(VIOLET, 0.18 * (1 - t) * k));
+    setGlowK(this.nightWashMat, SLATE, 0.22 * t * k);
+    setGlowK(this.dayWashMat, VIOLET, 0.18 * (1 - t) * k);
     this.gateGlowTr.setWorldPosition(f.toWorld(648, 384, 0.06 * f.propScale));
     this.gateGlowTr.setWorldRotation(rot);
     this.gateGlowTr.setWorldScale(t > 0.01
@@ -418,7 +421,7 @@ export class BtpEmpire extends BtpViewBase implements BtpSpreadView {
       : vec3.one().uniformScale(1e-4));
     // The storyboard's aureole is a gradient that fades out; a flat disc reads far brighter, so
     // it is drawn at the gradient's core size and about a quarter of its opacity.
-    setGlow(this.gateGlowMat, dim(WARM, 0.1 * t * k));
+    setGlowK(this.gateGlowMat, WARM, 0.1 * t * k);
   }
 
   private layoutLight(f: BtpBookFrame, s: TimeState, d: TimeDerived, J: number): void {
@@ -426,7 +429,7 @@ export class BtpEmpire extends BtpViewBase implements BtpSpreadView {
     const flicker = 0.92 + 0.08 * Math.sin(this.time * 9) * Math.sin(this.time * 3.3);
     this.lampGlowTr.setWorldPosition(head);
     this.lampGlowTr.setWorldScale(vec3.one().uniformScale(Math.max(1e-4, (1.4 + 0.8 * this.lit) * J * this.lit)));
-    setGlow(this.lampGlowMat, dim(WARM, 0.75 * this.lit * flicker));
+    setGlowK(this.lampGlowMat, WARM, 0.75 * this.lit * flicker);
     // The Empire of Light: lit under a daylight sky, night pools around the lamp on the page.
     const dusk = s.lamp ? clamp01((0.62 - s.time) / 0.42) : 0;
     // The pool fills the lower left page around the lamp (storyboard: y 338-588 at 0.86 x dusk).
@@ -435,7 +438,7 @@ export class BtpEmpire extends BtpViewBase implements BtpSpreadView {
     this.poolTr.setWorldPosition(base);
     this.poolTr.setWorldRotation(this.flat(f));
     this.poolTr.setWorldScale(pool > 0.01 ? new vec3(426 * f.cmPerUnitX, 0.15, 250 * f.cmPerUnitY) : vec3.one().uniformScale(1e-4));
-    setGlow(this.poolMat, dim(NIGHT, 0.22 * pool));
+    setGlowK(this.poolMat, NIGHT, 0.22 * pool);
   }
 
   /** The bolt across the day gate: drawn back along its rail by the set wedge, through the filament. */
@@ -466,13 +469,13 @@ export class BtpEmpire extends BtpViewBase implements BtpSpreadView {
       this.linkTr.setWorldRotation(quat.lookAt(along.normalize(), f.normal));
       this.linkTr.setWorldScale(new vec3(0.1 * J, 0.1 * J, along.length));
     } else this.linkTr.setWorldScale(vec3.one().uniformScale(1e-4));
-    setGlow(this.linkMat, dim(CUE, show ? (placed ? 0.45 : 0.22) : 0));
+    setGlowK(this.linkMat, CUE, show ? (placed ? 0.45 : 0.22) : 0);
     // On setting the wedge a spark runs the filament to the bolt.
     const u = this.placedAt < 0 ? -1 : (this.time - this.placedAt) / 0.9;
     const run = u >= 0 && u <= 1;
     this.pulseTr.setWorldPosition(a.add(along.uniformScale(Math.max(0, Math.min(1, u)))));
     this.pulseTr.setWorldScale(vec3.one().uniformScale(run ? 0.9 * J : 1e-4));
-    setGlow(this.pulseMat, dim(CUE, run ? 0.95 : 0));
+    setGlowK(this.pulseMat, CUE, run ? 0.95 : 0);
   }
 
   /** The ending: the bird rises from the lamp, circles once and leaves the book. */

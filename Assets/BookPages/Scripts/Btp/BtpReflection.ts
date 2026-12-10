@@ -19,7 +19,7 @@
 import type { BtpBookFrame } from "./BtpBookFrame";
 import { APPLE_STOP, mirrorAt } from "./BtpEngine";
 import type { BtpActionId, Derived, ReflectionDerived, ReflectionState, SpreadState } from "./BtpEngine";
-import { BRASS, CUE, IVORY, WARM, dim, meshObject, setGlow, unitBox, unitSphere } from "./BtpPrims";
+import { BRASS, CUE, IVORY, WARM, dim, meshObject, setGlow, setGlowK, unitBox, unitSphere } from "./BtpPrims";
 import type { BtpDragView, BtpHandle, BtpSpreadView } from "./BtpSpreadTypes";
 import { BtpViewBase, Piece, findChild, lerp } from "./BtpViewBase";
 
@@ -288,8 +288,9 @@ export class BtpReflection extends BtpViewBase implements BtpSpreadView {
     const snap = this.tick(dt);
     const J = this.joScale(f);
     const ease = (rate: number) => (snap ? 1 : 1 - Math.exp(-rate * dt));
-    this.appleVis = lerp(this.appleVis, s.apple, ease(14));
-    this.mirrorVis = lerp(this.mirrorVis, s.mirror, ease(12));
+    const held = this.heldId(drag);
+    this.appleVis = lerp(this.appleVis, s.apple, held === "apple" ? 1 : ease(14));
+    this.mirrorVis = lerp(this.mirrorVis, s.mirror, held === "mirror" ? 1 : ease(12));
     this.stopVis = lerp(this.stopVis, s.stop ? 1 : 0, ease(4));
     // What the glass shows follows its angle: the stop's reflection (faint while its catch is
     // hidden behind the rail), the bowler's.
@@ -298,7 +299,8 @@ export class BtpReflection extends BtpViewBase implements BtpSpreadView {
     this.bowlerVis = lerp(this.bowlerVis, this.near(mirrorAt("bowler"), SIGHT_FADE), ease(10));
     if (this.celebrateT >= 0) this.celebrateT += dt;
 
-    this.layoutPageArt(f, ART_BRIGHTNESS);
+    // Static: posed only while it fades in or after a re-frame.
+    if (this.layoutDirty) this.layoutPageArt(f, ART_BRIGHTNESS);
     const stand = this.standing(f);
     const at = (x: number, y: number, h: number) => f.toWorld(x, y, h);
 
@@ -333,7 +335,7 @@ export class BtpReflection extends BtpViewBase implements BtpSpreadView {
     const knob = oval.add(f.right.uniformScale(1.4 * J)).add(f.normal.uniformScale(1.2 * J));
     this.knobTr.setWorldPosition(knob);
     this.knobTr.setWorldScale(vec3.one().uniformScale(0.45 * J));
-    setGlow(this.knobMat, dim(WARM, d.aim ? 0.7 : 0.12));
+    setGlowK(this.knobMat, WARM, d.aim ? 0.7 : 0.12);
     // Warmer, colder: the shimmer brightens as the mirror nears the angle the step wants (the
     // bird at the spine, then the stop with the bird inside), and is gone once the stop is clear.
     const wantAt = mirrorAt(s.bird === "mirror" ? "stop" : "gutter");
@@ -342,7 +344,7 @@ export class BtpReflection extends BtpViewBase implements BtpSpreadView {
     this.glintTr.setWorldPosition(oval.add(f.towardReader.uniformScale(0.5 * J)).add(f.right.uniformScale(0.5 * J)));
     this.glintTr.setWorldRotation(quat.angleAxis(0.6 + 0.3 * Math.sin(this.time * 2), f.normal).multiply(stand));
     this.glintTr.setWorldScale(glint > 0 ? new vec3(1.6 * J, 0.15 * J, 0.15 * J) : vec3.one().uniformScale(1e-4));
-    setGlow(this.glintMat, dim(WARM, glint * (0.85 + 0.15 * Math.sin(this.time * 6))));
+    setGlowK(this.glintMat, WARM, glint * (0.85 + 0.15 * Math.sin(this.time * 6)));
 
     // The bowler's reflection, when the mirror points at it.
     this.ghostBowler.tr.setWorldPosition(oval.add(f.towardReader.uniformScale(0.4 * J)));
@@ -427,7 +429,7 @@ export class BtpReflection extends BtpViewBase implements BtpSpreadView {
     this.haloTr.setWorldPosition(oval);
     this.haloTr.setWorldScale(vec3.one().uniformScale(Math.max(1e-4, glowK > 0 ? 2.2 * J : 0)));
     // Brass, like the book's seat ring: letting go here will be taken.
-    setGlow(this.haloMat, dim(BRASS, glowK * 0.5));
+    setGlowK(this.haloMat, BRASS, glowK * 0.5);
   }
 
   private layoutLink(tr: Transform, mat: Material | null, f: BtpBookFrame, a: vec3, b: vec3, k: number): void {
@@ -441,7 +443,7 @@ export class BtpReflection extends BtpViewBase implements BtpSpreadView {
     tr.setWorldRotation(quat.lookAt(along.normalize(), f.normal));
     const w = Math.max(0.12, 0.08 * f.propScale);
     tr.setWorldScale(new vec3(w, w, len));
-    setGlow(mat, dim(WARM, k * (0.7 + 0.3 * Math.sin(this.time * 4))));
+    setGlowK(mat, WARM, k * (0.7 + 0.3 * Math.sin(this.time * 4)));
   }
 
   /**
@@ -463,7 +465,7 @@ export class BtpReflection extends BtpViewBase implements BtpSpreadView {
     this.handVis = lerp(this.handVis, want, k);
     if (this.handVis < 0.02) {
       this.handTr.setWorldScale(vec3.one().uniformScale(1e-4));
-      setGlow(this.handMat, dim(IVORY, 0));
+      setGlowK(this.handMat, IVORY, 0);
       return;
     }
     if (best) {
@@ -474,6 +476,6 @@ export class BtpReflection extends BtpViewBase implements BtpSpreadView {
       this.handTr.setWorldPosition(oval.add(planar).sub(n.uniformScale(0.25 * J)));
     }
     this.handTr.setWorldScale(vec3.one().uniformScale(0.55 * J * (0.6 + 0.4 * this.handVis)));
-    setGlow(this.handMat, dim(IVORY, 0.55 * this.handVis));
+    setGlowK(this.handMat, IVORY, 0.55 * this.handVis);
   }
 }

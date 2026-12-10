@@ -428,3 +428,58 @@ test("DefaultQuadSmoother: first sample passes through, then follows smoothly", 
   assert.ok(maxCornerDistance(sm.filter(a, 1 / 30), a) < 1e-12);
   assert.ok(quadDiagonal(a) > 0);
 });
+
+// ---------------------------------------------------------------- perf pass: same answers as HEAD; camera prior
+const HEADCORE = await import("./reference/edgesnap-head/BookTrackerCore.ts");
+const PASS = { filter: (q) => q.map((p) => ({ x: p.x, y: p.y })), reset() {} };
+
+test("inlined extractRoi and frameSampler match HEAD exactly", () => {
+  const s = renderFrame({ deg: 7, seed: 4 });
+  const f = { gray: s.gray, width: W, height: H, timestampSec: 0, source: "texture" };
+  for (const roi of [roiForQuad(s.expected, 1.25), roiForQuad(s.expected, .5), [{ x: 0, y: 0 }, { x: 1, y: 0 }, { x: 0, y: 1 }, { x: 1, y: 1 }]]) {
+    const a = new Float32Array(144 * 144), b = new Float32Array(144 * 144);
+    assert.deepEqual(extractRoi(f, roi, a), HEADCORE.extractRoi(f, roi, b));
+    assert.deepEqual(Array.from(a), Array.from(b));
+  }
+  const sa = core.frameSampler(f), sb = HEADCORE.frameSampler(f);
+  for (const [u, v] of [[-.1, .2], [.31, .77], [.999, 1.2], [.5, .5]]) assert.equal(sa(u, v), sb(u, v));
+});
+
+test("a full tracking run matches HEAD step for step", () => {
+  const run = (Core) => {
+    const tracker = new Core({});
+    const next = stream();
+    const out = [];
+    for (let k = 0; k < 70; k++) {
+      const pose = k < 20 ? { seed: k } : k < 45 ? { cx: .5 + .002 * (k - 20), deg: .1 * (k - 20), seed: k } : { cx: .55, deg: 2.5, hand: k > 55 && k < 62 ? HAND_CORE : null, seed: k };
+      const r = tracker.step(next(renderFrame(pose)));
+      out.push([r.state, r.shouldApplyCorrection, r.quad, r.confidence, tracker.getLastRejectReason()]);
+    }
+    return out;
+  };
+  assert.deepEqual(run(BookTrackerCore), run(HEADCORE.BookTrackerCore));
+});
+const HAND_CORE = { cx: .72, cy: .5, rx: .2, ry: .22 };
+
+test("step(frame, lastSeenHere): a still camera (zero shift) changes nothing; a head jerk is followed instead of rejected", () => {
+  // Zero shift: bit-identical to the plain step.
+  const a = lockedTracker({ smoother: PASS }), b = lockedTracker({ smoother: PASS });
+  let last = b.lockResult.quad;
+  for (let k = 0; k < 30; k++) {
+    const f = renderFrame({ cx: .5 + .003 * k, seed: 300 + k });
+    const ra = a.tracker.step(a.next(f)), rb = b.tracker.step(b.next(f), last);
+    assert.deepEqual(rb, ra, `frame ${k}`);
+    if (rb.shouldApplyCorrection) last = rb.quad;
+  }
+  // A 0.12 uv jump in the image between two frames (the head turned; the book did not move).
+  const c = lockedTracker({ smoother: PASS }), d = lockedTracker({ smoother: PASS });
+  let lastD = d.lockResult.quad;
+  for (let k = 0; k < 5; k++) { c.tracker.step(c.next(renderFrame({ seed: 400 + k }))); const r = d.tracker.step(d.next(renderFrame({ seed: 400 + k })), lastD); if (r.shouldApplyCorrection) lastD = r.quad; }
+  const jerk = renderFrame({ cx: .62, seed: 500 });
+  const rc = c.tracker.step(c.next(jerk));
+  assert.equal(rc.shouldApplyCorrection, false, "without the camera prior the jump gate rejects it");
+  const seen = lastD.map((p) => ({ x: p.x + .12, y: p.y }));
+  const rd = d.tracker.step(d.next(jerk), seen);
+  assert.equal(rd.shouldApplyCorrection, true, `with it the book is tracked (${d.tracker.getLastRejectReason()})`);
+  assert.ok(err(rd.quad, jerk.expected) < .02);
+});

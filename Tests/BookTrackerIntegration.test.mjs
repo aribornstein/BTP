@@ -32,7 +32,7 @@ globalThis.print = () => {};
 // BtpBook pulls in the scene-building modules; stub just those (the pose logic under test is real).
 const btpStubs = {
   BtpPointer: "export class BtpPointer {}",
-  BtpPrims: "export const BRASS={},IVORY={},LEFT_TINT={},RIGHT_TINT={},WARM={}; export class PageCurl{constructor(){this.sheet={};this.rim={};}setCurl(){}} export class PageLeaf{constructor(){this.sheet={};this.rim={};}setTurn(){}} export const dim=()=>({}),forgetGlow=()=>{},glowMaterial=()=>null,meshObject=()=>({}),overlay=()=>{},setGlow=()=>{},unitBox=()=>({}),unitRing=()=>({}),unitSphere=()=>({});",
+  BtpPrims: "export const BRASS={},IVORY={},LEFT_TINT={},RIGHT_TINT={},WARM={}; export class PageCurl{constructor(){this.sheet={};this.rim={};}setCurl(){}} export class PageLeaf{constructor(){this.sheet={};this.rim={};}setTurn(){}} export const dim=()=>({}),forgetGlow=()=>{},glowMaterial=()=>null,meshObject=()=>({}),overlay=()=>{},setGlow=()=>{},setGlowK=()=>{},unitBox=()=>({}),unitRing=()=>({}),unitSphere=()=>({});",
   BtpSpreads: "export const hasSpreadView=()=>false, spreadView=()=>null;",
 };
 register("data:text/javascript," + encodeURIComponent(`
@@ -43,7 +43,8 @@ export async function resolve(spec, ctx, next) {
   return next(spec, ctx);
 }`));
 
-const { BookPagesEdgeSnap } = await import("../Assets/BookPages/Scripts/BookPagesEdgeSnap.ts");
+const edgeSnapModule = await import("../Assets/BookPages/Scripts/BookPagesEdgeSnap.ts");
+const { BookPagesEdgeSnap } = edgeSnapModule;
 const { BookFrameSource } = await import("../Assets/BookPages/Scripts/BookFrameSource.ts");
 
 const W = 320, H = 240, FPS = 30;
@@ -496,4 +497,207 @@ test("BookFrameSource streaming requests Default_Color (the camera EdgeSnap maps
   assert.equal(started, 1);
   assert.equal(requested.cameraId, "DC", "never the grayscale camera");
   src.stop();
+});
+
+// ================================================================ HEAD (before the perf / world-space pass) vs now
+// Tests/reference/edgesnap-head holds verbatim copies of the six tracking modules as committed
+// before the optimisation pass, so old and new run on the very same inputs.
+
+const OLD = {
+  ...(await import("./reference/edgesnap-head/BookPagesEdgeSnap.ts")),
+  ...(await import("./reference/edgesnap-head/BookFrameSource.ts")),
+};
+
+/** A camera whose world pose is a translation by `cam.o` (cm), seen through the same 100 x 75 cm view. */
+function movableCamera() {
+  const cam = { o: new vec3(0, 0, 0) };
+  cam.camera = {
+    aspect: W / H,
+    getTransform: () => {
+      const o = cam.o;
+      return {
+        getWorldTransform: () => ({ multiplyPoint: (p) => p.add(o) }),
+        getInvertedWorldTransform: () => ({ multiplyPoint: (p) => p.sub(o) }),
+      };
+    },
+    worldSpaceToScreenSpace: (w) => new vec2(.5 + (w.x - cam.o.x) / CM_X, .5 + (w.y - cam.o.y) / CM_Y),
+    screenSpaceToWorldSpace: (uv, depth) => new vec3((uv.x - .5) * CM_X + cam.o.x, (uv.y - .5) * CM_Y + cam.o.y, 200 - depth),
+  };
+  return cam;
+}
+
+/** A tracking rig over either implementation. `sceneOf()` gives render args (the camera offset is applied here). */
+function rigOf(impl, { camera = movableCamera(), follow = 10, restHz, exposeRate = false } = {}) {
+  let scene = {};
+  const view = () => ({ ...scene, cx: (scene.cx ?? .5) - camera.o.x / CM_X, cy: (scene.cy ?? .5) - camera.o.y / CM_Y });
+  const inner = new impl.BookFrameSource({
+    maxFps: FPS, targetWidth: W, cameraTexture: {}, getCameraModule: () => null, readTexture: makeReader(view),
+  });
+  const emitted = [];
+  let clock = 0;
+  const source = {
+    start: () => inner.start(), stop: () => inner.stop(), getMode: () => inner.getMode(),
+    pollFrame: (t) => { const f = inner.pollFrame(t); if (f) emitted.push(clock); return f; },
+  };
+  if (exposeRate) source.setMaxFps = (hz) => inner.setMaxFps(hz);
+  const opts = { continuousTracking: true, trackingHz: FPS, followSpeed: follow };
+  if (restHz !== undefined) opts.restHz = restHz;
+  const snap = new impl.BookPagesEdgeSnap(camera.camera, true, opts, { frameSource: source });
+  const step = (s) => { scene = s; clock += 1 / FPS; snap.update(1 / FPS); return snap.getAnchorQuad(); };
+  return { snap, step, emitted, camera, now: () => clock };
+}
+
+test("refine (one-shot snap): new code gives the HEAD corners on the same frames (within 0.5 cm)", async (t) => {
+  let pixels = null;
+  globalThis.ProceduralTextureProvider = {
+    createFromTexture: () => ({ getWidth: () => W, getHeight: () => H, control: { getPixels: (x, y, w, h, d) => d.set(pixels) } }),
+  };
+  const cases = [];
+  for (const pose of [{}, { cx: .47, cy: .52 }, { deg: 8 }, { deg: -12, cx: .53 }, { w: .5, h: .46 }, { gain: .8, noise: 4 }]) {
+    for (const [grow, dx, dy] of [[1.0, 0, 0], [1.12, 0, 0], [1.25, .03, -.02], [.95, -.02, .01], [1.4, 0, .03]]) {
+      cases.push({ pose: { ...pose, seed: 3 }, grow, dx, dy });
+    }
+  }
+  let snapped = 0, worst = 0;
+  for (const c of cases) {
+    pixels = makeReader(() => c.pose)({}, null).pixels;
+    // The framed box: the true corners' axis-aligned bounds, grown about the centre and shifted (uv).
+    const t = renderFrame(c.pose).expected;
+    const xs = t.map((p) => p.x), ys = t.map((p) => p.y);
+    const cx = (Math.min(...xs) + Math.max(...xs)) / 2 + c.dx, cy = (Math.min(...ys) + Math.max(...ys)) / 2 + c.dy;
+    const hw = (Math.max(...xs) - Math.min(...xs)) / 2 * c.grow, hh = (Math.max(...ys) - Math.min(...ys)) / 2 * c.grow;
+    const box = { corners: [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([sx, sy]) => toWorld({ x: cx + sx * hw, y: cy + sy * hh })), normal: new vec3(0, 0, 1), hitCount: 4 };
+    const run = async (Cls) => {
+      const s = new Cls(camera, true, { continuousTracking: false });
+      s.camTexture = {}; s.frameReady = true; // what warmUp + the first camera frame would set
+      const p = s.refine(box);
+      s.update(1 / 30);
+      return p;
+    };
+    const a = await run(OLD.BookPagesEdgeSnap), b = await run(BookPagesEdgeSnap);
+    const d = worldErr(a, b);
+    worst = Math.max(worst, d);
+    assert.ok(d < .5, `case ${JSON.stringify(c)}: new corners differ from HEAD by ${d.toFixed(3)} cm`);
+    if (worldErr(a, box) > .5) snapped++;
+  }
+  delete globalThis.ProceduralTextureProvider;
+  t.diagnostic(`refine: ${snapped}/${cases.length} cases snapped; worst old/new corner difference ${worst} cm`);
+  assert.ok(snapped >= cases.length / 3, `the cases exercise real snaps (${snapped}/${cases.length})`);
+  assert.ok(worst < 1e-6, `bit-for-bit in practice (worst ${worst})`);
+});
+
+test("tracking with a still camera: new anchor matches HEAD's frame by frame (within 0.5 cm)", (t) => {
+  const a = rigOf(OLD), b = rigOf({ BookPagesEdgeSnap, BookFrameSource }, { restHz: 0 });
+  const start = worldQuad(BASE);
+  a.snap.beginTracking(start); b.snap.beginTracking(start);
+  const N = 60;
+  const pose = (k) => k < 10 ? { ...BASE, seed: 10 + k }
+    : k < 10 + N ? { cx: .5 + .06 * (k - 10) / N, deg: 4 * (k - 10) / N, seed: 100 + k }
+    : k < 110 ? { cx: .56, deg: 4, seed: 300 + k }
+    : k < 125 ? { cx: .56, deg: 4, hand: HAND, seed: 400 + k }
+    : { cx: .56, deg: 4, seed: 500 + k };
+  let worst = 0;
+  for (let k = 0; k < 160; k++) {
+    const s = pose(k);
+    const qa = a.step(s), qb = b.step(s);
+    worst = Math.max(worst, worldErr(qa, qb));
+  }
+  t.diagnostic(`largest old/new anchor difference ${worst.toFixed(3)} cm`);
+  assert.ok(worst < .5, `largest old/new anchor difference ${worst.toFixed(3)} cm`);
+  assert.equal(b.snap.getTrackerTelemetry().tracker.state, a.snap.getTrackerTelemetry().tracker.state);
+});
+
+test("world-space filtering: a still book stays still while the head sways (HEAD swam against it)", (t) => {
+  const book = { cx: .5 };
+  const run = (impl, opts) => {
+    const r = rigOf(impl, opts);
+    r.snap.beginTracking(worldQuad(book));
+    for (let k = 0; k < 15; k++) r.step({ ...book, seed: 10 + k });
+    let worst = 0;
+    for (let k = 0; k < 90; k++) {
+      const t = k / FPS;
+      r.camera.o = new vec3(8 * Math.sin(2 * Math.PI * .7 * t), 3 * Math.sin(2 * Math.PI * .5 * t), 0); // ~35 cm/s sway
+      const q = r.step({ ...book, seed: 50 + k });
+      worst = Math.max(worst, worldErr(q, worldQuad(book)));
+    }
+    return worst;
+  };
+  const oldSwim = run(OLD);
+  const newSwim = run({ BookPagesEdgeSnap, BookFrameSource }, { restHz: 0 });
+  t.diagnostic(`anchor error under head sway: HEAD ${oldSwim.toFixed(2)} cm, now ${newSwim.toFixed(2)} cm`);
+  assert.ok(newSwim < .8, `still book under head sway: anchor stays within ${newSwim.toFixed(2)} cm`);
+  assert.ok(newSwim < oldSwim * .5, `(HEAD's uv filter swam ${oldSwim.toFixed(2)} cm)`);
+});
+
+test("adaptive rate: restHz once the book is still in the world, full rate again as soon as it moves", () => {
+  const r = rigOf({ BookPagesEdgeSnap, BookFrameSource }, { restHz: 5, exposeRate: true });
+  r.snap.beginTracking(worldQuad(BASE));
+  for (let k = 0; k < FPS * 3; k++) r.step({ ...BASE, seed: 10 + k });
+  assert.equal(r.snap.isResting, true, "rests after a still second");
+  const lastSec = r.emitted.filter((t) => t > r.now() - 1 + 1e-9).length;
+  assert.ok(lastSec >= 4 && lastSec <= 6, `about 5 frames read in the last still second (${lastSec})`);
+  // The book slides: back to full rate within a few rest frames, then it is followed as before.
+  const moved = (k) => ({ cx: .5 + .06 * Math.min(1, k / 30), seed: 200 + k });
+  let woke = -1, worstLag = 0;
+  for (let k = 0; k < 90; k++) {
+    const q = r.step(moved(k));
+    if (woke < 0 && !r.snap.isResting) woke = k;
+    worstLag = Math.max(worstLag, worldErr(q, worldQuad(moved(k))));
+  }
+  // A slow (6 cm/s) slide must move the filtered anchor ~1.4 cm before it counts: <= 0.5 s.
+  assert.ok(woke >= 0 && woke <= 15, `woke after ${woke} frames`);
+  assert.ok(worstLag < 3.5, `anchor never trails the sliding book by more than ${worstLag.toFixed(2)} cm`);
+  assert.ok(worldErr(r.snap.getAnchorQuad(), worldQuad(moved(90))) < 2.0, "converged on the moved book");
+  // Head motion alone (book still in the world) never counts as movement.
+  // (the filtered anchor finishes settling after the slide first, which may wake it once)
+  for (let k = 0; k < FPS * 3; k++) r.step({ ...moved(90), seed: 400 + k });
+  assert.equal(r.snap.isResting, true);
+  for (let k = 0; k < FPS; k++) {
+    r.camera.o = new vec3(4 * Math.sin(2 * Math.PI * k / FPS), 0, 0);
+    r.step({ ...moved(90), seed: 500 + k });
+  }
+  assert.equal(r.snap.isResting, true, "still resting under head motion");
+  assert.ok(worldErr(r.snap.getAnchorQuad(), worldQuad(moved(90))) < 1.0);
+});
+
+test("follow: matches HEAD's glide to within FOLLOW_SNAP_CM, then ends (no allocation, no callback once settled)", (t) => {
+  const { FOLLOW_SNAP_CM } = edgeSnapModule;
+  assert.equal(FOLLOW_SNAP_CM, .02);
+  const mk = (Cls) => {
+    const s = new Cls(camera, true, { continuousTracking: true, followSpeed: 10 });
+    s.calls = 0;
+    s.onAnchorUpdated = () => s.calls++;
+    s.anchor = { corners: tableQuad().corners, normal: new vec3(0, 1, 0), hitCount: 4 };
+    return s;
+  };
+  const a = mk(OLD.BookPagesEdgeSnap), b = mk(BookPagesEdgeSnap);
+  let worst = 0, seed = 5;
+  const r = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296 - .5);
+  const steps = [];
+  for (let k = 0; k < 600; k++) {
+    // A target that glides, jitters, jumps and then holds still; 60 Hz updates, new target at ~15 Hz.
+    if (k % 4 === 0) {
+      const base = k < 200 ? k * .05 : k < 300 ? 10 + r() * .3 : k < 320 ? 15 : 15;
+      const tq = tableQuad(base, r() * (k < 300 ? .2 : 0)).corners;
+      a.target = tq; b.target = tq;
+    }
+    const dt = k % 7 === 0 ? 1 / 45 : 1 / 60;
+    a.follow(dt); b.follow(dt);
+    const d = worldErr(a.anchor, b.anchor);
+    worst = Math.max(worst, d);
+    steps.push(d);
+  }
+  t.diagnostic(`largest HEAD/new anchor difference ${worst.toFixed(4)} cm; callbacks over 600 updates: HEAD ${a.calls}, new ${b.calls}`);
+  assert.ok(worst <= FOLLOW_SNAP_CM + 1e-9, `anchor within the snap distance of HEAD's (${worst})`);
+  assert.ok(b.calls < a.calls, "fewer onAnchorUpdated calls once settled");
+  assert.ok(worldErr(b.anchor, { corners: b.target }) === 0, "settled exactly on the target");
+  // Settled: further updates do nothing at all.
+  const before = b.anchor, calls = b.calls;
+  for (let k = 0; k < 30; k++) b.follow(1 / 60);
+  assert.equal(b.anchor, before);
+  assert.equal(b.calls, calls);
+  // Far from the target (lag >= FOLLOW_SNAP_CM) the step is HEAD's exactly.
+  const c = mk(OLD.BookPagesEdgeSnap), e = mk(BookPagesEdgeSnap);
+  c.target = e.target = tableQuad(3, -2).corners;
+  for (let k = 0; k < 20; k++) { c.follow(1 / 60); e.follow(1 / 60); assert.equal(worldErr(c.anchor, e.anchor), 0); }
 });

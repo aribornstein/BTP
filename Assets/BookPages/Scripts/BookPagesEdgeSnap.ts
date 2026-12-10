@@ -19,10 +19,10 @@
 import type { BookPagesSurfaceQuad } from "./BookPagesSceneContracts";
 import { BookFrameSource } from "./BookFrameSource";
 import { BookTrackerCore } from "./BookTrackerCore";
-import { DEFAULT_TRACKER_CONFIG } from "./BookTrackerTypes";
+import { WORLD_ONE_EURO } from "./BookTrackerTypes";
 import type { FrameSourceAdapter, GrayFrame, TrackerTelemetry } from "./BookTrackerTypes";
-import { dampFollow, OneEuroQuadFilter } from "./OneEuroFilter";
-import { centerOnSpine, estimatePageEdges, findSpine, imageGrid, mapQuad, validQuad } from "./LocalBookEdges";
+import { dampFollow, OneEuroVec3Filter } from "./OneEuroFilter";
+import { centerOnSpine, estimatePageEdges, findSpine, imageGrid, mapQuadX, mapQuadY, validQuad } from "./LocalBookEdges";
 import type { Point2, Quad } from "./LocalBookEdges";
 
 const LOG_PREFIX = "[BookPagesEdgeSnap] ";
@@ -50,16 +50,49 @@ export type EdgeSnapTrackingOptions = {
   followSpeed?: number;
   /** Log tracker state changes. Default false. */
   debugTelemetry?: boolean;
+  /**
+   * Camera frames read per second once the book has been still (in the world) for
+   * REST_AFTER_S while TRACKING. Any movement, miss or other state returns to trackingHz.
+   * Default 5; 0 (or >= trackingHz) keeps trackingHz always. Needs a frame source with setMaxFps.
+   */
+  restHz?: number;
 };
 
 /** Test / platform seams. All optional. */
 export type EdgeSnapTrackingDeps = {
-  frameSource?: FrameSourceAdapter & { setCameraTexture?(t: unknown): void; notifyNewFrame?(): void };
+  frameSource?: TrackingFrameSource;
   tracker?: BookTrackerCore;
+};
+
+type TrackingFrameSource = FrameSourceAdapter & {
+  setCameraTexture?(t: unknown): void;
+  notifyNewFrame?(): void;
+  setMaxFps?(fps: number): void;
+};
+
+/** A camera pose: where a frame was seen from. `current` = the camera's pose right now. */
+type CamPose = { world: mat4; inv: mat4; current: boolean };
+
+/** The tracker's own smoother is bypassed: EdgeSnap filters in world space instead. */
+const PASS_THROUGH = {
+  filter: (q: Quad): Quad => [{ x: q[0].x, y: q[0].y }, { x: q[1].x, y: q[1].y }, { x: q[2].x, y: q[2].y }, { x: q[3].x, y: q[3].y }],
+  reset: (): void => {},
 };
 
 export const DEFAULT_TRACKING_HZ = 15;
 export const DEFAULT_FOLLOW_SPEED = 25;
+export const DEFAULT_REST_HZ = 5;
+/** The anchor glide ends (anchor = target) once no corner trails the target by this much (cm). */
+export const FOLLOW_SNAP_CM = 0.02;
+/** Seconds of stillness (TRACKING, every frame accepted, book within the rest tolerance) before restHz. */
+export const REST_AFTER_S = 1.0;
+/**
+ * "Still" = no corner of the world-filtered target further than max(REST_MOVE_CM,
+ * REST_MOVE_SHARE * diagonal) from where it settled. Filtered, because single detections hop
+ * by a few cm (edge bins, spine trim) on a book that is not moving.
+ */
+const REST_MOVE_CM = 1.0;
+const REST_MOVE_SHARE = 0.02;
 
 export type BookTrackerHudTelemetry = {
   tracking: boolean;
@@ -90,7 +123,7 @@ export class BookPagesEdgeSnap {
   // ---- continuous tracking state ----
   private opts: Required<EdgeSnapTrackingOptions>;
   private deps: EdgeSnapTrackingDeps;
-  private frameSource: (FrameSourceAdapter & { setCameraTexture?(t: unknown): void; notifyNewFrame?(): void }) | null = null;
+  private frameSource: TrackingFrameSource | null = null;
   private tracker: BookTrackerCore | null = null;
   private clock = 0;
   private tracking = false;
@@ -101,6 +134,20 @@ export class BookPagesEdgeSnap {
   private target: vec3[] | null = null;
   private hud: BookTrackerHudTelemetry = { tracking: false, tracker: null, frameSource: "idle", anchorLagCm: 0, corrections: 0 };
   private lastState = "";
+  /** World one-euro per corner (TL, TR, BR, BL); fed raw un-projected corners. */
+  private worldFilters: OneEuroVec3Filter[] = [0, 1, 2, 3].map(() => new OneEuroVec3Filter(WORLD_ONE_EURO));
+  /** Last accepted tracker quad, un-projected with the pose of ITS frame (TL, TR, BR, BL). */
+  private lastRawWorld: vec3[] | null = null;
+  private lastFrameSec = -1;
+  /** Camera pose stamped when the camera texture delivered its latest frame (null = none yet). */
+  private stampedPose: CamPose | null = null;
+  /** Adaptive rate: the (filtered) world pose the book settled at, since when, and whether we rest. */
+  private restPose: vec3[] | null = null;
+  private restSinceSec = 0;
+  private resting = false;
+  private gridBuf = new Float32Array(144 * 144);
+  /** follow(): the next corners (x, y, z per corner) before any vec3 is made. */
+  private followBuf = new Float64Array(12);
   private scaled = new Float32Array(0);
   private scaledFrame: GrayFrame = { gray: this.scaled, width: 0, height: 0, timestampSec: 0, source: "texture" };
   /** Called whenever the anchor moved (world quad, TL, TR, BR, BL). */
@@ -115,6 +162,7 @@ export class BookPagesEdgeSnap {
       trackingHz: o.trackingHz && o.trackingHz > 0 ? o.trackingHz : DEFAULT_TRACKING_HZ,
       followSpeed: o.followSpeed && o.followSpeed > 0 ? o.followSpeed : DEFAULT_FOLLOW_SPEED,
       debugTelemetry: !!o.debugTelemetry,
+      restHz: o.restHz !== undefined && o.restHz >= 0 ? o.restHz : DEFAULT_REST_HZ,
     };
     this.deps = deps || {};
   }
@@ -143,18 +191,26 @@ export class BookPagesEdgeSnap {
       this.warmUp();
       if (!this.deps.frameSource && !this.camTexture) return false;
       if (!this.frameSource) {
-        this.frameSource = this.deps.frameSource || new BookFrameSource({ maxFps: this.opts.trackingHz, cameraTexture: this.camTexture, log: (m) => print(m) });
+        this.frameSource = this.deps.frameSource || new BookFrameSource({ maxFps: this.opts.trackingHz, cameraTexture: this.camTexture, lumaScale: 255, log: (m) => print(m) });
       }
       if (this.camTexture && this.frameSource.setCameraTexture) this.frameSource.setCameraTexture(this.camTexture);
       if (!this.tracker) {
-        this.tracker = this.deps.tracker || new BookTrackerCore({ smoother: new OneEuroQuadFilter(DEFAULT_TRACKER_CONFIG.oneEuro), config: { oneEuro: DEFAULT_TRACKER_CONFIG.oneEuro }, autoLock: false });
+        // Detections are smoothed in world space (worldFilters), not in image uv: the tracker
+        // hands back each accepted quad unfiltered.
+        this.tracker = this.deps.tracker || new BookTrackerCore({ smoother: PASS_THROUGH, autoLock: false });
       }
       this.tracker.reset();
+      this.stampedPose = null;
+      this.setResting(false);
       this.frameSource.start();
       this.seed = quad;
       this.seedWaited = 0;
       this.anchor = cloneQuad(quad);
       this.target = quad.corners.map((c) => c);
+      this.resetWorldFilters(quad.corners);
+      this.lastRawWorld = null;
+      this.lastFrameSec = -1;
+      this.restPose = null;
       this.tracking = true;
       this.lastState = "";
       this.hud = { tracking: true, tracker: null, frameSource: this.frameSource.getMode(), anchorLagCm: 0, corrections: 0 };
@@ -170,6 +226,10 @@ export class BookPagesEdgeSnap {
     this.tracking = false;
     this.seed = null;
     this.target = null;
+    this.lastRawWorld = null;
+    this.stampedPose = null;
+    this.restPose = null;
+    this.setResting(false);
     try {
       if (this.frameSource) this.frameSource.stop();
     } catch (e) {
@@ -215,6 +275,10 @@ export class BookPagesEdgeSnap {
         this.camTexture = texture;
         (texture.control as CameraTextureProvider).onNewFrame.add(() => {
           this.frameReady = true;
+          // The camera stream cannot be released (no API, one request per scene), so at least
+          // do nothing per frame unless continuous tracking is reading frames.
+          if (!this.tracking) return;
+          this.stampPose();
           if (this.frameSource && this.frameSource.notifyNewFrame) this.frameSource.notifyNewFrame();
         });
         print(LOG_PREFIX + "reading camera " + id);
@@ -275,15 +339,20 @@ export class BookPagesEdgeSnap {
     const raw = this.frameSource ? this.frameSource.pollFrame(this.clock) : null;
     const frame = raw ? this.toTrackerFrame(raw) : null;
     if (frame && this.tracker) {
+      // The pose the frame was seen from: stamped when the camera delivered it, else now.
+      const pose = this.stampedPose || this.currentPose();
       if (this.seed) {
-        this.lockFrom(frame);
+        this.lockFrom(frame, pose);
       } else {
-        const res = this.tracker.step(frame);
+        const prevState = this.lastState;
+        const res = this.tracker.step(frame, this.lastSeenHere(pose));
         this.hud.tracker = res.telemetry;
         this.hud.frameSource = frame.source;
         if (this.opts.debugTelemetry && res.state !== this.lastState) print(LOG_PREFIX + "tracker " + this.lastState + " -> " + res.state);
         this.lastState = res.state;
-        if (res.shouldApplyCorrection && res.quad) this.retarget(res.quad, frame);
+        const relocked = prevState === "LOST" || prevState === "RECOVERING";
+        const applied = res.shouldApplyCorrection && res.quad ? this.retarget(res.quad, frame, pose, relocked) : false;
+        this.updateRate(res.state === "TRACKING" && applied, frame);
         if (res.state === "IDLE") {
           // gave up: keep the anchor where it is, stop reading frames
           this.stopTracking();
@@ -302,10 +371,12 @@ export class BookPagesEdgeSnap {
   }
 
   /**
-   * BookFrameSource gives luma 0..1; LocalBookEdges and the tracker's confidence are tuned for
-   * 0..255 (as PixelReader.luma gives), so scale into one reused buffer.
+   * LocalBookEdges and the tracker's confidence are tuned for luma 0..255 (as PixelReader.luma
+   * gives). Frames already in 0..255 (our BookFrameSource, lumaScale 255) pass through; 0..1
+   * frames are scaled into one reused buffer.
    */
   private toTrackerFrame(f: GrayFrame): GrayFrame {
+    if (f.lumaMax === 255) return f;
     if (this.scaled.length !== f.gray.length) this.scaled = new Float32Array(f.gray.length);
     const out = this.scaled;
     const g = f.gray;
@@ -318,18 +389,20 @@ export class BookPagesEdgeSnap {
     return this.scaledFrame;
   }
 
-  private lockFrom(frame: GrayFrame): void {
+  private lockFrom(frame: GrayFrame, pose: CamPose): void {
     const q = this.seed as BookPagesSurfaceQuad;
     this.seed = null;
     this.syncScale(frame);
-    const camInv = this.camera.getTransform().getInvertedWorldTransform();
     const [tl, tr, br, bl] = q.corners;
-    const pts = [tl, tr, bl, br].map((w) => this.toImage(w, camInv));
+    const pts = [tl, tr, bl, br].map((w) => this.toImageAt(w, pose));
     if (pts.some((p) => !p)) {
       this.stopTracking();
       return;
     }
     const res = this.tracker.lockInitial(frame, pts as Quad);
+    // The tracker's last measurement is exactly the placed quad as seen in this frame.
+    this.lastRawWorld = q.corners.map((c) => c);
+    this.lastFrameSec = frame.timestampSec;
     this.hud.tracker = res.telemetry;
     this.hud.frameSource = frame.source;
     this.lastState = res.state;
@@ -343,44 +416,147 @@ export class BookPagesEdgeSnap {
     if (!this.colorCam && this.camera) this.editorScaleX = this.camera.aspect / (frame.width / frame.height);
   }
 
-  /** Tracker quad (image uv, TL TR BL BR) -> world corners (TL TR BR BL) on the anchor's plane. */
-  private retarget(q: Quad, frame: GrayFrame): void {
-    if (!this.anchor) return;
+  /**
+   * Tracker quad (image uv, TL TR BL BR) -> world corners (TL TR BR BL) on the anchor's plane,
+   * un-projected with the pose the frame was SEEN from, then smoothed in world space: a still
+   * book stays still while the head moves (no filter lag or frame latency against head motion).
+   * `relocked`: the tracker re-found the book after losing it; the filter restarts there (the
+   * anchor still glides). Returns false (target kept) when a corner misses the plane.
+   */
+  private retarget(q: Quad, frame: GrayFrame, pose: CamPose, relocked: boolean): boolean {
+    if (!this.anchor) return false;
     this.syncScale(frame);
-    const camWorld = this.camera.getTransform().getWorldTransform();
     const a = this.anchor.corners;
     const centre = a[0].add(a[1]).add(a[2]).add(a[3]).uniformScale(0.25);
-    const out: vec3[] = [];
+    const raw: vec3[] = [];
     for (const uv of [q[0], q[1], q[3], q[2]]) {
-      const p = this.toPlane(uv, camWorld, centre, this.anchor.normal);
-      if (!p) return; // keep the previous target
-      out.push(p);
+      const p = this.toPlaneAt(uv, pose, centre, this.anchor.normal);
+      if (!p) return false; // keep the previous target
+      raw.push(p);
+    }
+    const dtFrame = this.lastFrameSec >= 0 ? frame.timestampSec - this.lastFrameSec : 1 / this.opts.trackingHz;
+    this.lastFrameSec = frame.timestampSec;
+    this.lastRawWorld = raw;
+    if (relocked) this.resetWorldFilters(raw);
+    const out: vec3[] = [];
+    for (let i = 0; i < 4; i++) {
+      const f = this.worldFilters[i].filter(raw[i], dtFrame);
+      out.push(new vec3(f.x, f.y, f.z));
     }
     this.target = out;
     this.hud.corrections++;
+    return true;
   }
 
-  /** Glide the anchor to the target: frame-rate independent, never a jump. */
+  private resetWorldFilters(corners: vec3[]): void {
+    for (let i = 0; i < 4; i++) this.worldFilters[i].reset(corners[i]);
+  }
+
+  /** Where the last accepted quad appears in a frame seen from `pose` (TL TR BL BR), or null. */
+  private lastSeenHere(pose: CamPose): Quad | null {
+    const w = this.lastRawWorld;
+    if (!w) return null;
+    const out: Point2[] = [];
+    for (const c of [w[0], w[1], w[3], w[2]]) {
+      const p = this.toImageAt(c, pose);
+      if (!p) return null;
+      out.push(p);
+    }
+    return out as Quad;
+  }
+
+  /**
+   * Adaptive rate: full trackingHz while acquiring, moving or missing; restHz once the book has
+   * stayed within a small world distance of where it settled for REST_AFTER_S (head motion does
+   * not count: the corners are in world space). One moved or missed frame returns to full rate.
+   */
+  private updateRate(trackedFrame: boolean, frame: GrayFrame): void {
+    const raw = this.target;
+    if (!trackedFrame || !raw) {
+      this.restPose = null;
+      this.setResting(false);
+      return;
+    }
+    const diag = (raw[0].distance(raw[2]) + raw[1].distance(raw[3])) * 0.5;
+    const tol = Math.max(REST_MOVE_CM, REST_MOVE_SHARE * diag);
+    let moved = Infinity;
+    if (this.restPose) {
+      moved = 0;
+      for (let i = 0; i < 4; i++) moved = Math.max(moved, raw[i].distance(this.restPose[i]));
+    }
+    if (moved > tol) {
+      this.restPose = raw;
+      this.restSinceSec = frame.timestampSec;
+      this.setResting(false);
+      return;
+    }
+    if (frame.timestampSec - this.restSinceSec >= REST_AFTER_S) this.setResting(true);
+  }
+
+  private setResting(on: boolean): void {
+    const restHz = this.opts.restHz;
+    const rest = on && restHz > 0 && restHz < this.opts.trackingHz;
+    if (rest === this.resting) return;
+    this.resting = rest;
+    const fs = this.frameSource;
+    if (fs && typeof fs.setMaxFps === "function") fs.setMaxFps(rest ? restHz : this.opts.trackingHz);
+  }
+
+  /** True while tracking reads frames at the reduced rest rate. */
+  get isResting(): boolean {
+    return this.resting;
+  }
+
+  private currentPose(): CamPose {
+    const tr = this.camera.getTransform();
+    return { world: tr.getWorldTransform(), inv: tr.getInvertedWorldTransform(), current: true };
+  }
+
+  /** Stamp the camera pose for the frame the camera texture just delivered. */
+  private stampPose(): void {
+    try {
+      const p = this.currentPose();
+      p.current = false;
+      this.stampedPose = p;
+    } catch (e) {
+      this.stampedPose = null;
+    }
+  }
+
+  /**
+   * Glide the anchor to the target: frame-rate independent, never a jump. Scalar maths into a
+   * reused buffer, so a frame where nothing moves allocates nothing and fires no callback. Once
+   * every corner is within FOLLOW_SNAP_CM of the target the anchor takes the target exactly, so
+   * the exponential glide ends instead of nudging (and calling onAnchorUpdated) every frame.
+   */
   private follow(dt: number): void {
     if (!this.anchor || !this.target) return;
     const cur = this.anchor.corners;
-    const next: vec3[] = [];
+    const tgt = this.target;
+    const k = this.opts.followSpeed;
+    const n = this.followBuf;
     let moved = 0;
     let lag = 0;
     for (let i = 0; i < 4; i++) {
-      const t = this.target[i];
+      const t = tgt[i];
       const c = cur[i];
-      const n = new vec3(
-        dampFollow(c.x, t.x, this.opts.followSpeed, dt),
-        dampFollow(c.y, t.y, this.opts.followSpeed, dt),
-        dampFollow(c.z, t.z, this.opts.followSpeed, dt)
-      );
-      moved = Math.max(moved, n.distance(c));
-      lag = Math.max(lag, n.distance(t));
-      next.push(n);
+      const nx = dampFollow(c.x, t.x, k, dt), ny = dampFollow(c.y, t.y, k, dt), nz = dampFollow(c.z, t.z, k, dt);
+      n[3 * i] = nx; n[3 * i + 1] = ny; n[3 * i + 2] = nz;
+      moved = Math.max(moved, Math.hypot(nx - c.x, ny - c.y, nz - c.z));
+      lag = Math.max(lag, Math.hypot(nx - t.x, ny - t.y, nz - t.z));
+    }
+    if (moved <= 1e-6) {
+      this.hud.anchorLagCm = lag;
+      return;
+    }
+    let next: vec3[];
+    if (lag < FOLLOW_SNAP_CM) {
+      next = [tgt[0], tgt[1], tgt[2], tgt[3]];
+      lag = 0;
+    } else {
+      next = [0, 1, 2, 3].map((i) => new vec3(n[3 * i], n[3 * i + 1], n[3 * i + 2]));
     }
     this.hud.anchorLagCm = lag;
-    if (moved <= 1e-6) return;
     this.anchor = { corners: next, normal: this.anchor.normal, hitCount: this.anchor.hitCount };
     if (this.onAnchorUpdated) this.onAnchorUpdated(this.anchor);
   }
@@ -474,13 +650,11 @@ export class BookPagesEdgeSnap {
     const w = (span(roi[0], roi[1]) + span(roi[2], roi[3])) * 0.5;
     const h = (span(roi[0], roi[2]) + span(roi[1], roi[3])) * 0.5;
     if (w < 32 || h < 24) return null;
-    const grid = imageGrid(w, h, (x, y) => {
-      const p = mapQuad(roi, x, y);
-      return image.luma(p.x, p.y);
-    });
+    // The same samples as mapQuad + luma, without an object per sample, into one reused grid.
+    const grid = imageGrid(w, h, (x, y) => image.luma(mapQuadX(roi, x, y), mapQuadY(roi, x, y)), this.gridBuf);
     // Unscoped: the wide search bands suit boxes that are loose or off centre.
     const rel = estimatePageEdges(grid.gray, grid.width, grid.height, false);
-    return rel ? (rel.map((p) => mapQuad(roi, p.x, p.y)) as Quad) : null;
+    return rel ? (rel.map((p) => ({ x: mapQuadX(roi, p.x, p.y), y: mapQuadY(roi, p.x, p.y) })) as Quad) : null;
   }
 
   /** Close enough to the box to be the same book: corners near, area similar, convex. */
@@ -507,6 +681,25 @@ export class BookPagesEdgeSnap {
     return { x: 0.5 + (uv.x - 0.5) * this.editorScaleX, y: uv.y };
   }
 
+  /** World point -> image uv of a frame seen from `pose`, or null when behind the camera. */
+  private toImageAt(world: vec3, pose: CamPose): Point2 | null {
+    if (pose.current || this.colorCam) return this.toImage(world, pose.inv);
+    // Editor: the screen mapping uses the camera's current pose; move the point so it sits
+    // relative to the current pose where it sat relative to `pose`.
+    const now = this.camera.getTransform().getWorldTransform();
+    return this.toImage(now.multiplyPoint(pose.inv.multiplyPoint(world)), pose.inv);
+  }
+
+  /** Image uv of a frame seen from `pose` -> the point on the table plane seen there. */
+  private toPlaneAt(uv: Point2, pose: CamPose, planePoint: vec3, normal: vec3): vec3 | null {
+    if (pose.current || this.colorCam) return this.toPlane(uv, pose.world, planePoint, normal);
+    const nowInv = this.camera.getTransform().getInvertedWorldTransform();
+    const at = new vec2(0.5 + (uv.x - 0.5) / this.editorScaleX, uv.y);
+    const near = pose.world.multiplyPoint(nowInv.multiplyPoint(this.camera.screenSpaceToWorldSpace(at, 10)));
+    const far = pose.world.multiplyPoint(nowInv.multiplyPoint(this.camera.screenSpaceToWorldSpace(at, 100)));
+    return rayPlane(near, far, planePoint, normal);
+  }
+
   /** Camera image uv -> the point on the table plane seen there. */
   private toPlane(uv: Point2, camWorld: mat4, planePoint: vec3, normal: vec3): vec3 | null {
     let near: vec3, far: vec3;
@@ -519,12 +712,16 @@ export class BookPagesEdgeSnap {
       near = this.camera.screenSpaceToWorldSpace(at, 10);
       far = this.camera.screenSpaceToWorldSpace(at, 100);
     }
-    const dir = far.sub(near).normalize();
-    const denom = dir.dot(normal);
-    if (Math.abs(denom) < 1e-4) return null;
-    const t = planePoint.sub(near).dot(normal) / denom;
-    return t > 0 ? near.add(dir.uniformScale(t)) : null;
+    return rayPlane(near, far, planePoint, normal);
   }
+}
+
+function rayPlane(near: vec3, far: vec3, planePoint: vec3, normal: vec3): vec3 | null {
+  const dir = far.sub(near).normalize();
+  const denom = dir.dot(normal);
+  if (Math.abs(denom) < 1e-4) return null;
+  const t = planePoint.sub(near).dot(normal) / denom;
+  return t > 0 ? near.add(dir.uniformScale(t)) : null;
 }
 
 /** One readable copy of a camera frame (adapted from the collaborator's LocalFrame). */

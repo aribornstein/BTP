@@ -32,9 +32,12 @@
 
 import type { BtpBookFrame } from "./BtpBookFrame";
 import { type BtpActionId, type Derived, GRAVITY_NORMAL, GRAVITY_REVERSED, GRAVITY_WEIGHTLESS, type SmokeDerived, type SmokeState, type SpreadState, TRAIN_ALIGN, gravityName, otherSide } from "./BtpEngine";
-import { BRASS, IVORY, LEFT_TINT, RIGHT_TINT, WARM, dim, meshObject, setGlow, unitBox, unitCylinder, unitRing, unitSphere } from "./BtpPrims";
+import { BRASS, IVORY, LEFT_TINT, RIGHT_TINT, WARM, dim, meshObject, setGlow, setGlowK, unitBox, unitCylinder, unitRing, unitSphere } from "./BtpPrims";
 import type { BtpDragView, BtpHandle, BtpSpreadView } from "./BtpSpreadTypes";
 import { BtpViewBase, Piece, applyBookFont, lerp } from "./BtpViewBase";
+
+/** The shard ember's pale tint. */
+const SHARD_TINT = new vec4(0.8, 0.9, 1, 1);
 
 // ---- layout (book units) ----
 const FIRE_X = 190;
@@ -200,7 +203,11 @@ export class BtpSmoke extends BtpViewBase implements BtpSpreadView {
   private trainRot: quat | null = null;
   private mirrorAngle = 0;
   private doveWorld: vec3 | null = null;
+  /** Where it rests between frames, in book coordinates: a tracking correction carries it with the page. */
+  private doveBook: vec3 | null = null;
   private hatchOpen = 0;
+  /** The train's eased position in book coordinates (x, y, height cm). */
+  private trainBook: vec3 | null = null;
   private coalState: SmokeState["coal"] = "wagon";
   private coalT = 0;
   /** The coal is inside the stovepipe right now (it glows a little brighter). */
@@ -433,6 +440,7 @@ export class BtpSmoke extends BtpViewBase implements BtpSpreadView {
   reset(): void {
     super.reset();
     this.trainPos = null;
+    this.trainBook = null;
     this.trainRot = null;
     this.mirrorAngle = 0;
     for (const r of this.rooms) {
@@ -442,12 +450,15 @@ export class BtpSmoke extends BtpViewBase implements BtpSpreadView {
       r.appleDy = 0;
     }
     this.doveWorld = null;
+    this.doveBook = null;
     this.hatchOpen = 0;
     this.coalState = "wagon";
     this.coalT = 0;
     this.clockMin = STOPPED_MIN;
     this.celebrateT = -1;
     if (this.built) this.halo.obj.enabled = false;
+    this.haloShown = this.built ? false : null;
+    this.clockShownMin = NaN;
   }
 
   handles(state: SpreadState, derived: Derived): BtpHandle[] {
@@ -549,7 +560,8 @@ export class BtpSmoke extends BtpViewBase implements BtpSpreadView {
   // ------------------------------------------------------------------ geometry
 
   private grateWorld(f: BtpBookFrame): vec3 {
-    return f.toWorld(FIRE_X, FIRE_Y, 0.4 * f.propScale).add(f.towardReader.uniformScale(1.1 * f.propScale));
+    this.routesFor(f);
+    return this.grateCache;
   }
 
   private hatchWorld(): vec3 {
@@ -572,17 +584,51 @@ export class BtpSmoke extends BtpViewBase implements BtpSpreadView {
   }
 
   /** The stovepipe's corners: mouth, up, back, across the spine (over the wall), down the chimney. */
+  /** The stovepipe's route, mouth first. Depends only on the frame: computed once per frame
+   *  object (a new one comes with every place/repose) and shared by the coal, dashes, smoke and
+   *  ember, with the grate and the two routes built from it. */
   private pipePath(f: BtpBookFrame): vec3[] {
+    this.routesFor(f);
+    return this.pathCache;
+  }
+
+  private routesFor(f: BtpBookFrame): void {
+    if (this.routeFrame === f) return;
+    this.routeFrame = f;
     const S = f.propScale;
     const px = this.pipeX(f);
-    return [
+    const path = [
       f.toWorld(px, TRAIN_Y, PIPE_MOUTH_H * S),
       f.toWorld(px, TRAIN_Y, PIPE_H * S),
       f.toWorld(px, CHIMNEY_Y, PIPE_H * S),
       f.toWorld(FIRE_X, CHIMNEY_Y, PIPE_H * S),
       f.toWorld(FIRE_X, CHIMNEY_Y, (FIRE_H - 0.6) * S),
     ];
+    const grate = f.toWorld(FIRE_X, FIRE_Y, 0.4 * S).add(f.towardReader.uniformScale(1.1 * S));
+    this.pathCache = path;
+    this.grateCache = grate;
+    // Coal: along the pipe from the mouth's top, then down into the grate.
+    this.coalRoute = [path[1], path[2], path[3], path[4], grate];
+    // Smoke: the grate, up the chimney, back along the pipe to its mouth over the train.
+    this.smokeRoute = [grate, path[4], path[3], path[2], path[1], path[0]];
+    this.dashRot = quat.lookAt(f.towardReader, f.normal);
   }
+
+  private routeFrame: BtpBookFrame | null = null;
+  private pathCache: vec3[] = [];
+  private grateCache: vec3 = vec3.zero();
+  private coalRoute: vec3[] = [];
+  private smokeRoute: vec3[] = [];
+  private dashRot: quat = quat.quatIdentity();
+  /** Whether the dashes and the smoke puffs are currently shown (written only on a change;
+   *  null until the first write, so the first frame always sets them). */
+  private dashesOn: boolean | null = null;
+  /** The frame the dashes were last posed for. */
+  private dashFrame: BtpBookFrame | null = null;
+  /** Minute the clock hands were last posed at, and whether the halo is shown (null: unknown). */
+  private clockShownMin = NaN;
+  private haloShown: boolean | null = null;
+  private puffsOn: boolean | null = null;
 
   /** A point a fraction u (0..1) of the way along a polyline. */
   private along(path: vec3[], u: number): vec3 {
@@ -650,34 +696,47 @@ export class BtpSmoke extends BtpViewBase implements BtpSpreadView {
 
     // ---- train (posed directly: it arrives on its own rather than popping in) ----
     const [tPos, tRot] = this.trainPose(f, s, d);
-    const k = snap || this.arriving ? 1 : 1 - Math.exp(-5 * dt);
-    this.trainPos = !this.trainPos || snap ? tPos : vec3.lerp(this.trainPos, tPos, k);
+    // Held, it stays under the fingers; let go, it drifts to rest. Eased in book coordinates, so
+    // a tracking correction carries it with the page instead of leaving it trailing.
+    const held = !!drag && (drag.key === "train" || drag.key === "wagon") && drag.moved;
+    const k = snap || this.arriving || held ? 1 : 1 - Math.exp(-5 * dt);
+    const tBook = f.toBook(tPos);
+    this.trainBook = !this.trainBook || snap ? tBook : vec3.lerp(this.trainBook, tBook, k);
+    this.trainPos = f.toWorld(this.trainBook.x, this.trainBook.y, this.trainBook.z);
     this.trainRot = !this.trainRot || snap ? tRot : quat.slerp(this.trainRot, tRot, k);
     this.train.tr.setWorldPosition(this.trainPos);
     this.train.tr.setWorldRotation(this.trainRot);
     this.train.tr.setWorldScale(vec3.one().uniformScale(TRAIN_SCALE * S));
 
     // ---- hatch and coal ----
-    this.hatchOpen = lerp(this.hatchOpen, s.hatch ? 1 : 0, snap ? 1 : 1 - Math.exp(-8 * dt));
+    // Lifted by hand, the lid rises with the fingers (half open at the point it gives); once
+    // open it swings the rest of the way by itself.
+    const lifting = !s.hatch && !!drag && drag.key === "hatch" && drag.moved;
+    const lidTo = lifting ? 0.5 * Math.max(0, Math.min(1, drag.transient)) : s.hatch ? 1 : 0;
+    this.hatchOpen = lerp(this.hatchOpen, lidTo, snap || lifting ? 1 : 1 - Math.exp(-8 * dt));
     this.hatchPivot.setLocalRotation(quat.angleAxis(-this.hatchOpen * 1.9 + this.shake("wagon", 0.25), vec3.forward()));
     const hatchNext = !this.arriving && d.weightless && d.aligned && !s.hatch;
     // Brass only once opened (done); next, it breathes ivory under the book's cyan cue.
-    setGlow(this.hatchMat, s.hatch ? dim(BRASS, 0.5) : hatchNext ? dim(IVORY, 0.6 + 0.3 * this.breathe) : dim(IRON, 0.3));
+    if (s.hatch) setGlowK(this.hatchMat, BRASS, 0.5);
+    else if (hatchNext) setGlowK(this.hatchMat, IVORY, 0.6 + 0.3 * this.breathe);
+    else setGlowK(this.hatchMat, IRON, 0.3);
     this.updateCoal(f, s, d, dt);
 
     // ---- the dashed line from the stovepipe's mouth: gold when the hatch is under it ----
     this.updateDashes(f, d);
-    setGlow(this.pipeMat, dim(this.coalInPipe ? EMBER : SOOT, this.coalInPipe ? 0.45 : 0.22));
+    setGlowK(this.pipeMat, this.coalInPipe ? EMBER : SOOT, this.coalInPipe ? 0.45 : 0.22);
 
     // ---- grate: ivory, brass once the coal is in it (done), then fire ----
     const flicker = 0.75 + 0.25 * Math.sin(this.time * 11) * Math.sin(this.time * 7.3);
-    setGlow(this.grateMat, s.lit ? dim(EMBER, 0.75 * flicker) : s.coal === "grate" ? dim(BRASS, 0.5) : dim(IVORY, 0.35));
+    if (s.lit) setGlowK(this.grateMat, EMBER, 0.75 * flicker);
+    else if (s.coal === "grate") setGlowK(this.grateMat, BRASS, 0.5);
+    else setGlowK(this.grateMat, IVORY, 0.35);
 
     this.updateDove(f, s, drag, dt, snap);
     this.updateSmoke(f, s);
     this.updateClock(f, d, dt, ct);
-    this.pose(this.shard, f.toWorld(450, SHARD_Y), f.standingRotation(facing), S);
-    if (this.shardMat) setGlow(this.shardMat, dim(new vec4(0.8, 0.9, 1, 1), ct >= 3 ? 0.9 : 0.6));
+    if (this.layoutDirty) this.pose(this.shard, f.toWorld(450, SHARD_Y), f.standingRotation(facing), S);
+    if (this.shardMat) setGlowK(this.shardMat, SHARD_TINT, ct >= 3 ? 0.9 : 0.6);
     this.tock();
   }
 
@@ -817,7 +876,6 @@ export class BtpSmoke extends BtpViewBase implements BtpSpreadView {
       const tr = this.lumps[i];
       const jitter = f.right.uniformScale(((i % 3) - 1) * 0.35 * S).add(f.towardReader.uniformScale((((i >> 1) % 2) - 0.5) * 0.4 * S));
       let p: vec3;
-      let show = true;
       if (s.coal === "wagon") {
         // In the wagon; with the hatch open and no gravity they float just above it.
         const lift = s.hatch && d.weightless ? (0.4 + 0.25 * Math.sin(this.time * 1.5 + i)) * S : -0.15 * S;
@@ -831,30 +889,37 @@ export class BtpSmoke extends BtpViewBase implements BtpSpreadView {
           p = vec3.lerp(hatch.add(jitter), path[0], u * u);
         } else {
           const u = Math.min(1, (t - COAL_RISE_S) / COAL_RUN_S);
-          const route = path.slice(1).concat([grate]);
-          p = u < 1 ? this.along(route, u) : grate.add(jitter.uniformScale(0.7)).add(f.normal.uniformScale(0.15 * S));
+          p = u < 1 ? this.along(this.coalRoute, u) : grate.add(jitter.uniformScale(0.7)).add(f.normal.uniformScale(0.15 * S));
         }
       }
-      tr.getSceneObject().enabled = show;
       tr.setWorldPosition(p);
       tr.setWorldScale(vec3.one().uniformScale(Math.max(0.3, 0.42 * S)));
     }
-    setGlow(this.coalMat, s.lit ? dim(EMBER, 0.6) : dim(COAL, 0.6));
+    setGlowK(this.coalMat, s.lit ? EMBER : COAL, 0.6);
   }
 
   private updateDashes(f: BtpBookFrame, d: SmokeDerived): void {
     const S = f.propScale;
     const show = !this.arriving && d.trainFree;
+    let shownNow = false;
+    if (show !== this.dashesOn) {
+      this.dashesOn = show;
+      shownNow = show;
+      for (const tr of this.dashes) tr.getSceneObject().enabled = show;
+    }
+    if (!show) return;
+    if (d.aligned) setGlowK(this.dashMat, BRASS, 0.95);
+    else setGlowK(this.dashMat, IVORY, 0.35);
+    // Where the dashes stand depends only on the frame: pose them when it changes or they appear.
+    if (!shownNow && this.dashFrame === f) return;
+    this.dashFrame = f;
     const mouth = this.pipePath(f)[0];
     const bottom = f.toWorld(this.pipeX(f), TRAIN_Y, (FLOAT_H + 1.4) * S);
-    setGlow(this.dashMat, d.aligned ? dim(BRASS, 0.95) : dim(IVORY, 0.35));
     const len = (mouth.distance(bottom) / this.dashes.length) * 0.5;
     for (let i = 0; i < this.dashes.length; i++) {
       const tr = this.dashes[i];
-      tr.getSceneObject().enabled = show;
-      if (!show) continue;
       tr.setWorldPosition(vec3.lerp(mouth, bottom, (i + 0.5) / this.dashes.length));
-      tr.setWorldRotation(quat.lookAt(f.towardReader, f.normal));
+      tr.setWorldRotation(this.dashRot);
       tr.setWorldScale(new vec3(0.1 * S, Math.max(0.01, len), 0.1 * S));
     }
   }
@@ -872,6 +937,8 @@ export class BtpSmoke extends BtpViewBase implements BtpSpreadView {
     // It flies in at the start, from high over the far edge.
     const intro = this.reveal < 1.4 ? 1 - this.reveal / 1.4 : 0;
     if (intro > 0) target = target.add(up.uniformScale(intro * 12 * S)).sub(f.towardReader.uniformScale(intro * 10 * S));
+    const db = this.doveBook;
+    this.doveWorld = db ? f.toWorld(db.x, db.y, db.z) : null;
     if (!this.doveWorld || snap || carrying || intro > 0) {
       this.doveWorld = target;
     } else {
@@ -880,6 +947,7 @@ export class BtpSmoke extends BtpViewBase implements BtpSpreadView {
       this.doveWorld = next.add(up.uniformScale(Math.min(gap, 8 * S) * 4 * dt));
       if (gap < 0.05) this.doveWorld = target;
     }
+    this.doveBook = f.toBook(this.doveWorld);
     const press = this.shake("bird", 0.6 * S);
     const bob = Math.sin(this.time * 2.2) * 0.06 * S;
     this.dove.tr.setWorldPosition(this.doveWorld.add(up.uniformScale(bob)).add(f.right.uniformScale(press)));
@@ -902,7 +970,7 @@ export class BtpSmoke extends BtpViewBase implements BtpSpreadView {
     const glow = s.lit ? 0.65 + 0.3 * Math.sin(this.time * 9) : 0.75 + 0.25 * this.breathe;
     this.ember.tr.setWorldPosition(emberAt);
     this.ember.tr.setWorldScale(vec3.one().uniformScale(Math.max(MIN_DOT_CM, 0.55 * S)));
-    setGlow(this.emberMat, dim(EMBER, glow));
+    setGlowK(this.emberMat, EMBER, glow);
   }
 
   /** Once lit: smoke climbs from the grate and gathers under the train, holding it level. */
@@ -911,15 +979,18 @@ export class BtpSmoke extends BtpViewBase implements BtpSpreadView {
   private updateSmoke(f: BtpBookFrame, s: SmokeState): void {
     const S = f.propScale;
     const on = s.lit;
+    if (on !== this.puffsOn) {
+      this.puffsOn = on;
+      for (const tr of this.puffs) tr.getSceneObject().enabled = on;
+    }
+    if (!on) return;
     const trainAt = this.train.tr.getWorldPosition();
-    const path = this.pipePath(f);
-    // Grate, up the chimney, back along the pipe to its mouth over the train.
-    const route = [this.grateWorld(f), path[4], path[3], path[2], path[1], path[0]];
+    this.routesFor(f);
+    const route = this.smokeRoute;
+    const path = this.pathCache;
     const IN_PIPE = 0.6;
     for (let i = 0; i < this.puffs.length; i++) {
       const tr = this.puffs[i];
-      tr.getSceneObject().enabled = on;
-      if (!on) continue;
       const u = (i / this.puffs.length + this.time * 0.16) % 1;
       let p: vec3;
       let size: number;
@@ -939,7 +1010,7 @@ export class BtpSmoke extends BtpViewBase implements BtpSpreadView {
       tr.setWorldPosition(p);
       tr.setWorldScale(vec3.one().uniformScale(Math.max(MIN_DOT_CM, size)));
     }
-    setGlow(this.smokeMat, dim(SMOKE, 0.34));
+    setGlowK(this.smokeMat, SMOKE, 0.34);
   }
 
   private updateClock(f: BtpBookFrame, d: SmokeDerived, dt: number, ct: number): void {
@@ -948,26 +1019,34 @@ export class BtpSmoke extends BtpViewBase implements BtpSpreadView {
     const up = f.normal;
     if (d.solved) this.clockMin += dt;
     const face = f.toWorld(CLOCK_X, CLOCK_Y, CLOCK_FACE_H * S).add(facing.uniformScale(CLOCK_FACE_OUT * S));
-    const faceRot = quat.lookAt(facing, up);
-    this.clockFace.tr.setWorldPosition(face);
-    this.clockFace.tr.setWorldRotation(faceRot);
-    const fk = this.revealK(this.clockFace);
-    this.clockFace.tr.setWorldScale(new vec3(CLOCK_FACE_R * 2 * S * fk, 1, CLOCK_FACE_R * 2 * S * fk));
+    const faceRot = f.flatRot;
     // Whole minutes once it ticks: the minute hand jumps, as a mantel clock's does.
     const minutes = d.solved ? STOPPED_MIN + Math.floor(this.clockMin - STOPPED_MIN) : STOPPED_MIN;
-    this.poseHand(this.minuteHand, f, face, (minutes / 60) * Math.PI * 2, 0.68 * CLOCK_FACE_R * S, 0.07 * S);
-    this.poseHand(this.hourHand, f, face, (minutes / 60 / 12) * Math.PI * 2, 0.45 * CLOCK_FACE_R * S, 0.1 * S);
-    setGlow(this.faceMat, dim(IVORY, d.solved ? 0.7 : 0.4));
+    // The face and hands are still between minute ticks: posed on a re-frame, the reveal, or a tick.
+    if (this.layoutDirty || minutes !== this.clockShownMin) {
+      this.clockShownMin = minutes;
+      this.clockFace.tr.setWorldPosition(face);
+      this.clockFace.tr.setWorldRotation(faceRot);
+      const fk = this.revealK(this.clockFace);
+      this.clockFace.tr.setWorldScale(new vec3(CLOCK_FACE_R * 2 * S * fk, 1, CLOCK_FACE_R * 2 * S * fk));
+      this.poseHand(this.minuteHand, f, face, (minutes / 60) * Math.PI * 2, 0.68 * CLOCK_FACE_R * S, 0.07 * S);
+      this.poseHand(this.hourHand, f, face, (minutes / 60 / 12) * Math.PI * 2, 0.45 * CLOCK_FACE_R * S, 0.1 * S);
+    }
+    setGlowK(this.faceMat, IVORY, d.solved ? 0.7 : 0.4);
 
     const haloOn = ct >= 0 && ct < 3;
-    this.halo.obj.enabled = haloOn || d.solved;
-    if (this.halo.obj.enabled) {
+    const haloShow = haloOn || d.solved;
+    if (haloShow !== this.haloShown) {
+      this.haloShown = haloShow;
+      this.halo.obj.enabled = haloShow;
+    }
+    if (haloShow) {
       const g = haloOn ? 0.35 + 0.65 * Math.sin(Math.min(1, ct / 3) * Math.PI) : 0.3 + 0.1 * Math.sin(this.time * 2);
       const r = haloOn ? 2 + 4 * (ct / 3) : 2.2;
       this.halo.tr.setWorldPosition(face.add(facing.uniformScale(0.05 * S)));
       this.halo.tr.setWorldRotation(faceRot);
       this.halo.tr.setWorldScale(new vec3(r * S, 1, r * S));
-      setGlow(this.haloMat, dim(WARM, g));
+      setGlowK(this.haloMat, WARM, g);
     }
   }
 

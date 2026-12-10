@@ -33,7 +33,7 @@
 
 import type { BtpBookFrame } from "./BtpBookFrame";
 import type { BtpActionId, CagesDerived, CagesState, Derived, SpreadState } from "./BtpEngine";
-import { BRASS, CUE, HANDLE, IVORY, LEFT_TINT, RIGHT_TINT, WARM, dim, meshObject, setGlow, unitBox, unitCylinder, unitQuad, unitRing, unitSphere } from "./BtpPrims";
+import { BRASS, CUE, HANDLE, IVORY, LEFT_TINT, RIGHT_TINT, WARM, dim, meshObject, setGlow, setGlowK, unitBox, unitCylinder, unitQuad, unitRing, unitSphere, WHITE_GLOW } from "./BtpPrims";
 import type { BtpDragView, BtpHandle, BtpHingeHandle, BtpSpreadView } from "./BtpSpreadTypes";
 import { BtpViewBase, Piece, lerp } from "./BtpViewBase";
 
@@ -152,6 +152,8 @@ export class BtpAffinities extends BtpViewBase implements BtpSpreadView {
   private leftOpen = 1;
   private rightOpen = 0;
   private birdWorld: vec3 | null = null;
+  /** Where it rests between frames, in book coordinates: a tracking correction carries it with the page. */
+  private birdBook: vec3 | null = null;
   private catchPull = 0;
   private beatCount = 0;
   private linkFlash = 0;
@@ -305,6 +307,7 @@ export class BtpAffinities extends BtpViewBase implements BtpSpreadView {
     this.leftOpen = 1;
     this.rightOpen = 0;
     this.birdWorld = null;
+    this.birdBook = null;
     this.catchPull = 0;
     this.beatCount = 0;
     this.linkFlash = 0;
@@ -416,10 +419,12 @@ export class BtpAffinities extends BtpViewBase implements BtpSpreadView {
     this.beatCount = beats;
     this.linkFlash = Math.max(0, this.linkFlash - dt);
 
-    // Smoothed motion toward the engine's state.
-    this.nestPos = lerp(this.nestPos, s.nest, k);
-    this.leftOpen = lerp(this.leftOpen, EGG_DOOR.openOf(s.door), k);
-    this.rightOpen = lerp(this.rightOpen, d.birdFree ? 1 : BIRD_DOOR.openOf(s.door), k);
+    // Smoothed motion toward the engine's state; what the hand holds follows it exactly.
+    const held = this.heldId(drag);
+    this.nestPos = lerp(this.nestPos, s.nest, held === "nest" ? 1 : k);
+    const kd = held === "door" ? 1 : k;
+    this.leftOpen = lerp(this.leftOpen, EGG_DOOR.openOf(s.door), kd);
+    this.rightOpen = lerp(this.rightOpen, d.birdFree ? 1 : BIRD_DOOR.openOf(s.door), kd);
 
     const facingL = f.right.uniformScale(-1);
     const facingR = f.right;
@@ -449,7 +454,8 @@ export class BtpAffinities extends BtpViewBase implements BtpSpreadView {
       // Knobs are handles: faint while locked; once unlocked, as bright as their door is open,
       // so "one opens as its twin closes" reads in light too.
       const live = s.unlocked && !d.birdFree;
-      setGlow(door.knobMat, live ? dim(HANDLE, 0.8 + 0.2 * this.breathe) : dim(BRASS, 0.3));
+      if (live) setGlowK(door.knobMat, HANDLE, 0.8 + 0.2 * this.breathe);
+      else setGlowK(door.knobMat, BRASS, 0.3);
     }
 
     // ---- nest and egg ----
@@ -460,9 +466,10 @@ export class BtpAffinities extends BtpViewBase implements BtpSpreadView {
     const nestStep = !d.catchVisible && !s.unlocked;
     const shelter = d.eggSafe ? 0.6 + 0.2 * Math.sin(this.time * 3) : 0;
     this.nestGlow.enabled = nestStep || shelter > 0;
-    setGlow(this.nestGlowMat, nestStep ? dim(HANDLE, 0.55 + 0.3 * this.breathe) : dim(WARM, shelter));
+    if (nestStep) setGlowK(this.nestGlowMat, HANDLE, 0.55 + 0.3 * this.breathe);
+    else setGlowK(this.nestGlowMat, WARM, shelter);
     // The egg is the brightest ivory once sheltered: the painting's subject.
-    setGlow(this.eggMat, dim(IVORY, d.eggSafe ? 0.95 + 0.05 * Math.sin(this.time * 3) : 0.75));
+    setGlowK(this.eggMat, IVORY, d.eggSafe ? 0.95 + 0.05 * Math.sin(this.time * 3) : 0.75);
 
     // ---- perch rod: from inside the right cage out through its far-side wall ----
     const axis = f.toWorld(RIGHT_CAGE_X, ROW_Y, PERCH_H * S);
@@ -479,11 +486,12 @@ export class BtpAffinities extends BtpViewBase implements BtpSpreadView {
     const rodStep = !d.catchVisible && !s.unlocked;
     const knobBreathe = rodStep && !perchLive ? 1 + 0.15 * this.breathe : 1;
     this.rodKnob.tr.setWorldScale(vec3.one().uniformScale(Math.max(MIN_KNOB_CM, 0.75 * S) * knobBreathe * this.revealK(this.rodKnob)));
-    setGlow(this.rodMat, rodStep ? dim(HANDLE, perchLive ? 1.0 : 0.8 + 0.2 * this.breathe) : dim(BRASS, 0.35));
+    if (rodStep) setGlowK(this.rodMat, HANDLE, perchLive ? 1.0 : 0.8 + 0.2 * this.breathe);
+    else setGlowK(this.rodMat, BRASS, 0.35);
 
     // ---- catch: tucked small under the tip, exposed by the perch, pulled toward the reader ----
     const pulling = drag && drag.key === "catch" ? Math.max(0, Math.min(1.2, drag.transient)) : 0;
-    this.catchPull = lerp(this.catchPull, s.unlocked ? 1 : pulling, snap ? 1 : 1 - Math.exp(-25 * dt));
+    this.catchPull = lerp(this.catchPull, s.unlocked ? 1 : pulling, snap || (drag && drag.key === "catch" && drag.moved) ? 1 : 1 - Math.exp(-25 * dt));
     const exposed = d.catchVisible || s.unlocked;
     const catchK = this.revealK(this.catchPiece) * (exposed ? 1 : 0.5);
     const catchPos = rodB
@@ -499,7 +507,8 @@ export class BtpAffinities extends BtpViewBase implements BtpSpreadView {
     const sz = Math.max(MIN_KNOB_CM, 0.8 * S) * catchK * (catchLive && !(drag && drag.key === "catch") ? 1 + 0.15 * this.breathe : 1);
     this.catchPiece.tr.setWorldScale(new vec3(sz, sz * 1.3, sz * 0.7));
     // Hidden: a dim hint. Exposed: the brightest thing on the page. Used: kept, quietly.
-    setGlow(this.catchMat, catchLive ? dim(HANDLE, 0.85 + 0.15 * this.breathe) : dim(BRASS, 0.3));
+    if (catchLive) setGlowK(this.catchMat, HANDLE, 0.85 + 0.15 * this.breathe);
+    else setGlowK(this.catchMat, BRASS, 0.3);
 
     // ---- bird ----
     const carrying = !!(drag && drag.id === "bird" && drag.moved && drag.carryWorld);
@@ -524,6 +533,9 @@ export class BtpAffinities extends BtpViewBase implements BtpSpreadView {
       birdFacing = f.towardReader;
     }
     let flying = carrying;
+    // Last frame's resting place, re-read through this frame's page.
+    const bb = this.birdBook;
+    this.birdWorld = bb ? f.toWorld(bb.x, bb.y, bb.z) : null;
     if (!this.birdWorld || snap || carrying) {
       this.birdWorld = birdTarget;
     } else {
@@ -534,6 +546,7 @@ export class BtpAffinities extends BtpViewBase implements BtpSpreadView {
       if (gap < 0.05) this.birdWorld = birdTarget;
       flying = gap > 0.4 * S;
     }
+    this.birdBook = f.toBook(this.birdWorld);
     // Wing beat while flying or carried (the storyboard's flap), settling on landing.
     this.flap = lerp(this.flap, flying ? 1 : 0, 1 - Math.exp(-10 * dt));
     const press = this.shake("bird", 0.6 * S);
@@ -548,7 +561,7 @@ export class BtpAffinities extends BtpViewBase implements BtpSpreadView {
     }
 
     // ---- the link: a faint wire always, warming as the nest moves; travelling dots in action ----
-    setGlow(this.cordMat, dim(BRASS, 0.16 + 0.34 * this.nestPos + (perchLive ? 0.3 : 0)));
+    setGlowK(this.cordMat, BRASS, 0.16 + 0.34 * this.nestPos + (perchLive ? 0.3 : 0));
     this.updateLink(f, d, drag, S);
 
     // ---- flight cue (bird free, not yet carried) or celebration motes ----
@@ -578,7 +591,7 @@ export class BtpAffinities extends BtpViewBase implements BtpSpreadView {
         tr.setWorldScale(vec3.one().uniformScale(Math.max(MIN_DOT_CM, (0.2 + 0.12 * tw) * S)));
       }
     }
-    setGlow(this.arcMat, dim(CUE, motes ? 1 - 0.6 * Math.min(1, ct / 2.6) : 0.7));
+    setGlowK(this.arcMat, CUE, motes ? 1 - 0.6 * Math.min(1, ct / 2.6) : 0.7);
 
     // ---- celebration halo: a ring of light around the perched bird ----
     if (ct >= 0) this.celebrateT += dt;
@@ -590,7 +603,7 @@ export class BtpAffinities extends BtpViewBase implements BtpSpreadView {
       this.halo.tr.setWorldPosition(seat.add(up.uniformScale(0.4 * S)));
       this.halo.tr.setWorldRotation(quat.lookAt(f.towardReader, up));
       this.halo.tr.setWorldScale(new vec3(r * S, 1, r * S));
-      setGlow(this.haloMat, dim(WARM, g));
+      setGlowK(this.haloMat, WARM, g);
     }
     this.tock();
   }
@@ -642,7 +655,7 @@ export class BtpAffinities extends BtpViewBase implements BtpSpreadView {
     const xSign = tr.getWorldRotation().multiplyVec3(vec3.right()).dot(f.right) >= 0 ? 1 : -1;
     tr.setWorldScale(new vec3(xSign * (x1 - x0) * f.cmPerUnitX, 1, (y1 - y0) * f.cmPerUnitY));
     const k = Math.min(1, Math.max(0, this.reveal / ART_FADE_S));
-    setGlow(this.artMat, new vec4(ART_BRIGHTNESS * k, ART_BRIGHTNESS * k, ART_BRIGHTNESS * k, 1));
+    setGlowK(this.artMat, WHITE_GLOW, ART_BRIGHTNESS * k);
   }
 
   /** Each page's room in light: arch on pilasters at the outer edge, clouds, horizon, ledge. */
@@ -720,8 +733,8 @@ export class BtpAffinities extends BtpViewBase implements BtpSpreadView {
     const active = doorDrag || nestDrag;
     const show = !d.solved && (active || this.linkFlash > 0);
     const level = active ? 0.95 : 0.8 * (this.linkFlash / LINK_AFTER_BEAT_S);
-    setGlow(this.linkMats[0], dim(LEFT_TINT, level));
-    setGlow(this.linkMats[1], dim(RIGHT_TINT, level));
+    setGlowK(this.linkMats[0], LEFT_TINT, level);
+    setGlowK(this.linkMats[1], RIGHT_TINT, level);
     let a: vec3;
     let b: vec3;
     let lift: number;

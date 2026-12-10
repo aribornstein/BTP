@@ -148,3 +148,49 @@ test("stop cleans up the session", () => {
   assert.doesNotThrow(() => src.stop());
   assert.equal(m.stopped, 1);
 });
+
+const { BookFrameSource: HeadSource } = await import("./reference/edgesnap-head/BookFrameSource.ts");
+
+test("lumaScale 255 = HEAD's 0..1 output x 255 (what EdgeSnap used to rescale), stamped lumaMax", () => {
+  const w = 37, h = 29, px = new Uint8Array(w * h * 4);
+  for (let i = 0; i < px.length; i++) px[i] = (i * 97 + (i >> 5) * 13) & 255;
+  const read = () => ({ width: w, height: h, pixels: px });
+  const mk = (C, o) => { const s = new C({ targetWidth: 16, cameraTexture: {}, getCameraModule: () => null, readTexture: read, ...o }); s.start(); return s.pollFrame(1); };
+  const head = mk(HeadSource, {}), unit = mk(BookFrameSource, {}), byte = mk(BookFrameSource, { lumaScale: 255 });
+  assert.deepEqual(Array.from(unit.gray), Array.from(head.gray), "default output unchanged");
+  assert.equal(unit.lumaMax, 1);
+  assert.equal(byte.lumaMax, 255);
+  for (let i = 0; i < head.gray.length; i++) assert.ok(Math.abs(byte.gray[i] - Math.fround(head.gray[i] * 255)) < 1e-3, `px ${i}`);
+});
+
+test("SPECS CameraModule.Frame shape (imageData, Y8) is read", () => {
+  const m = mockModule();
+  const src = new BookFrameSource({ getCameraModule: () => m.module, targetWidth: 8 });
+  src.start();
+  m.push({ width: 8, height: 4, imageData: new Uint8Array(32).fill(51) });
+  const f = src.pollFrame(0);
+  assert.ok(f && f.source === "streaming");
+  assert.ok(Math.abs(f.gray[0] - .2) < 1e-6);
+});
+
+test("streamed frames that cannot be read do not block the texture fallback", () => {
+  const m = mockModule();
+  const tex = textureReader(8, 8);
+  const src = new BookFrameSource({ getCameraModule: () => m.module, cameraTexture: {}, readTexture: tex, streamGraceSec: 1, maxFps: 1000 });
+  src.start();
+  let f = null;
+  for (let k = 0; k < 40 && !f; k++) { m.push({ width: 8, height: 8, imageData: null }); f = src.pollFrame(k * .05); }
+  assert.ok(f, "fell back");
+  assert.equal(f.source, "texture");
+  assert.equal(src.getMode(), "texture");
+});
+
+test("setMaxFps changes the throttle; getMaxFps reports it", () => {
+  const src = new BookFrameSource({ maxFps: 30, cameraTexture: {}, getCameraModule: () => null, readTexture: textureReader(8, 8) });
+  src.start();
+  src.setMaxFps(5);
+  assert.equal(src.getMaxFps(), 5);
+  let n = 0;
+  for (let k = 0; k < 60; k++) if (src.pollFrame(k / 30)) n++;
+  assert.ok(n >= 9 && n <= 11, `5 Hz over 2 s (${n})`);
+});

@@ -66,6 +66,22 @@ export class BtpBookFrame {
   private readonly uv: number;
   private readonly vv: number;
   private readonly det: number;
+  // Plain-number copies of center/across/down/normal: toWorld and toBook run hundreds of times
+  // a frame, and scalar math there allocates one vec3 per call instead of a chain of them.
+  private readonly cx: number;
+  private readonly cy: number;
+  private readonly cz: number;
+  private readonly ax: number;
+  private readonly ay: number;
+  private readonly az: number;
+  private readonly dx: number;
+  private readonly dy: number;
+  private readonly dz: number;
+  private readonly nx: number;
+  private readonly ny: number;
+  private readonly nz: number;
+  private flatRotCache: quat | null = null;
+  private standUpCache: quat | null = null;
 
   /**
    * `view` (the camera's right/up axes) makes the frame reader-relative whatever order the
@@ -131,6 +147,19 @@ export class BtpBookFrame {
     this.invalidReason = !bigEnough ? "small" : !shapely ? "shape" : "";
     this.valid = this.invalidReason === "";
 
+    this.cx = this.center.x;
+    this.cy = this.center.y;
+    this.cz = this.center.z;
+    this.ax = this.across.x;
+    this.ay = this.across.y;
+    this.az = this.across.z;
+    this.dx = this.down.x;
+    this.dy = this.down.y;
+    this.dz = this.down.z;
+    this.nx = n.x;
+    this.ny = n.y;
+    this.nz = n.z;
+
     const pageWidthCm = this.across.length * 0.5;
     this.propScale = Math.min(maxScale, Math.max(minScale, pageWidthCm / PROP_REFERENCE_PAGE_CM));
   }
@@ -150,19 +179,26 @@ export class BtpBookFrame {
 
   /** Book point (x, y) plus height h (cm, already in world units) -> world position. */
   toWorld(x: number, y: number, h = 0): vec3 {
-    return this.center
-      .add(this.across.uniformScale(x / BOOK_W - 0.5))
-      .add(this.down.uniformScale(y / BOOK_H - 0.5))
-      .add(this.normal.uniformScale(h));
+    const u = x / BOOK_W - 0.5;
+    const v = y / BOOK_H - 0.5;
+    return new vec3(
+      this.cx + this.ax * u + this.dx * v + this.nx * h,
+      this.cy + this.ay * u + this.dy * v + this.ny * h,
+      this.cz + this.az * u + this.dz * v + this.nz * h,
+    );
   }
 
   /** World position -> book point; z is the height above the page in cm. */
   toBook(p: vec3): vec3 {
-    const d = p.sub(this.center);
-    const h = d.dot(this.normal);
-    const flatD = d.sub(this.normal.uniformScale(h));
-    const du = flatD.dot(this.across);
-    const dv = flatD.dot(this.down);
+    const px = p.x - this.cx;
+    const py = p.y - this.cy;
+    const pz = p.z - this.cz;
+    const h = px * this.nx + py * this.ny + pz * this.nz;
+    const fx = px - this.nx * h;
+    const fy = py - this.ny * h;
+    const fz = pz - this.nz * h;
+    const du = fx * this.ax + fy * this.ay + fz * this.az;
+    const dv = fx * this.dx + fy * this.dy + fz * this.dz;
     let a = 0;
     let b = 0;
     if (Math.abs(this.det) > 1e-8) {
@@ -174,7 +210,24 @@ export class BtpBookFrame {
 
   /** Distance in cm between two book points, measured on the page. */
   distanceCm(ax: number, ay: number, bx: number, by: number): number {
-    return this.toWorld(ax, ay).distance(this.toWorld(bx, by));
+    const u = (bx - ax) / BOOK_W;
+    const v = (by - ay) / BOOK_H;
+    const x = this.ax * u + this.dx * v;
+    const y = this.ay * u + this.dy * v;
+    const z = this.az * u + this.dz * v;
+    return Math.sqrt(x * x + y * y + z * z);
+  }
+
+  /** quat.lookAt(towardReader, normal), built once per frame object (the frame is immutable). */
+  get flatRot(): quat {
+    if (!this.flatRotCache) this.flatRotCache = quat.lookAt(this.towardReader, this.normal);
+    return this.flatRotCache;
+  }
+
+  /** standingRotation(towardReader), built once per frame object. */
+  get standUp(): quat {
+    if (!this.standUpCache) this.standUpCache = this.standingRotation(this.towardReader);
+    return this.standUpCache;
   }
 
   /**

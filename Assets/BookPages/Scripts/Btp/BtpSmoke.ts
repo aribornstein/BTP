@@ -396,8 +396,9 @@ export class BtpSmoke extends BtpViewBase implements BtpSpreadView {
     const d = derived as SmokeDerived;
     const S = f.propScale;
     const out: BtpHandle[] = [];
-    // The mirror is twisted by its top corner (a tap on it is a quarter turn, see tap); the coal
-    // wagon is a tap (see probe); the train and the dove are dragged.
+    // The mirror is twisted by its top corner (a tap on it is a quarter turn, see tap); the train
+    // is dragged by its locomotive or its coal wagon, and a tap on the wagon opens the hatch
+    // (see tap); the dove is carried.
     if (!d.mirrorLocked && !d.solved) {
       out.push({
         // The mirror turns counterclockwise as the reader sees it, so its top corner travels
@@ -409,6 +410,11 @@ export class BtpSmoke extends BtpViewBase implements BtpSpreadView {
     if (d.trainFree) {
       out.push({
         key: "train", id: "train", kind: "slide", grab: this.locoGrab(), radiusCm: 1.8 * S, value: s.trainX,
+        axis: "x", span: LOCO_SPAN, sign: 1,
+      });
+      // The wagon: a big target, since a pinch near it must not land on the locomotive instead.
+      out.push({
+        key: "wagon", id: "train", kind: "slide", grab: this.hatchWorld(), radiusCm: 2.8 * S, value: s.trainX,
         axis: "x", span: LOCO_SPAN, sign: 1,
       });
     }
@@ -429,9 +435,13 @@ export class BtpSmoke extends BtpViewBase implements BtpSpreadView {
     return 0;
   }
 
-  /** A tap on the mirror (grabbed, not twisted) turns it a quarter. */
+  /** Taps (grabbed, not moved): the mirror turns a quarter; the wagon opens its hatch, and so
+   *  does the locomotive once the hatch is under the stovepipe. */
   tap(key: string, state: SpreadState, derived: Derived): { id: BtpActionId; value?: number } | null {
-    return key === "mirror" ? { id: "mirror", value: 1 } : null;
+    const d = derived as SmokeDerived;
+    if (key === "mirror") return { id: "mirror", value: 1 };
+    if (key === "wagon" || (key === "train" && d.aligned)) return { id: "hatch", value: 1 };
+    return null;
   }
 
   /** Taps: the mirror turns a quarter, the coal wagon opens its hatch. */
@@ -440,7 +450,7 @@ export class BtpSmoke extends BtpViewBase implements BtpSpreadView {
     if (!f || !this.built || this.arriving) return null;
     const S = f.propScale;
     if (point.distance(this.mirror.tr.getWorldPosition()) < Math.max(3, 2.6 * S)) return { key: "mirror", action: { id: "mirror", value: 1 } };
-    if (point.distance(this.hatchWorld()) < Math.max(2.5, 2.2 * S)) return { key: "wagon", action: { id: "hatch", value: 1 } };
+    if (point.distance(this.hatchWorld()) < Math.max(3.5, 3 * S)) return { key: "wagon", action: { id: "hatch", value: 1 } };
     return null;
   }
 
@@ -795,29 +805,35 @@ export class BtpSmoke extends BtpViewBase implements BtpSpreadView {
   }
 
   /** Once lit: smoke climbs from the grate and gathers under the train, holding it level. */
+  /** Lit: smoke rises from the fire up the chimney, runs back through the stovepipe over the
+   *  wall and pours out of its mouth around the train, holding it up. Nothing else smokes. */
   private updateSmoke(f: BtpBookFrame, s: SmokeState): void {
     const S = f.propScale;
     const on = s.lit;
     const trainAt = this.train.tr.getWorldPosition();
-    const grate = this.grateWorld(f);
+    const path = this.pipePath(f);
+    // Grate, up the chimney, back along the pipe to its mouth over the train.
+    const route = [this.grateWorld(f), path[4], path[3], path[2], path[1], path[0]];
+    const IN_PIPE = 0.6;
     for (let i = 0; i < this.puffs.length; i++) {
       const tr = this.puffs[i];
       tr.getSceneObject().enabled = on;
       if (!on) continue;
-      const u = (i / this.puffs.length + this.time * 0.2) % 1;
+      const u = (i / this.puffs.length + this.time * 0.16) % 1;
       let p: vec3;
       let size: number;
-      if (i % 2 === 0) {
-        // A pillar under the train: it carries the weight.
-        const floor = f.toWorld(LOCO_X0 + 40 * (((i / 2) % 3) - 1), TRAIN_Y, 0.2 * S);
-        const belly = trainAt.sub(f.normal.uniformScale(0.3 * S));
-        p = vec3.lerp(floor, belly, u).add(f.right.uniformScale(Math.sin(this.time * 2 + i) * 0.35 * S));
-        size = (0.8 + 0.5 * Math.sin(u * Math.PI)) * S;
+      if (u < IN_PIPE) {
+        // Small and quick inside the chimney and the pipe.
+        p = this.along(route, u / IN_PIPE);
+        size = (0.35 + 0.25 * (u / IN_PIPE)) * S;
       } else {
-        // From the grate, curling out toward the train.
-        const curl = Math.sin(this.time * 1.3 + i * 1.7) * (0.3 + 1.0 * u) * S;
-        p = vec3.lerp(grate, trainAt, u * 0.7).add(f.normal.uniformScale(u * 2.5 * S)).add(f.towardReader.uniformScale(curl));
-        size = (0.4 + 0.9 * u) * S;
+        // Out of the mouth: it billows down and around the train, swelling as it thins.
+        const v = (u - IN_PIPE) / (1 - IN_PIPE);
+        const ang = i * 2.4 + this.time * 0.8;
+        const spread = (0.6 + 1.6 * v) * S;
+        const around = f.right.uniformScale(Math.cos(ang) * spread * 1.4).add(f.towardReader.uniformScale(Math.sin(ang) * spread));
+        p = vec3.lerp(path[0], trainAt.add(f.normal.uniformScale(0.6 * S)), Math.min(1, v * 1.6)).add(around);
+        size = (0.6 + 0.9 * v) * S;
       }
       tr.setWorldPosition(p);
       tr.setWorldScale(vec3.one().uniformScale(Math.max(MIN_DOT_CM, size)));

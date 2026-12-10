@@ -16,8 +16,14 @@
  * Must not: create scene objects, or throw from a public method.
  */
 
-import { BookPagesSurfaceQuad } from "./BookPagesSceneContracts";
-import { centerOnSpine, estimatePageEdges, findSpine, imageGrid, mapQuad, Point2, Quad, validQuad } from "./LocalBookEdges";
+import type { BookPagesSurfaceQuad } from "./BookPagesSceneContracts";
+import { BookFrameSource } from "./BookFrameSource";
+import { BookTrackerCore } from "./BookTrackerCore";
+import { DEFAULT_TRACKER_CONFIG } from "./BookTrackerTypes";
+import type { FrameSourceAdapter, GrayFrame, TrackerTelemetry } from "./BookTrackerTypes";
+import { dampFollow, OneEuroQuadFilter } from "./OneEuroFilter";
+import { centerOnSpine, estimatePageEdges, findSpine, imageGrid, mapQuad, validQuad } from "./LocalBookEdges";
+import type { Point2, Quad } from "./LocalBookEdges";
 
 const LOG_PREFIX = "[BookPagesEdgeSnap] ";
 /** The box is grown by each of these (about its centre) for a separate edge search. */
@@ -33,6 +39,36 @@ const MIN_AREA_RATIO = 0.3;
 const MAX_AREA_RATIO = 1.35;
 /** Device camera frames: edge finding samples a 144-wide grid, so a small image is enough. */
 const DEVICE_IMAGE_SMALLER_DIMENSION = 352;
+
+/** Tuning for the continuous "anchor-and-correct" mode (surfaced as BookPagesMain @inputs). */
+export type EdgeSnapTrackingOptions = {
+  /** Keep correcting the placed book from the live camera after the first snap. Default true. */
+  continuousTracking?: boolean;
+  /** Camera frames read per second for tracking. Default 15. */
+  trackingHz?: number;
+  /** Anchor follow speed (1/s, exponential). Default 10. */
+  followSpeed?: number;
+  /** Log tracker state changes. Default false. */
+  debugTelemetry?: boolean;
+};
+
+/** Test / platform seams. All optional. */
+export type EdgeSnapTrackingDeps = {
+  frameSource?: FrameSourceAdapter & { setCameraTexture?(t: unknown): void; notifyNewFrame?(): void };
+  tracker?: BookTrackerCore;
+};
+
+export const DEFAULT_TRACKING_HZ = 15;
+export const DEFAULT_FOLLOW_SPEED = 25;
+
+export type BookTrackerHudTelemetry = {
+  tracking: boolean;
+  tracker: TrackerTelemetry | null;
+  frameSource: string;
+  /** Largest distance (cm) between the anchor and where the tracker wants it. */
+  anchorLagCm: number;
+  corrections: number;
+};
 
 type Pending = { quad: BookPagesSurfaceQuad; resolve: (q: BookPagesSurfaceQuad) => void; waited: number };
 
@@ -51,9 +87,95 @@ export class BookPagesEdgeSnap {
    */
   private editorScaleX = 1;
 
-  constructor(camera: Camera | null, isEditor: boolean) {
+  // ---- continuous tracking state ----
+  private opts: Required<EdgeSnapTrackingOptions>;
+  private deps: EdgeSnapTrackingDeps;
+  private frameSource: (FrameSourceAdapter & { setCameraTexture?(t: unknown): void; notifyNewFrame?(): void }) | null = null;
+  private tracker: BookTrackerCore | null = null;
+  private clock = 0;
+  private tracking = false;
+  private seed: BookPagesSurfaceQuad | null = null;
+  private seedWaited = 0;
+  private anchor: BookPagesSurfaceQuad | null = null;
+  /** Where the tracker says the corners are (world); the anchor glides to it. */
+  private target: vec3[] | null = null;
+  private hud: BookTrackerHudTelemetry = { tracking: false, tracker: null, frameSource: "idle", anchorLagCm: 0, corrections: 0 };
+  private lastState = "";
+  private scaled = new Float32Array(0);
+  private scaledFrame: GrayFrame = { gray: this.scaled, width: 0, height: 0, timestampSec: 0, source: "texture" };
+  /** Called whenever the anchor moved (world quad, TL, TR, BR, BL). */
+  onAnchorUpdated: ((q: BookPagesSurfaceQuad) => void) | null = null;
+
+  constructor(camera: Camera | null, isEditor: boolean, options?: EdgeSnapTrackingOptions, deps?: EdgeSnapTrackingDeps) {
     this.camera = camera;
     this.isEditor = isEditor;
+    const o = options || {};
+    this.opts = {
+      continuousTracking: o.continuousTracking !== false,
+      trackingHz: o.trackingHz && o.trackingHz > 0 ? o.trackingHz : DEFAULT_TRACKING_HZ,
+      followSpeed: o.followSpeed && o.followSpeed > 0 ? o.followSpeed : DEFAULT_FOLLOW_SPEED,
+      debugTelemetry: !!o.debugTelemetry,
+    };
+    this.deps = deps || {};
+  }
+
+  /** Read-only snapshot for a HUD / debug overlay. */
+  getTrackerTelemetry(): BookTrackerHudTelemetry {
+    return this.hud;
+  }
+
+  /** The tracked world anchor quad (null before tracking has begun). */
+  getAnchorQuad(): BookPagesSurfaceQuad | null {
+    return this.anchor;
+  }
+
+  get isTracking(): boolean {
+    return this.tracking;
+  }
+
+  /**
+   * Begin continuous tracking from a placed (snapped or framed) quad. No-op returning false
+   * when continuousTracking is off (legacy one-shot behaviour) or the camera is unusable.
+   */
+  beginTracking(quad: BookPagesSurfaceQuad): boolean {
+    if (!this.opts.continuousTracking || !quad || !this.camera) return false;
+    try {
+      this.warmUp();
+      if (!this.deps.frameSource && !this.camTexture) return false;
+      if (!this.frameSource) {
+        this.frameSource = this.deps.frameSource || new BookFrameSource({ maxFps: this.opts.trackingHz, cameraTexture: this.camTexture, log: (m) => print(m) });
+      }
+      if (this.camTexture && this.frameSource.setCameraTexture) this.frameSource.setCameraTexture(this.camTexture);
+      if (!this.tracker) {
+        this.tracker = this.deps.tracker || new BookTrackerCore({ smoother: new OneEuroQuadFilter(DEFAULT_TRACKER_CONFIG.oneEuro), config: { oneEuro: DEFAULT_TRACKER_CONFIG.oneEuro }, autoLock: false });
+      }
+      this.tracker.reset();
+      this.frameSource.start();
+      this.seed = quad;
+      this.seedWaited = 0;
+      this.anchor = cloneQuad(quad);
+      this.target = quad.corners.map((c) => c);
+      this.tracking = true;
+      this.lastState = "";
+      this.hud = { tracking: true, tracker: null, frameSource: this.frameSource.getMode(), anchorLagCm: 0, corrections: 0 };
+      return true;
+    } catch (e) {
+      print(LOG_PREFIX + "tracking could not start, keeping one-shot placement: " + e);
+      this.stopTracking();
+      return false;
+    }
+  }
+
+  stopTracking(): void {
+    this.tracking = false;
+    this.seed = null;
+    this.target = null;
+    try {
+      if (this.frameSource) this.frameSource.stop();
+    } catch (e) {
+      // ignore
+    }
+    this.hud.tracking = false;
   }
 
   /** Start the camera ahead of time (when a crop starts), so a frame is ready when it ends. */
@@ -93,6 +215,7 @@ export class BookPagesEdgeSnap {
         this.camTexture = texture;
         (texture.control as CameraTextureProvider).onNewFrame.add(() => {
           this.frameReady = true;
+          if (this.frameSource && this.frameSource.notifyNewFrame) this.frameSource.notifyNewFrame();
         });
         print(LOG_PREFIX + "reading camera " + id);
         return;
@@ -119,6 +242,13 @@ export class BookPagesEdgeSnap {
   }
 
   update(dt: number): void {
+    if (this.tracking) {
+      try {
+        this.updateTracking(dt);
+      } catch (e) {
+        print(LOG_PREFIX + "tracking error, holding the anchor: " + e);
+      }
+    }
     const p = this.pending;
     if (!p) return;
     p.waited += dt;
@@ -136,6 +266,123 @@ export class BookPagesEdgeSnap {
       print(LOG_PREFIX + "edge read failed, keeping the framed box: " + e);
     }
     this.finish(out);
+  }
+
+  // ---------------------------------------------------------------- continuous tracking
+
+  private updateTracking(dt: number): void {
+    this.clock += dt;
+    const raw = this.frameSource ? this.frameSource.pollFrame(this.clock) : null;
+    const frame = raw ? this.toTrackerFrame(raw) : null;
+    if (frame && this.tracker) {
+      if (this.seed) {
+        this.lockFrom(frame);
+      } else {
+        const res = this.tracker.step(frame);
+        this.hud.tracker = res.telemetry;
+        this.hud.frameSource = frame.source;
+        if (this.opts.debugTelemetry && res.state !== this.lastState) print(LOG_PREFIX + "tracker " + this.lastState + " -> " + res.state);
+        this.lastState = res.state;
+        if (res.shouldApplyCorrection && res.quad) this.retarget(res.quad, frame);
+        if (res.state === "IDLE") {
+          // gave up: keep the anchor where it is, stop reading frames
+          this.stopTracking();
+          return;
+        }
+      }
+    } else if (this.seed) {
+      this.seedWaited += dt;
+      if (this.seedWaited > FRAME_WAIT_S * 3) {
+        print(LOG_PREFIX + "no frame to start tracking, keeping the placed book");
+        this.stopTracking();
+        return;
+      }
+    }
+    this.follow(dt);
+  }
+
+  /**
+   * BookFrameSource gives luma 0..1; LocalBookEdges and the tracker's confidence are tuned for
+   * 0..255 (as PixelReader.luma gives), so scale into one reused buffer.
+   */
+  private toTrackerFrame(f: GrayFrame): GrayFrame {
+    if (this.scaled.length !== f.gray.length) this.scaled = new Float32Array(f.gray.length);
+    const out = this.scaled;
+    const g = f.gray;
+    for (let i = 0; i < g.length; i++) out[i] = g[i] * 255;
+    this.scaledFrame.gray = out;
+    this.scaledFrame.width = f.width;
+    this.scaledFrame.height = f.height;
+    this.scaledFrame.timestampSec = f.timestampSec;
+    this.scaledFrame.source = f.source;
+    return this.scaledFrame;
+  }
+
+  private lockFrom(frame: GrayFrame): void {
+    const q = this.seed as BookPagesSurfaceQuad;
+    this.seed = null;
+    this.syncScale(frame);
+    const camInv = this.camera.getTransform().getInvertedWorldTransform();
+    const [tl, tr, br, bl] = q.corners;
+    const pts = [tl, tr, bl, br].map((w) => this.toImage(w, camInv));
+    if (pts.some((p) => !p)) {
+      this.stopTracking();
+      return;
+    }
+    const res = this.tracker.lockInitial(frame, pts as Quad);
+    this.hud.tracker = res.telemetry;
+    this.hud.frameSource = frame.source;
+    this.lastState = res.state;
+    if (res.state === "IDLE") {
+      print(LOG_PREFIX + "initial lock refused, keeping the placed book");
+      this.stopTracking();
+    }
+  }
+
+  private syncScale(frame: GrayFrame): void {
+    if (!this.colorCam && this.camera) this.editorScaleX = this.camera.aspect / (frame.width / frame.height);
+  }
+
+  /** Tracker quad (image uv, TL TR BL BR) -> world corners (TL TR BR BL) on the anchor's plane. */
+  private retarget(q: Quad, frame: GrayFrame): void {
+    if (!this.anchor) return;
+    this.syncScale(frame);
+    const camWorld = this.camera.getTransform().getWorldTransform();
+    const a = this.anchor.corners;
+    const centre = a[0].add(a[1]).add(a[2]).add(a[3]).uniformScale(0.25);
+    const out: vec3[] = [];
+    for (const uv of [q[0], q[1], q[3], q[2]]) {
+      const p = this.toPlane(uv, camWorld, centre, this.anchor.normal);
+      if (!p) return; // keep the previous target
+      out.push(p);
+    }
+    this.target = out;
+    this.hud.corrections++;
+  }
+
+  /** Glide the anchor to the target: frame-rate independent, never a jump. */
+  private follow(dt: number): void {
+    if (!this.anchor || !this.target) return;
+    const cur = this.anchor.corners;
+    const next: vec3[] = [];
+    let moved = 0;
+    let lag = 0;
+    for (let i = 0; i < 4; i++) {
+      const t = this.target[i];
+      const c = cur[i];
+      const n = new vec3(
+        dampFollow(c.x, t.x, this.opts.followSpeed, dt),
+        dampFollow(c.y, t.y, this.opts.followSpeed, dt),
+        dampFollow(c.z, t.z, this.opts.followSpeed, dt)
+      );
+      moved = Math.max(moved, n.distance(c));
+      lag = Math.max(lag, n.distance(t));
+      next.push(n);
+    }
+    this.hud.anchorLagCm = lag;
+    if (moved <= 1e-6) return;
+    this.anchor = { corners: next, normal: this.anchor.normal, hitCount: this.anchor.hitCount };
+    if (this.onAnchorUpdated) this.onAnchorUpdated(this.anchor);
   }
 
   private finish(q: BookPagesSurfaceQuad): void {
@@ -301,6 +548,10 @@ class PixelReader {
     const o = (y * this.width + x) * 4;
     return 0.2126 * this.pixels[o] + 0.7152 * this.pixels[o + 1] + 0.0722 * this.pixels[o + 2];
   }
+}
+
+function cloneQuad(q: BookPagesSurfaceQuad): BookPagesSurfaceQuad {
+  return { corners: q.corners.map((c) => c), normal: q.normal, hitCount: q.hitCount };
 }
 
 function grow(q: Quad, s: number): Quad {

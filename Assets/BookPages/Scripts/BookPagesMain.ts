@@ -27,6 +27,7 @@ import {
   BOOK_PAGES_RESTART_LABEL,
   BOOK_PAGES_STATUS,
   BookPagesCropRect,
+  BookPagesSurfaceQuad,
   BookPagesWorldHit,
   EFFECT_SCALE_MAX,
   EFFECT_SCALE_MIN,
@@ -101,6 +102,24 @@ export class BookPagesMain extends BaseScriptComponent {
   @hint("Volume applied to all SFX")
   sfxVolume: number = 0.7;
 
+  @input
+  @hint("Keep correcting the placed book from the live camera (off: one-shot snap only)")
+  continuousTracking: boolean = true;
+
+  @input
+  @widget(new SliderWidget(5, 30, 1))
+  @hint("Camera frames read per second for tracking")
+  trackingHz: number = 15;
+
+  @input
+  @widget(new SliderWidget(1, 30, 0.5))
+  @hint("How fast the book glides to its tracked position (1/s)")
+  trackingFollowSpeed: number = 10;
+
+  @input
+  @hint("Log tracker state changes")
+  trackingDebug: boolean = false;
+
   private camera: Camera | null = null;
   private selector: BookPagesCropSelector = null;
   private projector: BookPagesSurfaceProjector = null;
@@ -170,7 +189,13 @@ export class BookPagesMain extends BaseScriptComponent {
 
     this.projector = new BookPagesSurfaceProjector(this.camera);
     this.projector.start();
-    this.edgeSnap = new BookPagesEdgeSnap(this.camera, this.isEditor);
+    this.edgeSnap = new BookPagesEdgeSnap(this.camera, this.isEditor, {
+      continuousTracking: this.continuousTracking,
+      trackingHz: this.trackingHz,
+      followSpeed: this.trackingFollowSpeed,
+      debugTelemetry: this.trackingDebug,
+    });
+    this.edgeSnap.onAnchorUpdated = (q) => this.onAnchorMoved(q);
 
     const glowBase = this.loadOutlineMaterial();
     this.outline = new BookPagesOutline(glowBase);
@@ -213,7 +238,17 @@ export class BookPagesMain extends BaseScriptComponent {
     this.updateOutline(dt);
   }
 
+  /**
+   * The tracker moved the anchor: re-pose the book only (no gesture cancel, status, cue reset or
+   * log; BtpBook.updatePose applies its own deadband). place() stays for initial placement.
+   */
+  private onAnchorMoved(q: BookPagesSurfaceQuad): void {
+    if (!this.book || this.state !== "placed") return;
+    this.book.updatePose(q);
+  }
+
   private onDestroy(): void {
+    if (this.edgeSnap) this.edgeSnap.stopTracking();
     if (this.projector) this.projector.stop();
     if (this.book) this.book.destroy();
   }
@@ -265,7 +300,10 @@ export class BookPagesMain extends BaseScriptComponent {
     // Two hands now frame the book: a one-hand grab that began a moment ago is undone.
     if (this.book) this.book.cancelGesture();
     // Start the camera now so a frame is ready to find the book's edges when the crop ends.
-    if (this.useSpreads) this.edgeSnap.warmUp();
+    if (this.useSpreads) {
+      this.edgeSnap.stopTracking();
+      this.edgeSnap.warmUp();
+    }
     this.tableOutlineTimer = 0;
     this.setState("framing", BOOK_PAGES_STATUS.framing);
   }
@@ -333,6 +371,7 @@ export class BookPagesMain extends BaseScriptComponent {
       this.outline.hide();
       this.tableOutlineTimer = 0;
       this.setState("placed", null);
+      this.edgeSnap.beginTracking(quad);
       // Said after place(), whose goal line would otherwise replace it straight away.
       if (!this.placedOnSurface && !this.isEditor) this.pushStatus(BOOK_PAGES_STATUS.placedEstimate);
       return;

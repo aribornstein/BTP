@@ -23,9 +23,12 @@
  */
 
 import type { BookPagesSurfaceQuad } from "../BookPagesSceneContracts";
-import { BOOK_H, BOOK_W, BtpBookFrame, BtpViewBasis, SPINE_X } from "./BtpBookFrame";
-import { BtpAction, BtpSound, Derived, Level, SpreadState, blocked, derive, initial, meta, nextCue, reduce, soundFor } from "./BtpEngine";
-import { BtpPointer, BtpPointerSample } from "./BtpPointer";
+import { BOOK_H, BOOK_W, BtpBookFrame, SPINE_X } from "./BtpBookFrame";
+import type { BtpViewBasis } from "./BtpBookFrame";
+import { blocked, derive, initial, meta, nextCue, reduce, soundFor } from "./BtpEngine";
+import type { BtpAction, BtpSound, Derived, Level, SpreadState } from "./BtpEngine";
+import { BtpPointer } from "./BtpPointer";
+import type { BtpPointerSample } from "./BtpPointer";
 import {
   BRASS,
   LEFT_TINT,
@@ -59,6 +62,8 @@ const MOVE_THRESHOLD_CM = 0.3;
 const HAND_MOVE_THRESHOLD_CM = 1.0;
 /** A dial ignores the hand closer than this to its axis (cm, at prop scale 1). */
 const DIAL_DEADZONE_CM = 1.2;
+/** updatePose() ignores tracker corrections smaller than this (cm): 1 mm of corner motion. */
+export const POSE_DEADBAND_CM = 0.1;
 const MOUSE_RADIUS_BONUS = 1.25;
 /** On device the pinch point jitters 1-2 cm and sits a little off the fingertips: never ask
  *  for a smaller target than this, and give every hand target this much extra room. */
@@ -186,6 +191,8 @@ export class BtpBook {
   /** Why the last place() refused the quad ("" when it did not). */
   private refused: "" | "small" | "shape" | "noView" = "";
   private hoverCache: vec3[] = [];
+  /** World corners of the quad the book is currently posed on (for updatePose's deadband). */
+  private poseCorners: vec3[] | null = null;
   private grabPop = 0;
   private lastStopSound = -10;
   private lastHint = -1;
@@ -332,6 +339,7 @@ export class BtpBook {
       return false;
     }
     this.frame = frame;
+    this.poseCorners = quad.corners.map((c) => c);
     this.lifted = false;
     this.view.place(frame);
     this.view.setVisible(true);
@@ -354,6 +362,37 @@ export class BtpBook {
       LOG_PREFIX + "spread " + ROMAN[this.level] + " placed: page " + frame.pageWidthCm.toFixed(1) +
         " cm wide, prop scale " + frame.propScale.toFixed(2) + ", surface tilt " + frame.tiltDeg.toFixed(0) + " deg"
     );
+    return true;
+  }
+
+  /**
+   * Continuous-tracking pose update: re-poses the book on a slightly moved quad WITHOUT touching
+   * gestures, status text, cue timers, progress or the log. Ignores moves below POSE_DEADBAND_CM
+   * and quads that cannot carry a book. Returns true when the pose changed. Use place() for the
+   * initial placement or an explicit re-snap.
+   */
+  updatePose(quad: BookPagesSurfaceQuad): boolean {
+    if (!this.placed || !this.frame || !this.view || !quad || !quad.corners || quad.corners.length < 4) return false;
+    const prev = this.poseCorners;
+    if (prev) {
+      let moved = 0;
+      for (let i = 0; i < 4; i++) moved = Math.max(moved, quad.corners[i].distance(prev[i]));
+      if (!(moved >= POSE_DEADBAND_CM)) return false;
+    }
+    let view: BtpViewBasis | null = null;
+    if (this.camera) {
+      const ct = this.camera.getTransform();
+      view = { right: ct.right, up: ct.up };
+    }
+    const frame = new BtpBookFrame(quad, view);
+    if (!frame.valid) return false;
+    this.frame = frame;
+    this.poseCorners = quad.corners.map((c) => c);
+    // repose() (every BtpViewBase spread, I-IV) follows the frame without snapping in-flight eases.
+    if (this.view.repose) this.view.repose(frame);
+    else this.view.place(frame);
+    this.layoutStatic(frame);
+    this.handleCacheValid = false;
     return true;
   }
 

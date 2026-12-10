@@ -174,6 +174,8 @@ export abstract class BtpViewBase {
   protected time = 0;
   /** True on the first update after a (re)frame: poses jump instead of easing. */
   protected snapNext = true;
+  /** True on the first update after a tracking repose(): static parts follow the frame, eases keep easing. */
+  private relayoutNext = false;
   private glowBase: Material | null;
   private mats: (Material | null)[] = [];
   private shakes: { [key: string]: number } = {};
@@ -301,7 +303,7 @@ export abstract class BtpViewBase {
 
   /** True while anything is still popping in, or right after a re-frame: static parts must be posed. */
   protected get layoutDirty(): boolean {
-    return this.snapNext || this.reveal < 1.6;
+    return this.snapNext || this.relayoutNext || this.reveal < 1.6;
   }
 
   protected pose(p: Piece, pos: vec3, rot: quat, scale: number): void {
@@ -333,6 +335,7 @@ export abstract class BtpViewBase {
   /** Call last in update(): the snap has been used. */
   protected tock(): void {
     this.snapNext = false;
+    this.relayoutNext = false;
   }
 
   place(frame: BtpBookFrame): void {
@@ -345,6 +348,19 @@ export abstract class BtpViewBase {
     // A re-framed book moves everything: snap to the new poses, never fly across the room.
     this.snapNext = true;
     this.root.enabled = true;
+  }
+
+  /**
+   * Continuous tracking nudged the book: follow the new frame on the next update (static parts
+   * re-posed) without snapping in-flight eases or touching visibility. Unbuilt views fall back to place().
+   */
+  repose(frame: BtpBookFrame): void {
+    if (!this.built) {
+      this.place(frame);
+      return;
+    }
+    this.frame = frame;
+    this.relayoutNext = true;
   }
 
   setVisible(on: boolean): void {

@@ -25,7 +25,8 @@
 import type { BookPagesSurfaceQuad } from "../BookPagesSceneContracts";
 import { BOOK_H, BOOK_W, BtpBookFrame, SPINE_X } from "./BtpBookFrame";
 import type { BtpViewBasis } from "./BtpBookFrame";
-import { actionTakes, blocked, derive, initial, meta, nextCue, reduce, soundFor, stepHint, dropAccepted } from "./BtpEngine";
+import { BtpAudio } from "./BtpAudio";
+import { actionTakes, blocked, carried, derive, initial, meta, nextCue, reduce, soundFor, stepHint, dropAccepted } from "./BtpEngine";
 import type { BtpAction, BtpSound, Derived, Level, SpreadState } from "./BtpEngine";
 import { BlueSalonEnclosure } from "./BtpDiorama";
 import { evaluateFail, failMeta, initialFailState } from "./BtpFailRules";
@@ -385,6 +386,9 @@ export class BtpBook {
   private labelHalfW = -1;
   private sounds: { [name: string]: AudioComponent | null } = {};
   private sfxVolume: number;
+  private music: BtpAudio | null = null;
+  /** Last danger level sent to the music layer (-1: none yet). */
+  private musicDanger = -1;
 
   constructor(camera: Camera | null, isEditor: boolean, glowBase: Material | null, sfxVolume: number, cb: BtpBookCallbacks) {
     this.camera = camera;
@@ -396,6 +400,11 @@ export class BtpBook {
     this.setOn(this.root, false);
     this.lightRig = new BtpLightRig(this.root, glowBase);
     this.salon = new BlueSalonEnclosure(this.root, glowBase);
+    try {
+      this.music = new BtpAudio(this.root, Math.min(1, sfxVolume * 0.65));
+    } catch (e) {
+      this.music = null;
+    }
     this.pointer = new BtpPointer(camera, isEditor);
     this.pointer.onDown.add((s) => this.onDown(s));
     this.pointer.onMove.add((s) => this.onMove(s));
@@ -565,6 +574,8 @@ export class BtpBook {
     this.view.place(frame);
     this.view.setVisible(true);
     this.setOn(this.root, true);
+    this.music?.setActive(true);
+    this.music?.start();
     const first = !this.placed;
     this.placed = true;
     this.pointer.setEnabled(true);
@@ -620,12 +631,13 @@ export class BtpBook {
   }
 
   /** Start the current spread over (keeps the book where it is and the built scene). */
-  restart(): void {
+  restart(silent = false): void {
     this.failAt = -1;
     this.failReset = false;
     this.cancelGesture();
     this.dropTurn();
     this.resetProgress();
+    if (!silent) this.music?.onFailReset();
     if (this.view) this.view.reset();
     this.announceGoal();
   }
@@ -644,6 +656,7 @@ export class BtpBook {
     this.clearGuidance();
     this.placed = false;
     this.lifted = true;
+    this.music?.setActive(false);
     this.pointer.setEnabled(false);
     if (this.view) this.view.setVisible(false);
     this.setOn(this.root, false);
@@ -654,9 +667,11 @@ export class BtpBook {
     if (!this.lifted || !this.frame) return;
     this.lifted = false;
     this.placed = true;
+    this.music?.setActive(true);
     // lift() cleared the pending guidance: the step's line comes back shortly.
     this.stepLineAt = this.time + 1;
     this.setOn(this.root, true);
+    this.music?.start();
     if (this.view) this.view.setVisible(true);
     this.pointer.setEnabled(true);
     this.cueAt = this.time + CUE_AFTER_PLACE_S;
@@ -689,7 +704,19 @@ export class BtpBook {
     return this.refused;
   }
 
+  /** Audio hooks (danger 0..1, fail reset, mute) for the immersion layer. */
+  public setDanger(level: number): void {
+    this.music?.setDanger(level);
+  }
+  public onFailReset(): void {
+    this.music?.onFailReset();
+  }
+  public setMusicMuted(muted: boolean): void {
+    this.music?.setMuted(muted);
+  }
+
   destroy(): void {
+    this.music?.dispose();
     this.cancelGesture();
     if (this.view) this.view.destroy();
     this.view = null;
@@ -859,6 +886,8 @@ export class BtpBook {
     this.lastSoundAt = this.time;
     const a = this.sounds[name];
     if (!a || isNull(a)) return;
+    if (name === "tick") this.music?.duckForSfx(0.25, 0.05); // gentle: rapid ticks must not pump the bed
+    else this.music?.duckForSfx();
     try {
       a.volume = this.sfxVolume;
       if (a.isPlaying()) a.stop(false);
@@ -1189,7 +1218,7 @@ export class BtpBook {
       this.turn = leaf;
       return;
     }
-    this.restart();
+    this.restart(true);
     this.turn = leaf;
     if (leaf) this.setOn(this.leaf, true);
     if (turn.kind === "replay") {
@@ -1481,7 +1510,7 @@ export class BtpBook {
       this.pointer.cancel();
       this.cueAt = -1;
       if (this.view) this.view.celebrate();
-      this.play("solve");
+      if (!this.music) this.play("solve"); // the music layer owns the solve sting
       this.say(meta[this.level].finish, true);
     }
   }
@@ -1523,6 +1552,7 @@ export class BtpBook {
         this.revertDrag();
         this.resetProgress(); // initial(level) + initialFailState(), this spread only
         this.derived = derive(this.level, this.state);
+        this.music?.onFailReset();
       }
       if (e < FAIL_BEAT_S) danger = 1;
       else danger = Math.max(0, 1 - (e - FAIL_BEAT_S) / FAIL_REWIND_S);
@@ -1533,6 +1563,10 @@ export class BtpBook {
         this.announceGoal();
         danger = 0;
       }
+    }
+    if (this.music && Math.abs(danger - this.musicDanger) > 0.01) {
+      this.musicDanger = danger;
+      this.music.setDanger(danger);
     }
     if (this.view && this.view.setPeril && Math.abs(danger - this.perilSent) > 0.01) {
       this.perilSent = danger;
@@ -1597,6 +1631,10 @@ export class BtpBook {
 
   update(dt: number): void {
     this.time += dt;
+    if (this.music) {
+      this.music.update(dt);
+      this.music.syncState(this.level, this.derived, this.state, carried(this.level));
+    }
     // The handle cache still holds last frame's post-update positions: exactly where the player
     // saw the parts, which is what this frame's pinch picks against (apply() invalidates it).
     const f = this.frame;

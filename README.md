@@ -70,6 +70,25 @@ Built with Lens Studio, TypeScript, and Interaction Kit.
 
 Interconnected objects derive their behavior from a shared state, ensuring consistent, real-time transformations across both pages.
 
+## Repo Layout
+
+- **Root (`Project.esproj`, `Assets/`, `Packages/`, `Tests/`)**: Ari's Lens Studio project — native 3D Spread I (*Elective Affinities*) anchored on a framed physical book, plus engine and book-frame unit tests.
+- **`Jo - Book Template_1/`**: Full 4-spread Lens Studio game, including real-3D Flame & Frost (`ff3d`), `Book3D`, and the `BetweenTwoPagesSource/` browser prototype.
+- **`docs/`**: Design and polish notes (`docs/DESIGN_PLAN.md`).
+
+### Running Tests (Node 22+)
+
+```bash
+# Nested 4-spread game tests
+cd "Jo - Book Template_1" && node --test tests/*.test.mjs
+
+# Browser prototype engine tests
+cd "Jo - Book Template_1/BetweenTwoPagesSource" && node --test engine.test.js
+
+# Root native-3D project tests
+node --test Tests/*.test.ts
+```
+
 ## Hackathon Scope
 
 - [ ] Physical illustrated book with registered AR content.

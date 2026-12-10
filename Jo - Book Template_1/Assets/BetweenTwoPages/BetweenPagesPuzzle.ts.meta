@@ -30,6 +30,7 @@
   PackagePolicy: CanBeUnpacked
   ScriptInputsHidden:
     artMaterial: false
+    popupMaterial: false
     pose: false
   ScriptTypesHidden:
     {}
@@ -42,9 +43,11 @@
   DefaultScriptInputs:
     - pose: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
       artMaterial: !<reference.Material> 00000000-0000-0000-0000-000000000000
+      popupMaterial: !<reference.Material> 00000000-0000-0000-0000-000000000000
   ScriptTypes:
     -
       {}
   InputLines:
     - // @input SceneObject pose
     - // @input Asset.Material artMaterial
+    - // @input Asset.Material popupMaterial

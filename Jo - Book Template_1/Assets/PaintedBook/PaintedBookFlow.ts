@@ -1,12 +1,19 @@
+import { HandInputData } from "InteractionKit.lspkg/Providers/HandInputData/HandInputData";
+import TrackedHand from "InteractionKit.lspkg/Providers/HandInputData/TrackedHand";
 import { BookPagesUI } from "../BookPages/Scripts/BookPagesUI";
 import { BookPagesDepthCache } from "../BookPages/Scripts/BookPagesDepthCache";
 import { BetweenPagesPuzzle } from "../BetweenTwoPages/BetweenPagesPuzzle";
 import { BookCropPlane } from "../BetweenTwoPages/BookCropPlane";
 import { LocalFrame } from "../BetweenTwoPages/LocalFrame";
-import { manualQuad, mapQuad, Quad, signatureDistance, validQuad } from "../BetweenTwoPages/LocalBookEdges";
+import { mapQuad, Point2, Quad, signatureDistance, validQuad } from "../BetweenTwoPages/LocalBookEdges";
 
-type Phase = "consent"|"scanning"|"crop"|"reading"|"stopped";
-type Placement = {position:vec3;rotation:quat;corners:Quad};
+type Phase = "consent"|"armed"|"scanning"|"reading"|"stopped";
+type Frame = {position:vec3;rotation:quat};
+type Placement = Frame & {corners:Quad};
+type Owner = TrackedHand | number;
+type Drag = Frame & { owner:Owner; start:Point2; end:Point2 };
+const CROP_MIN_WIDTH_CM=6;
+const CROP_MIN_HEIGHT_CM=4;
 const MANUAL_DISTANCE_CM=64;
 const SCAN_DEADLINE_SECONDS=3;
 
@@ -23,9 +30,10 @@ export class PaintedBookFlow extends BaseScriptComponent {
   @input previewStartSpread:number=1;
 
   private phase:Phase="consent";
-  private crop:BookCropPlane;
+  private crop:BookCropPlane|null=null;
+  private drag:Drag|null=null;
+  private releaseHandEvents:(()=>void)[]=[];
   private depth:BookPagesDepthCache|null=null;
-  private placement:Placement|null=null;
   private bookCorners:vec3[]=[];
   private pending:{crop:Placement;world:vec3[]}|null=null;
   private deadline=0;
@@ -33,13 +41,13 @@ export class PaintedBookFlow extends BaseScriptComponent {
   private editorDemo=false;
   private baseline:Float32Array|null=null;
   private candidate:Float32Array|null=null;
-  private solvedPrompt=false;
 
   onAwake():void {
     this.createEvent("OnStartEvent").bind(()=>this.start());
     this.createEvent("OnDestroyEvent").bind(()=>{
       this.depth?.stop();
       this.crop?.destroy();
+      this.releaseHandEvents.forEach(unsubscribe=>unsubscribe());
     });
   }
 
@@ -48,69 +56,178 @@ export class PaintedBookFlow extends BaseScriptComponent {
     this.artworkRoot.enabled=false;
     this.eye.enabled=false;
     this.bird.enabled=false;
-    this.crop=new BookCropPlane(this.getSceneObject(),this.cropMaterial);
     this.menu.followGaze=true;
     this.menu.onDetectRequested.add(()=>this.accept());
     this.menu.onDeclined.add(()=>this.decline());
-    this.show("Do you wish to detect a book?\nEdges are processed on this device.","Yes",true);
+    this.puzzle.setPageTurnHandler(()=>this.nextChapter());
+    this.showConsent();
+    this.bindCropInput();
     this.createEvent("UpdateEvent").bind(()=>this.update());
   }
 
   private accept():void {
     switch(this.phase){
       case "stopped":
-        this.phase="consent";
-        this.show("Do you wish to detect a book?\nEdges are processed on this device.","Yes",true);
+        this.showConsent();
         return;
       case "consent":
-        this.beginCrop();
-        return;
-      case "crop":
-        this.scanCrop();
-        return;
-      case "reading":
-        if(this.puzzle.solved)this.nextChapter();
+        this.armCrop();
         return;
     }
   }
 
   private decline():void {
-    if(this.phase==="crop") {
-      this.crop.reset();
+    if(this.phase==="reading"){
+      this.releaseCapture();
+      this.depth?.stop();
+      this.depth=null;
+      this.artworkRoot.enabled=false;
+      this.showConsent();
       return;
     }
-    if(this.phase==="reading") {
-      this.beginCrop(true);
-      return;
-    }
+    this.releaseCapture();
     this.depth?.stop();
     this.depth=null;
     this.phase="stopped";
     this.show("Detection is off","Try again",false);
   }
 
-  private beginCrop(reuse=false):void {
+  private showConsent():void {
+    this.phase="consent";
+    this.menu.setCompact(false);
+    this.menu.verticalOffsetCm=-10;
+    this.show("Crop the open book with a pinch.\nEdge detection runs on this device.","OK",true,"Cancel");
+  }
+
+  private armCrop():void {
     this.depth?.stop();
     this.depth=null;
     this.pending=null;
     this.baseline=null;
     this.candidate=null;
     this.artworkRoot.enabled=false;
-    const placement=reuse&&this.placement?this.placement:this.manualPlacement(manualQuad());
-    this.placement=placement;
-    this.phase="crop";
+    this.releaseCapture();
+    this.phase="armed";
     this.menu.setCompact(true);
-    this.menu.verticalOffsetCm=16.2;
-    this.crop.show(placement.position,placement.rotation,placement.corners);
-    this.show("Fit the four corners to the book.","OK",true,"Reset");
-    print("[Between Two Pages] Manual crop ready; camera scan has not started.");
+    this.menu.verticalOffsetCm=11;
+    this.show(this.editorDemo?"Click a corner. Drag to the opposite corner.":
+      "Pinch a corner. Drag to the opposite corner.","",false);
+    print("[Between Two Pages] Pinch crop armed. No guide or camera scan until the gesture.");
   }
 
-  private scanCrop():void {
-    if(!this.placement)return;
-    const crop={...this.placement,corners:this.crop.getCorners()};
-    this.pending={crop,world:this.crop.getWorldCorners()};
-    this.crop.setEditing(false);
+  private bindCropInput():void {
+    if(global.deviceInfoSystem.isEditor()){
+      this.createEvent("TouchStartEvent").bind((event:TouchStartEvent)=>{
+        if(this.phase==="armed")this.beginCapture(event.getTouchId(),this.touchRay(event.getTouchPosition()));
+      });
+      this.createEvent("TouchMoveEvent").bind((event:TouchMoveEvent)=>{
+        if(this.drag?.owner===event.getTouchId())this.moveCapture(this.touchRay(event.getTouchPosition()));
+      });
+      this.createEvent("TouchEndEvent").bind((event:TouchEndEvent)=>{
+        if(this.drag?.owner!==event.getTouchId())return;
+        this.moveCapture(this.touchRay(event.getTouchPosition()));
+        this.endCapture(event.getTouchId());
+      });
+      return;
+    }
+    const hands=HandInputData.getInstance();
+    for(const side of ["left","right"] as const){
+      const hand=hands.getHand(side);
+      this.releaseHandEvents.push(
+        hand.onPinchDown.add(()=>{
+          if(this.phase==="armed"&&hand.isTracked())this.beginCapture(hand,this.pinchPoint(hand));
+        }),
+        hand.onPinchUp.add(()=>this.endCapture(hand)),
+        hand.onPinchCancel.add(()=>{
+          if(this.drag?.owner===hand)this.retryCapture("Pinch one corner again, then drag.");
+        }),
+      );
+    }
+  }
+
+  private touchRay(position:vec2):vec3 {
+    return this.camera.getComponent("Component.Camera").screenSpaceToWorldSpace(position,MANUAL_DISTANCE_CM);
+  }
+
+  private pinchPoint(hand:TrackedHand):vec3 {
+    return hand.thumbTip.position.add(hand.indexTip.position).uniformScale(.5);
+  }
+
+  private beginCapture(owner:Owner,through:vec3):void {
+    if(this.phase!=="armed"||this.drag)return;
+    const camera=this.camera.getTransform();
+    const frame={
+      position:camera.getWorldPosition().sub(camera.forward.uniformScale(MANUAL_DISTANCE_CM)),
+      rotation:camera.getWorldRotation(),
+    };
+    const start=this.projectPointer(frame,through);
+    if(!start)return;
+    this.drag={...frame,owner,start,end:start};
+    this.menu.getSceneObject().enabled=false;
+  }
+
+  private moveCapture(through:vec3):void {
+    const drag=this.drag;
+    if(!drag)return;
+    const end=this.projectPointer(drag,through);
+    if(!end)return;
+    drag.end=end;
+    if(Math.abs(end.x-drag.start.x)<.22||Math.abs(end.y-drag.start.y)<.22){
+      this.crop?.hide();
+      return;
+    }
+    if(!this.crop)this.crop=new BookCropPlane(this.getSceneObject(),this.cropMaterial);
+    this.crop.show(drag.position,drag.rotation,this.rectangle(drag));
+  }
+
+  private endCapture(owner:Owner):void {
+    const drag=this.drag;
+    if(this.phase!=="armed"||!drag||drag.owner!==owner)return;
+    if(Math.abs(drag.end.x-drag.start.x)<CROP_MIN_WIDTH_CM||
+       Math.abs(drag.end.y-drag.start.y)<CROP_MIN_HEIGHT_CM){
+      this.retryCapture("Crop too small. Start at one corner and drag farther.");
+      return;
+    }
+    this.drag=null;
+    this.scanCrop({position:drag.position,rotation:drag.rotation,corners:this.rectangle(drag)});
+  }
+
+  private rectangle(drag:Drag):Quad {
+    const left=Math.min(drag.start.x,drag.end.x), right=Math.max(drag.start.x,drag.end.x);
+    const top=Math.max(drag.start.y,drag.end.y), bottom=Math.min(drag.start.y,drag.end.y);
+    return [{x:left,y:top},{x:right,y:top},{x:left,y:bottom},{x:right,y:bottom}];
+  }
+
+  private projectPointer(frame:Frame,through:vec3):Point2|null {
+    const origin=this.camera.getTransform().getWorldPosition();
+    const direction=through.sub(origin);
+    const normal=frame.rotation.multiplyVec3(vec3.forward());
+    const towardPlane=normal.dot(direction);
+    if(towardPlane>=-.001)return null;
+    const distance=normal.dot(frame.position.sub(origin))/towardPlane;
+    if(distance<=0)return null;
+    const point=origin.add(direction.uniformScale(distance)).sub(frame.position);
+    return {
+      x:point.dot(frame.rotation.multiplyVec3(vec3.right())),
+      y:point.dot(frame.rotation.multiplyVec3(vec3.up())),
+    };
+  }
+
+  private releaseCapture():void {
+    this.drag=null;
+    this.crop?.hide();
+  }
+
+  private retryCapture(message:string):void {
+    this.releaseCapture();
+    this.phase="armed";
+    this.show(message,"",false);
+  }
+
+  private scanCrop(crop:Placement):void {
+    const world=crop.corners.map(p=>crop.position.add(
+      crop.rotation.multiplyVec3(new vec3(p.x,p.y,0))));
+    this.pending={crop,world};
     this.phase="scanning";
     this.show("Checking edges inside your crop…","",false);
     this.deadline=getTime()+(this.editorDemo ? .35 : SCAN_DEADLINE_SECONDS);
@@ -123,17 +240,17 @@ export class PaintedBookFlow extends BaseScriptComponent {
 
   private update():void {
     const now=getTime();
+    if(this.phase==="armed"&&this.drag&&typeof this.drag.owner!=="number"){
+      if(this.drag.owner.isTracked())this.moveCapture(this.pinchPoint(this.drag.owner));
+      else this.retryCapture("Hand lost. Pinch one corner again.");
+      return;
+    }
     if(this.phase==="scanning"&&now>=this.nextCapture) {
       this.nextCapture=now+.25;
       this.scan(now);
       return;
     }
     if(this.phase!=="reading")return;
-    if(this.puzzle.solved&&!this.solvedPrompt){
-      this.solvedPrompt=true;
-      this.show(this.puzzle.last?"The book is complete":"Turn the physical page or choose Next",
-        this.puzzle.last?"Restart":"Next",true,"Reframe");
-    }
     if(this.depth&&now>=this.nextCapture&&(!this.baseline||(this.puzzle.solved&&!this.puzzle.last))){
       this.nextCapture=now+1;
       this.checkPageTurn();
@@ -155,9 +272,8 @@ export class PaintedBookFlow extends BaseScriptComponent {
         if(now>=this.deadline){
           this.depth?.stop();
           this.depth=null;
-          this.phase="crop";
-          this.crop.setEditing(true);
-          this.show("Keep all four crop corners in view.","OK",true,"Reset");
+          this.pending=null;
+          this.retryCapture("Keep both corners in view and pinch again.");
         }
         return;
       }
@@ -190,19 +306,6 @@ export class PaintedBookFlow extends BaseScriptComponent {
     return this.fit(expanded);
   }
 
-  private manualPlacement(quad:Quad):Placement {
-    const camera=this.camera.getComponent("Component.Camera");
-    const transform=this.camera.getTransform();
-    const points=quad.map(p=>camera.screenSpaceToWorldSpace(new vec2(p.x,p.y),MANUAL_DISTANCE_CM));
-    const fit=this.fit(points);
-    if(fit)return fit;
-    return {
-      position:transform.getWorldPosition().sub(transform.forward.uniformScale(MANUAL_DISTANCE_CM)),
-      rotation:transform.getWorldRotation(),
-      corners:[{x:-12,y:8},{x:12,y:8},{x:-12,y:-8},{x:12,y:-8}],
-    };
-  }
-
   private fit(points:vec3[]):Placement|null {
     const [tl,tr,bl,br]=points;
     const across=tr.sub(tl).add(br.sub(bl)).uniformScale(.5);
@@ -223,10 +326,9 @@ export class PaintedBookFlow extends BaseScriptComponent {
   }
 
   private place(placement:Placement, foundEdges:boolean):void {
-    this.placement=placement;
     this.pending=null;
     this.depth?.stopDepthTracking();
-    this.crop.hide();
+    this.crop?.hide();
     const t=this.artworkRoot.getTransform();
     const normal=placement.rotation.multiplyVec3(vec3.forward());
     t.setWorldPosition(placement.position.add(normal.uniformScale(.22)));
@@ -239,7 +341,6 @@ export class PaintedBookFlow extends BaseScriptComponent {
     this.baseline=null;
     this.candidate=null;
     this.nextCapture=getTime()+.3;
-    this.solvedPrompt=false;
     const spread=this.editorDemo?Math.max(0,Math.min(3,Math.round(this.previewStartSpread)-1)):this.puzzle.index;
     this.puzzle.openChapter(spread,this.editorDemo);
     this.menu.getSceneObject().enabled=false;
@@ -278,7 +379,6 @@ export class PaintedBookFlow extends BaseScriptComponent {
   private nextChapter(newPage:Float32Array|null=null):void {
     if(this.puzzle.last)this.puzzle.resetChapter();
     else if(!this.puzzle.openChapter(this.puzzle.index+1))return;
-    this.solvedPrompt=false;
     this.candidate=null;
     this.baseline=newPage;
     this.menu.getSceneObject().enabled=false;

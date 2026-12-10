@@ -1,11 +1,13 @@
 import { Interactable } from "InteractionKit.lspkg/Components/Interaction/Interactable/Interactable";
 import { InteractorEvent } from "InteractionKit.lspkg/Core/Interactor/InteractorEvent";
 import { mapQuad, unmapQuad, Quad } from "./LocalBookEdges";
+import { PopupCue, popupCueMeshes } from "./PopupCue";
 import { originalHandlePoints, originalSprites, SpriteRect } from "./OriginalSprites";
 
 type State = Record<string, number | boolean | string>;
 type Derived = Record<string, number | boolean | boolean[]>;
 type Point = { x: number; y: number };
+type Hint = { text: string; u: number; v: number; target?: Point };
 type Action = { id: string; value?: number; placed?: boolean; dropped?: boolean };
 type Rules = {
   initial(level: number): State;
@@ -14,7 +16,11 @@ type Rules = {
   unlocked(states: State[], level: number): boolean;
   meta: { title: string; goal: string; finish: string }[];
 };
-type Part = { object: SceneObject; visual: RenderMeshVisual; builder: MeshBuilder; stamp: string };
+type ArtPose = {
+  rect: SpriteRect; sprite: string; x: number; y: number; order: number;
+  angle: number; sx: number; sy: number; held: boolean;
+};
+type Part = { object: SceneObject; visual: RenderMeshVisual; builder: MeshBuilder; stamp: string; art: ArtPose };
 type Guide = {
   id: string;
   axis: "x" | "y" | "turn" | "carry";
@@ -23,12 +29,25 @@ type Guide = {
   centre: Point;
   planeZ: number;
 };
-type Handle = { object: SceneObject; shape: BoxShape; guide: Guide; cropRevision: number };
-type Grab = { key: string; guide: Guide; initial: Point; last: Point; start: number; angle: number };
+type Handle = {
+  object: SceneObject; shape: BoxShape; guide: Guide; cue: PopupCue;
+  cropRevision: number; hovered: boolean; blocked: boolean; radius: number; carried: boolean;
+};
+type Grab = { key: string; guide: Guide; initial: Point; last: Point; start: number; angle: number; pace: { at: number; x: number; y: number }[] };
 
 const rules: Rules = require("./engine");
 const UNIT = 24 / 900;
 const ATLAS = 2048;
+const SCREAM_SECONDS = 1.65;
+const BURST_SECONDS = 2.45;
+const RESTART_DELAY = 1.65;
+const BLAST_CLOUDS = 17;
+const PLUME_STEM = 7;
+const PLUME_CROWN = 16;
+const PLUME_BASE = 7;
+const SHARDS_PER_COLOR = 24;
+const HALO_SEGMENTS = 24;
+const CORNER_FADE_SECONDS = .32;
 const NAMES = ["Affinities", "Reflection", "FlameFrost", "Empire"];
 const SPREADS = [
   "Elective Affinities", "The Treachery of Reflection", "Flame and Frost", "The Empire of Time",
@@ -38,6 +57,7 @@ const SPREADS = [
 export class BetweenPagesPuzzle extends BaseScriptComponent {
   @input pose: SceneObject;
   @input artMaterial: Material;
+  @input popupMaterial: Material;
 
   private texture: Texture[] = [];
   private material: Material[] = [];
@@ -53,11 +73,54 @@ export class BetweenPagesPuzzle extends BaseScriptComponent {
   private grab: Grab | null = null;
   private solvedAt = -1;
   private wasSolved = false;
+  private brokenAt = -1;
+  private music: AudioComponent;
+  private scream: AudioComponent;
+  private crack: AudioComponent;
+  private crackPlayed = false;
+  private cornerAt = -1;
+  private cornerExit = -1;
+  private cornerHovered = false;
+  private pageTurn: (() => void) | null = null;
+  private corner: {
+    object: SceneObject; shape: BoxShape; fold: MeshBuilder; ink: MeshBuilder; halo: MeshBuilder;
+    label: Text; inkMaterial: Material; haloMaterial: Material;
+  } | null = null;
+  private foldMaterial: Material;
+  private hint: { object: SceneObject; label: Text; plate: Material; line: MeshBuilder; lineMaterial: Material } | null = null;
+  private hintLabel = "";
+  private hintAt = -1;
+  private hintTarget: Hint | null = null;
+  private cornerRevision = -1;
+  private burst: {
+    object: SceneObject;
+    layers: { builder: MeshBuilder; material: Material; color: vec3 }[];
+    wave: MeshBuilder; waveMaterial: Material;
+    fire: MeshBuilder; fireMaterial: Material; smoke: MeshBuilder; smokeMaterial: Material;
+    plume: MeshBuilder; plumeMaterial: Material;
+  } | null = null;
   private openedAt = -1;
   private rise = 0;
+  private cueMeshes:ReturnType<typeof popupCueMeshes>;
+  private idleCue:Material;
+  private focusedCue:Material;
+  private activeCue:Material;
+  private blockedCue:Material;
+  private paperCue:Material;
 
   onAwake(): void {
     this.createEvent("OnStartEvent").bind(() => {
+      this.cueMeshes=popupCueMeshes();
+      this.music=this.makeAudio(requireAsset("./SomeOfTheseDaysBackwards.mp3") as AudioTrackAsset,.24,false);
+      this.music.fadeInTime=1.3;
+      this.scream=this.makeAudio(requireAsset("./WilhelmScream.wav") as AudioTrackAsset,.66,true);
+      this.crack=this.makeAudio(requireAsset("./EggRupture.wav") as AudioTrackAsset,.61,true);
+      this.idleCue=this.cueMaterial(new vec4(.54,.84,1,.94));
+      this.focusedCue=this.cueMaterial(new vec4(.92,1,1,1));
+      this.activeCue=this.cueMaterial(new vec4(1,.70,.25,1));
+      this.blockedCue=this.cueMaterial(new vec4(.68,.53,.39,.61));
+      this.foldMaterial=this.cueMaterial(new vec4(1,.79,.38,1));
+      this.paperCue=this.cueMaterial(new vec4(.88,.77,.57,.72));
       this.texture = [
         requireAsset("./AffinitiesAtlas.png") as Texture,
         requireAsset("./ReflectionAtlas.png") as Texture,
@@ -78,6 +141,9 @@ export class BetweenPagesPuzzle extends BaseScriptComponent {
         const now=getTime();
         const t=this.clamp((now-this.openedAt)/.82);
         const rise=Math.round((1-Math.pow(1-t,3))*18)/18;
+        if (this.brokenAt >= 0) this.updateFailure(now);
+        this.updateCornerGlow(now);
+        this.updateHint(now);
         if(rise!==this.rise || this.solvedAt>=0){
           this.rise=rise;
           this.paint();
@@ -87,6 +153,23 @@ export class BetweenPagesPuzzle extends BaseScriptComponent {
     });
   }
 
+  private makeAudio(track: AudioTrackAsset, volume: number, responsive: boolean): AudioComponent {
+    const audio = this.getSceneObject().createComponent("Component.AudioComponent");
+    audio.audioTrack = track;
+    audio.volume = volume;
+    audio.playbackMode = responsive ? Audio.PlaybackMode.LowLatency : Audio.PlaybackMode.LowPower;
+    return audio;
+  }
+
+  private cueMaterial(color:vec4):Material {
+    const material=this.popupMaterial.clone();
+    const pass=material.mainPass;
+    pass.baseColor=color;
+    pass.blendMode=BlendMode.Normal;
+    pass.depthWrite=false;
+    return material;
+  }
+
   setCrop(corners:Quad):void {
     this.crop=corners;
     this.cropRevision++;
@@ -94,6 +177,10 @@ export class BetweenPagesPuzzle extends BaseScriptComponent {
       corners[1].x-corners[0].x,corners[1].y-corners[0].y
     )/24));
     if(this.pose.enabled)this.paint();
+  }
+
+  setPageTurnHandler(handler: () => void): void {
+    this.pageTurn = handler;
   }
 
   get title(): string {
@@ -123,6 +210,20 @@ export class BetweenPagesPuzzle extends BaseScriptComponent {
   openChapter(index: number, previewOverride = false): boolean {
     if (index < 0 || index >= SPREADS.length || (!previewOverride && !rules.unlocked(this.states, index))) return false;
     this.chapter = index;
+    if (this.brokenAt >= 0) {
+      this.scream.stop(false);
+      this.crack.stop(false);
+    }
+    this.brokenAt = -1;
+    this.crackPlayed = false;
+    this.cornerAt = -1;
+    this.cornerExit = -1;
+    this.cornerHovered = false;
+    this.cornerRevision = -1;
+    this.hintLabel = "";
+    this.music.volume = .24;
+    if (!this.music.isPlaying()) this.music.play(-1);
+    if (this.burst) this.burst.object.enabled = false;
     this.grab = null;
     this.solvedAt = -1;
     this.openedAt = getTime();
@@ -152,28 +253,47 @@ export class BetweenPagesPuzzle extends BaseScriptComponent {
       case 2: this.elements(s, d); break;
       case 3: this.time(s, d); break;
     }
+    this.paintCorner();
+    this.setHint(this.instruction(s,d),getTime());
     this.parts.forEach((value, key) => { if (!this.visibleParts.has(key)) value.object.enabled = false; });
     this.handles.forEach((value, key) => {
-      if (!this.visibleHandles.has(key) && this.grab?.key !== key) value.object.enabled = false;
+      if (!this.visibleHandles.has(key) && this.grab?.key !== key) {
+        value.hovered=false;
+        value.object.enabled=false;
+      }
     });
   }
 
   private affinities(s: State, d: Derived): void {
     const nest = s.nest as number, door = s.door as number;
     const nx = 110 + 128 * nest, px = 668 + 63 * nest;
-    this.sprite("Egg in nest", "nest", nx, 453, 3);
+    const age = this.brokenAt < 0 ? 0 : getTime()-this.brokenAt;
+    if (age < SCREAM_SECONDS) {
+      const windup = this.clamp(age/SCREAM_SECONDS);
+      this.sprite("Egg in nest","nest",nx+Math.sin(age*38)*windup*4,453-windup*9,3,
+        Math.sin(age*21)*windup*7,1-windup*.16,1+windup*.66);
+    } else {
+      const [tx,ty,w,h,dx,dy] = originalSprites.Affinities.nest;
+      const splitX = Math.floor(w/2), splitY = Math.floor(h*.55);
+      this.sprite("Empty nest", "nest", nx, 453, 3, 0, 1, 1,
+        [tx,ty+splitY,w,h-splitY,dx,dy+splitY]);
+      this.sprite("Left eggshell", "nest", nx-31, 473, 4, -52, 1.15, .76,
+        [tx,ty,splitX,splitY,dx,dy]);
+      this.sprite("Right eggshell", "nest", nx+36, 473, 4, 58, 1.24, .69,
+        [tx+splitX,ty,w-splitX,splitY,dx+splitX,dy]);
+    }
     this.sprite("Brass perch", "perch", px, 448, 3);
     const lf = "leftDoor" + this.frame(door), rf = "rightDoor" + this.frame(door);
     this.sprite("Egg cage door", lf, 239, 359, 5);
     this.sprite("Bird cage door", rf, 661, 359, 5);
-    this.hit("Slide the nest", "nest", nx, 453, "x", 128, 1, 40);
-    this.hit("Slide the perch", "nest", px, 448, "x", 63, 1, 24);
-    this.sourceHit("Close the egg cage door", "door", lf, "x", 100, -1, 30);
-    this.sourceHit("Open the bird cage door", "door", rf, "x", 100, -1, 30);
+    this.hit("Slide the nest", "nest", nx, 453, "x", 128, 1, 40, "Egg in nest", s.door as number > .35);
+    this.hit("Slide the perch", "nest", px, 448, "x", 63, 1, 24, "Brass perch", s.door as number > .35);
+    this.sourceHit("Close the egg cage door", "door", lf, "x", 100, -1, 30, "Egg cage door", !s.unlocked);
+    this.sourceHit("Open the bird cage door", "door", rf, "x", 100, -1, 30, "Bird cage door", !s.unlocked);
     if (!s.unlocked) {
       const cy = d.catchVisible ? 481 : 451;
       this.sprite("Brass catch", "catch", 752, cy, 5);
-      if (d.catchVisible) this.hit("Pull the brass catch", "catch", 752, cy, "y", 39, 1, 25);
+      if (d.catchVisible) this.hit("Pull the brass catch", "catch", 752, cy, "y", 39, 1, 25, "Brass catch", false);
     }
     if (d.perched) {
       const p = this.flight(672,196,228,196,.75);
@@ -181,7 +301,7 @@ export class BetweenPagesPuzzle extends BaseScriptComponent {
     } else if (d.birdFree) {
       const p = this.carried("Carry the bird", 672, 196);
       this.sprite("Freed bird", "bird", p.x, p.y, 8);
-      this.hit("Carry the bird", "bird", 672, 196, "carry", 1, 1, 35);
+      this.hit("Carry the bird", "bird", p.x, p.y, "carry", 1, 1, 35, "Freed bird", false);
     } else {
       this.sprite("Caged bird", "bird", 654 + 14 * nest, 423, 2);
     }
@@ -194,18 +314,18 @@ export class BetweenPagesPuzzle extends BaseScriptComponent {
     this.sprite("Right apple", "apple", bx, 279, 5);
     const mf = "mirror" + this.frame(mirror);
     this.sprite("Hinged mirror", mf, 0, 0, 2);
-    this.sourceHit("Turn the mirror panel", "mirror", mf, "x", 76, 1, 35);
+    this.sourceHit("Turn the mirror panel", "mirror", mf, "x", 76, 1, 35, "Hinged mirror", false);
     this.sprite("Brass stop", "stop", 133, 306, 4, s.stop ? -88 : 0);
     if (d.latchVisible && !s.stop) {
       this.sprite("Reflected latch", "latch", 551, 215, 4);
-      this.hit("Touch the reflected stop", "latch", 551, 215, "y", 39, 1, 28);
+      this.hit("Touch the reflected stop", "latch", 551, 215, "y", 39, 1, 28, "Reflected latch", true);
     }
-    this.hit("Slide the left apple", "apple", ax, 279, "x", 148, -1, 55);
-    this.hit("Slide the right apple", "apple", bx, 279, "x", 146, -1, 55);
+    this.hit("Slide the left apple", "apple", ax, 279, "x", 148, -1, 55, "Left apple", false);
+    this.hit("Slide the right apple", "apple", bx, 279, "x", 146, -1, 55, "Right apple", false);
     if (s.bird === "gutter") {
       const p = this.carried("Carry the bird into the mirror", 450, 508);
       this.sprite("Bird from the fold", "bird", p.x, p.y, 8);
-      this.hit("Carry the bird into the mirror", "bird", 450, 508, "carry", 1, 1, 37);
+      this.hit("Carry the bird into the mirror", "bird", p.x, p.y, "carry", 1, 1, 37, "Bird from the fold", false);
     } else if (d.solved) {
       const p = this.flight(551,190,450,508,1.3);
       this.sprite("Returning bird", "bird", p.x, p.y, 8);
@@ -223,21 +343,21 @@ export class BetweenPagesPuzzle extends BaseScriptComponent {
       this.sprite("Descending flame", "fire", 574, 15, 2, 0, 1, d.fire as number);
       const ix = 404 - 94 * pull, iy = 346 - 12 * pull;
       this.sprite("Ice casing", d.loose ? "crackedIce" : "ice", ix, iy, 5);
-      this.hit("Pull the ice casing", "ice", ix, iy, "x", 94, -1, 36);
+      this.hit("Pull the ice casing", "ice", ix, iy, "x", 94, -1, 36, "Ice casing", !d.loose);
     }
     this.sprite("Frost collar", "coldCollar", 389, coldY, 5);
     this.sprite("Flame collar", "hotCollar", 506, hotY, 5);
-    this.hit("Raise the frost collar", "collar", 389, coldY, "y", 115, -1, 30);
-    this.hit("Lower the flame collar", "collar", 506, hotY, "y", 87, 1, 30);
+    this.hit("Raise the frost collar", "collar", 389, coldY, "y", 115, -1, 30, "Frost collar", false);
+    this.hit("Lower the flame collar", "collar", 506, hotY, "y", 87, 1, 30, "Flame collar", false);
     if (d.exposed) {
       this.sprite("Heat valve", "valve", 541, 409, 6, (s.valve as number) * 200);
-      this.hit("Turn the heat valve", "valve", 541, 409, "turn", 200, 1, 38);
+      this.hit("Turn the heat valve", "valve", 541, 409, "turn", 200, 1, 38, "Heat valve", false);
     }
     if (d.placed) {
       const out = -13.8 + aim * 146;
       const tilt = (out + Math.atan2(-88,262) * 180 / Math.PI) / 2 + 90;
       this.sprite("Aimed mirror shard", "shard", 450, 158, 8, tilt + 24);
-      this.hit("Aim the mirror shard", "aim", 450, 158, "turn", 146, 1, 34);
+      this.hit("Aim the mirror shard", "aim", 450, 158, "turn", 146, 1, 34, "Aimed mirror shard", false);
       if (!s.ice) {
         this.sprite("Light entering the shard", "beam", 450, 158, 4, -18.6, 1.06, .85);
         this.sprite("Light reflected into frost", "beam", 450, 158, 4, out, d.beam ? .74 : 1.05, 0.6 + (d.beam as number) * 0.8);
@@ -245,7 +365,7 @@ export class BetweenPagesPuzzle extends BaseScriptComponent {
     } else {
       const p = this.carried("Carry the shard to the baluster", 450, 540);
       this.sprite("Mirror shard in the fold", "shard", p.x, p.y, 8);
-      this.hit("Carry the shard to the baluster", "shard", 450, 540, "carry", 1, 1, 35);
+      this.hit("Carry the shard to the baluster", "shard", p.x, p.y, "carry", 1, 1, 35, "Mirror shard in the fold", false);
     }
   }
 
@@ -259,21 +379,21 @@ export class BetweenPagesPuzzle extends BaseScriptComponent {
     this.sprite("Night gate", "nightGate" + this.frame(night), 658, 486, 2);
     this.sprite("Sun", "sun", sun, y, 4);
     this.sprite("Moon", "moon", moon, y, 4);
-    this.hit("Drag the sun", "time", sun, y, "x", 287, 1, 42);
-    this.hit("Drag the moon", "time", moon, y, "x", 287, -1, 42);
+    this.hit("Drag the sun", "time", sun, y, "x", 287, 1, 42, "Sun", false);
+    this.hit("Drag the moon", "time", moon, y, "x", 287, -1, 42, "Moon", false);
     if (d.wedgeVisible || s.wedge === "held") {
       const ox = s.wedge === "held" ? 839 : 649, oy = s.wedge === "held" ? 514 : 481;
       const p = this.carried("Carry the brass wedge", ox, oy);
       this.sprite("Brass wedge", "wedge", p.x, p.y, 5);
       if (d.nightOpen) this.sprite("Wedge seat", "wedgeSeat", 755, 502, 4);
-      this.hit("Carry the brass wedge", "wedge", ox, oy, "carry", 1, 1, 36);
+      this.hit("Carry the brass wedge", "wedge", p.x, p.y, "carry", 1, 1, 36, "Brass wedge", false);
     }
     if (s.wedge === "placed") this.sprite("Seated brass wedge", "wedge", 755, 502, 4);
     this.sprite("Daylight lamp", s.lamp ? "lampOn" : "lamp", 395, 300, 3);
     if (!s.lamp && d.gatesOpen) {
       const p = this.carried("Carry the ember to the lamp", 450, 540);
       this.sprite("Ember in the shard", "ember", p.x, p.y, 8);
-      this.hit("Carry the ember to the lamp", "ember", 450, 540, "carry", 1, 1, 34);
+      this.hit("Carry the ember to the lamp", "ember", p.x, p.y, "carry", 1, 1, 34, "Ember in the shard", false);
     }
     if (d.solved && this.solvedAt >= 0) {
       const elapsed = getTime() - this.solvedAt;
@@ -286,10 +406,14 @@ export class BetweenPagesPuzzle extends BaseScriptComponent {
   }
 
   private sprite(key: string, sprite: string, x: number, y: number, order: number,
-                 angle = 0, sx = 1, sy = 1): void {
-    const rect = originalSprites[NAMES[this.chapter]][sprite];
+                 angle = 0, sx = 1, sy = 1, slice?: SpriteRect): void {
+    const rect = slice ?? originalSprites[NAMES[this.chapter]][sprite];
     if (!rect) return;
     this.visibleParts.add(key);
+    const held=this.grab?.guide.axis==="carry" && (
+      (sprite==="bird"&&this.grab.guide.id==="bird")||(sprite==="shard"&&this.grab.guide.id==="shard")||
+      (sprite==="wedge"&&this.grab.guide.id==="wedge")||(sprite==="ember"&&this.grab.guide.id==="ember"));
+    const art={rect,sprite,x,y,order,angle,sx,sy,held};
     let part = this.parts.get(key);
     if (!part) {
       const object = global.scene.createSceneObject(key);
@@ -298,15 +422,13 @@ export class BetweenPagesPuzzle extends BaseScriptComponent {
       const visual=object.createComponent("Component.RenderMeshVisual");
       const builder=this.makeQuad();
       visual.mesh=builder.getMesh();
-      part = {object,visual,builder,stamp:""};
+      part = {object,visual,builder,stamp:"",art};
       this.parts.set(key, part);
     }
-    const hold=this.grab?.guide.axis==="carry" && (
-      (sprite==="bird"&&this.grab.guide.id==="bird")||(sprite==="shard"&&this.grab.guide.id==="shard")||
-      (sprite==="wedge"&&this.grab.guide.id==="wedge")||(sprite==="ember"&&this.grab.guide.id==="ember"));
-    const stamp=[this.cropRevision,this.rise,this.chapter,sprite,x,y,order,angle,sx,sy,hold].join(":");
+    part.art=art;
+    const stamp=[this.cropRevision,this.rise,this.chapter,sprite,x,y,order,angle,sx,sy,held].join(":");
     if (part.stamp!==stamp) {
-      this.warp(part.builder,rect,x,y,order,angle,sx,sy,sprite,hold);
+      this.warp(part.builder,rect,x,y,order,angle,sx,sy,sprite,held);
       part.visual.mainMaterial = this.material[this.chapter];
       part.visual.setRenderOrder(order);
       part.stamp=stamp;
@@ -353,54 +475,93 @@ export class BetweenPagesPuzzle extends BaseScriptComponent {
     if(sprite==="base")return 0;
     const floor=order*.018;
     const upright=/Door|Gate|mirror|lamp/.test(sprite);
-    const flying=sprite==="fly";
     const low=sprite==="beam"||sprite==="fire"||sprite==="frost"||sprite==="wedgeSeat";
-    const lift=upright ? .28 : flying ? 4.7 : low ? .18 : 1.04+order*.105;
-    const fold=upright?3.7*(1-v):.39*Math.sin(Math.PI*u)*Math.sin(Math.PI*v);
-    return floor+this.rise*(lift+fold+(held?2.45:0));
+    const flight=sprite==="fly";
+    const lift=upright ? .64 : flight ? 6.8 : low ? .18 :
+      sprite==="bird" ? 4.5 : sprite==="sun"||sprite==="moon" ? 4.9 : 2.8+order*.22;
+    const fold=upright ? 6.5*(1-v) :
+      low ? 0 : .66*Math.sin(Math.PI*u)*Math.sin(Math.PI*v);
+    return floor+this.rise*(lift+fold+(held?3.9:0))*Math.sqrt(this.hitScale);
+  }
+
+  private partDepth(art:ArtPose,x:number,y:number):number {
+    const [,,width,height,dx,dy]=art.rect;
+    const a=art.angle*Math.PI/180, cos=Math.cos(a), sin=Math.sin(a);
+    const px=x-art.x,py=y-art.y;
+    const u=((cos*px+sin*py)/art.sx-dx)/width;
+    const v=((-sin*px+cos*py)/Math.max(.001,art.sy)-dy)/height;
+    return this.paperDepth(art.sprite,art.order,this.clamp(u),this.clamp(v),art.held);
   }
 
   private sourceHit(key: string, id: string, sprite: string, axis: Guide["axis"],
-                    span: number, sign: number, r: number): void {
+                    span: number, sign: number, r: number, partKey:string, blocked:boolean): void {
     const point = originalHandlePoints[this.chapter][sprite];
-    if (point) this.hit(key,id,point[0],point[1],axis,span,sign,r);
+    if (point) this.hit(key,id,point[0],point[1],axis,span,sign,r,partKey,blocked);
   }
 
   private hit(key: string, id: string, x: number, y: number, axis: Guide["axis"],
-              span: number, sign: number, r: number): void {
-    if (this.solved) return;
-    let handle = this.handles.get(key);
-    const guide = {id, axis, span, sign, centre:{x,y},planeZ:1.75};
+              span: number, sign: number, r: number, partKey:string, blocked:boolean): void {
+    if (this.solved || this.brokenAt >= 0) return;
+    const part=this.parts.get(partKey);
+    if(!part)return;
+    const height=this.partDepth(part.art,x,y);
+    const guide = {id, axis, span, sign, centre:{x,y},planeZ:height};
     const point=mapQuad(this.crop,x/900,y/600);
+    const radius=Math.min(1.42,Math.max(.79,r*UNIT*this.hitScale*.97));
+    const carried=this.grab?.key===key&&axis==="carry";
+    let handle = this.handles.get(key);
     if (!handle) {
       const object = global.scene.createSceneObject(key);
       object.setParent(this.pose);
       object.layer = this.pose.layer;
-      object.getTransform().setLocalPosition(new vec3(point.x,point.y,guide.planeZ));
+      object.getTransform().setLocalPosition(new vec3(point.x,point.y,height));
       const collider = object.createComponent("Physics.ColliderComponent");
       const shape = Shape.createBoxShape();
-      shape.size = new vec3(2*r*UNIT*this.hitScale, 2*r*UNIT*this.hitScale, 3.4);
+      shape.size = new vec3(2*r*UNIT*this.hitScale, 2*r*UNIT*this.hitScale, 2.55);
       collider.shape = shape;
       collider.intangible = false;
       const ik = object.createComponent(Interactable.getTypeName());
       ik.keepHoverOnTrigger = true;
       ik.allowMultipleInteractors = false;
+      const cue=new PopupCue(object,this.cueMeshes.ring,this.cueMeshes.foot,this.cueMeshes.support,this.idleCue,this.paperCue);
+      ik.onHoverEnter.add(event=>this.hover(key,event,true));
+      ik.onHoverExit.add(event=>this.hover(key,event,false));
       ik.onTriggerStart.add((event) => this.startGrab(key,event));
       ik.onTriggerUpdate.add((event) => this.moveGrab(key,event));
       ik.onTriggerEnd.add((event) => this.release(key,event,false));
       ik.onTriggerEndOutside.add((event) => this.release(key,event,false));
       ik.onTriggerCanceled.add((event) => this.release(key,event,true));
-      handle = {object,shape,guide,cropRevision:this.cropRevision};
+      handle = {object,shape,guide,cue,cropRevision:this.cropRevision,hovered:false,blocked,radius,carried:false};
       this.handles.set(key,handle);
     }
     handle.guide = guide;
+    handle.radius=radius;
+    handle.carried=carried;
+    handle.blocked=blocked;
     if(handle.cropRevision!==this.cropRevision){
-      handle.shape.size=new vec3(2*r*UNIT*this.hitScale,2*r*UNIT*this.hitScale,3.4);
+      handle.shape.size=new vec3(2*r*UNIT*this.hitScale,2*r*UNIT*this.hitScale,2.55);
       handle.cropRevision=this.cropRevision;
     }
-    handle.object.getTransform().setLocalPosition(new vec3(point.x,point.y,guide.planeZ));
+    handle.object.getTransform().setLocalPosition(new vec3(point.x,point.y,height));
     handle.object.enabled = true;
+    this.updateCue(key,handle);
     this.visibleHandles.add(key);
+  }
+
+  private hover(key:string,event:InteractorEvent,hovered:boolean):void {
+    if(event.propagationPhase!=="Target")return;
+    const handle=this.handles.get(key);
+    if(!handle)return;
+    handle.hovered=hovered;
+    this.updateCue(key,handle);
+  }
+
+  private updateCue(key:string,handle:Handle):void {
+    const active=this.grab?.key===key;
+    const material=active&&!handle.blocked ? this.activeCue : handle.hovered ?
+      this.focusedCue : handle.blocked ? this.blockedCue : this.idleCue;
+    const size=handle.radius*(active?1.13:handle.hovered?1.17:1);
+    handle.cue.update(size,handle.guide.planeZ,material,handle.carried);
   }
 
   private point(event: InteractorEvent, height: number): Point | null {
@@ -423,14 +584,16 @@ export class BetweenPagesPuzzle extends BaseScriptComponent {
   }
 
   private startGrab(key: string, event: InteractorEvent): void {
-    if (this.grab || this.solved || event.propagationPhase !== "Target") return;
+    if (this.grab || this.solved || this.brokenAt >= 0 || event.propagationPhase !== "Target") return;
     const guide = this.handles.get(key)?.guide;
     if (!guide) return;
     const point = this.point(event,guide.planeZ) || guide.centre;
     const state = this.states[this.chapter];
     const start = guide.id === "ice" ? state.icePull : state[guide.id];
-    this.grab = { key, guide, initial:point, last:point, start:typeof start === "number" ? start : 0, angle:0 };
+    this.grab = { key, guide, initial:point, last:point, start:typeof start === "number" ? start : 0, angle:0, pace:[] };
+    if (guide.id === "nest") this.nestTooFast(this.grab, Number(state.nest), getTime());
     if (guide.id === "wedge") this.apply({id:"wedge"});
+    else this.paint();
   }
 
   private moveGrab(key: string, event: InteractorEvent): void {
@@ -466,9 +629,19 @@ export class BetweenPagesPuzzle extends BaseScriptComponent {
     } else this.paint();
   }
 
-  private apply(action: Action): void {
-    const result = rules.reduce(this.chapter,this.states[this.chapter],action);
+  private apply(action: Action, now = getTime()): void {
+    if (this.brokenAt >= 0) return;
+    const previous = this.states[this.chapter];
+    const result = rules.reduce(this.chapter,previous,action);
     this.states[this.chapter] = result.state;
+    if (this.chapter === 0 && action.id === "nest" && this.grab &&
+        this.nestTooFast(this.grab, Number(result.state.nest), now)) {
+      this.brokenAt = now;
+      this.grab = null;
+      this.scream.play(1);
+      this.paint();
+      return;
+    }
     const solved = this.solved;
     if (solved && !this.wasSolved) {
       this.solvedAt = getTime();
@@ -476,6 +649,421 @@ export class BetweenPagesPuzzle extends BaseScriptComponent {
     }
     this.wasSolved = solved;
     this.paint();
+  }
+
+  private nestTooFast(grab: Grab, nest: number, now: number): boolean {
+    const point = mapQuad(this.crop,(110+128*nest)/900,453/600);
+    const pace = grab.pace;
+    const previous = pace[pace.length-1];
+    if (previous && now <= previous.at) return false;
+    while (pace.length > 1 && pace[0].at < now-.20) pace.shift();
+    pace.push({at:now,x:point.x,y:point.y});
+    const first = pace[0];
+    const distance = Math.hypot(point.x-first.x,point.y-first.y);
+    return distance >= 1 && distance >= 17*Math.max(.04,now-first.at);
+  }
+
+  private paperTriangles(object: SceneObject, material: Material, order: number, count: number): MeshBuilder {
+    const builder = new MeshBuilder([{name:"position",components:3}]);
+    builder.topology = MeshTopology.Triangles;
+    builder.indexType = MeshIndexType.UInt16;
+    builder.appendVerticesInterleaved(new Array(count*9).fill(0));
+    const indices: number[] = [];
+    for (let i=0; i<count*3; i+=3) indices.push(i,i+1,i+2,i,i+2,i+1);
+    builder.appendIndices(indices);
+    builder.updateMesh();
+    const visual = object.createComponent("Component.RenderMeshVisual");
+    visual.mainMaterial = material;
+    visual.mesh = builder.getMesh();
+    visual.setRenderOrder(order);
+    return builder;
+  }
+
+  private instruction(state: State, derived: Derived): Hint | null {
+    if (this.solved || this.brokenAt >= 0) return null;
+    const at = (text: string, x: number, y: number): Hint => ({
+      text, u:Math.max(.18,Math.min(.82,x/900)), v:Math.max(.12,(y-94)/600), target:{x,y}
+    });
+    switch(this.chapter) {
+      case 0:
+        if (derived.birdFree) return at("Bring the bird to the egg",672,196);
+        if (state.unlocked) return at("Slide the cage door",661,359);
+        if (derived.catchVisible) return at("Pull the brass catch",752,481);
+        if (getTime()-this.openedAt < 2.65) return {text:"Free the bird",u:.5,v:-.065};
+        return at("Slide the egg gently",110+128*Number(state.nest),453);
+      case 1:
+        if (state.stop || Number(state.apple)<.32)
+          return at("Switch the apples",239-148*Number(state.apple),279);
+        if (derived.latchVisible) return at("Carry the bird into the mirror",450,508);
+        return at("Open the mirror",551,215);
+      case 2:
+        if (derived.loose) return at("Pull the ice free",404-94*Number(state.icePull),346);
+        if (!derived.exposed) return at("Raise the frost collar",389,521);
+        if (Number(state.valve)<.95) return at("Turn the heat valve",541,409);
+        if (!derived.placed) return at("Set the shard on the railing",450,540);
+        return at("Aim light at the ice",450,158);
+      default:
+        if (derived.gatesOpen) return at("Light the lamp with the ember",450,540);
+        if (state.wedge==="placed") return at("Slide the sun left",98+287*Number(state.time),230);
+        if (derived.wedgeVisible || state.wedge==="held") return at("Wedge the night gate",649,481);
+        return at("Slide the moon left",803-287*Number(state.time),230);
+    }
+  }
+
+  private setHint(next: Hint | null, now: number): void {
+    this.hintTarget = next;
+    if (!next) {
+      if (this.hint) this.hint.object.enabled=false;
+      this.hintLabel="";
+      return;
+    }
+    if (!this.hint) {
+      const object=global.scene.createSceneObject("Animated puzzle instruction");
+      object.setParent(this.pose);
+      object.layer=this.pose.layer;
+      const plate=this.cueMaterial(new vec4(.19,.10,.045,.85));
+      const visual=this.paperTriangles(object,plate,29,2);
+      [[-1,-1,0],[1,-1,0],[1,1,0],[-1,-1,0],[1,1,0],[-1,1,0]].forEach((v,i)=>visual.setVertexInterleaved(i,v));
+      visual.updateMesh();
+      const labelObject=global.scene.createSceneObject("Instruction lettering");
+      labelObject.setParent(object);
+      labelObject.layer=object.layer;
+      const label=labelObject.createComponent("Component.Text");
+      label.font=requireAsset("./HandelsonThree.otf") as Font;
+      label.horizontalAlignment=HorizontalAlignment.Center;
+      label.verticalAlignment=VerticalAlignment.Center;
+      label.setRenderOrder(31);
+      const lineMaterial=this.cueMaterial(new vec4(1,.79,.24,.68));
+      const line=this.paperTriangles(object,lineMaterial,30,2);
+      this.hint={object,label,plate,line,lineMaterial};
+    }
+    this.hint.object.enabled=true;
+    if (this.hintLabel!==next.text) {
+      this.hintLabel=next.text;
+      this.hint.label.text=next.text;
+      this.hintAt=now;
+    }
+  }
+
+  private updateHint(now: number): void {
+    const hint=this.hint;
+    if (!hint?.object.enabled || !this.hintTarget) return;
+    if (this.hintLabel==="Free the bird" && now-this.openedAt>=2.65) {
+      const state=this.states[this.chapter];
+      this.setHint(this.instruction(state,rules.derive(this.chapter,state)),now);
+    }
+    const {u,v,target}=this.hintTarget;
+    const position=mapQuad(this.crop,u,v);
+    const progress=this.clamp((now-this.hintAt)/.42);
+    const opacity=progress*progress*(3-2*progress);
+    const intro=!target;
+    const fade=intro ? this.clamp((2.65-(now-this.openedAt))/.35) : 1;
+    const alpha=opacity*fade*(this.grab ? .27 : 1);
+    const width=Math.max(2.4,.225*this.hintLabel.length)*this.hitScale*.58;
+    const height=(intro?.64:.52)*this.hitScale;
+    const rise=(1-opacity)*-.6 + Math.sin(now*2.7)*.12;
+    const transform=hint.object.getTransform();
+    transform.setLocalPosition(new vec3(position.x,position.y+rise,(intro ? 1.3 : 7.7)*Math.sqrt(this.hitScale)));
+    transform.setLocalScale(new vec3(width,height,1));
+    const labelTransform=hint.label.getTransform();
+    labelTransform.setLocalScale(new vec3(1/width,1/height,1));
+    labelTransform.setLocalPosition(new vec3(0,0,.045));
+    hint.label.size=(intro?48:38)*this.hitScale;
+    hint.label.textFill.color=new vec4(1,.94,.66,alpha);
+    hint.plate.mainPass.baseColor=new vec4(.15,.077,.034,alpha*.85);
+    hint.lineMaterial.mainPass.baseColor=new vec4(1,.76,.19,target ? alpha*.76 : 0);
+    if (target) {
+      const anchor=mapQuad(this.crop,target.x/900,target.y/600);
+      const x=(anchor.x-position.x)/width;
+      const y=(anchor.y-position.y-rise)/height+.62;
+      const tipZ=-3.2*Math.sqrt(this.hitScale);
+      [[-.014,-.89,.02],[.014,-.89,.02],[x+.014,y,tipZ],
+        [-.014,-.89,.02],[x+.014,y,tipZ],[x-.014,y,tipZ]].forEach((value,i)=>hint.line.setVertexInterleaved(i,value));
+      hint.line.updateMesh();
+    }
+  }
+
+  private paintCorner(): void {
+    const failed = this.brokenAt >= 0;
+    const available = failed ? getTime()-this.brokenAt >= SCREAM_SECONDS+RESTART_DELAY : this.solved;
+    if (!available) {
+      if (this.corner) this.corner.object.enabled = false;
+      return;
+    }
+    if (!this.corner) {
+      const object = global.scene.createSceneObject("Glowing outer page edge");
+      object.setParent(this.pose);
+      object.layer = this.pose.layer;
+      const collider = object.createComponent("Physics.ColliderComponent");
+      const shape = Shape.createBoxShape();
+      collider.shape = shape;
+      const inkMaterial = this.cueMaterial(new vec4(1,.95,.73,1));
+      const haloMaterial = this.cueMaterial(new vec4(1,.67,.20,.25));
+      const halo = this.paperTriangles(object,haloMaterial,24,8);
+      const fold = this.paperTriangles(object,this.foldMaterial,25,2);
+      const ink = this.paperTriangles(object,inkMaterial,26,2);
+      const labelObject = global.scene.createSceneObject("Page corner lettering");
+      labelObject.setParent(object);
+      labelObject.layer = object.layer;
+      const label = labelObject.createComponent("Component.Text");
+      label.font = requireAsset("./HandelsonThree.otf") as Font;
+      label.horizontalAlignment = HorizontalAlignment.Center;
+      label.verticalAlignment = VerticalAlignment.Center;
+      label.setRenderOrder(27);
+      const interactable = object.createComponent(Interactable.getTypeName());
+      interactable.onHoverEnter.add(event => {
+        if (event.propagationPhase === "Target") this.cornerHovered = true;
+      });
+      interactable.onHoverExit.add(event => {
+        if (event.propagationPhase === "Target") this.cornerHovered = false;
+      });
+      interactable.onTriggerEnd.add(event => {
+        if (event.propagationPhase === "Target") this.activateCorner();
+      });
+      this.corner = {object,shape,fold,ink,halo,label,inkMaterial,haloMaterial};
+    }
+    const {object,shape,fold,ink,halo,label} = this.corner;
+    object.enabled = true;
+    if (this.cornerAt < 0) this.cornerAt = getTime();
+    if (this.cornerRevision === this.cropRevision) return;
+    this.cornerRevision = this.cropRevision;
+    const page = (u: number,v: number) => mapQuad(this.crop,failed ? 1-u : u,v);
+    const position = page(.975,.467);
+    object.getTransform().setLocalPosition(new vec3(position.x,position.y,.12));
+    const lettering = page(.848,.467);
+    label.text = failed ? "Restart" : this.last ? "Replay" : "Turn Page";
+    label.size = 44*this.hitScale;
+    label.getTransform().setLocalPosition(new vec3(lettering.x-position.x,lettering.y-position.y,5.25));
+    shape.size = new vec3(3.35*this.hitScale,8.4*this.hitScale,2.7);
+    const draw = (builder: MeshBuilder, vertices: number[][]): void => {
+      vertices.forEach(([u,v,z],i) => {
+        const point = page(u,v);
+        builder.setVertexInterleaved(i,[point.x-position.x,point.y-position.y,z]);
+      });
+      builder.updateMesh();
+    };
+    const stripe = (left: number,right: number,top: number,bottom: number,depth: number): number[][] => [
+      [left,top,depth],[right,top,depth],[right,bottom,depth],
+      [left,top,depth],[right,bottom,depth],[left,bottom,depth]
+    ];
+    draw(halo,[
+      ...stripe(.91,.995,.178,.795,.025),
+      ...stripe(.936,1.001,.211,.76,.042),
+      ...stripe(.952,1.001,.242,.728,.05),
+      ...stripe(.969,1.001,.26,.705,.07),
+    ]);
+    draw(fold,stripe(.978,1,.229,.741,.10));
+    draw(ink,stripe(.988,.996,.245,.725,.12));
+    this.updateCornerGlow(getTime());
+  }
+
+  private updateCornerGlow(now: number): void {
+    if (!this.corner?.object.enabled || this.cornerAt < 0) return;
+    const failed = this.brokenAt >= 0;
+    const entrance = this.clamp((now-this.cornerAt)/.78);
+    const exiting = this.cornerExit >= 0;
+    const exit = exiting ? this.clamp((now-this.cornerExit)/CORNER_FADE_SECONDS) : 0;
+    const pulse = .63+.37*Math.cos((now-this.cornerAt)*2.65);
+    const opacity = entrance*(1-exit);
+    const brightness = this.cornerHovered ? 1 : pulse;
+    this.foldMaterial.mainPass.baseColor =
+      new vec4(1,.72+brightness*.23,.08+brightness*.35,opacity*(.61+.39*brightness));
+    this.corner.inkMaterial.mainPass.baseColor = new vec4(1,.96,.78,opacity*brightness);
+    this.corner.haloMaterial.mainPass.baseColor = new vec4(1,.72,.035,opacity*.19*brightness);
+    this.corner.label.textFill.color = new vec4(1,.94,.47,opacity*(.72+.28*brightness));
+    if (exit < 1) return;
+    this.corner.object.enabled = false;
+    if (failed) this.resetChapter();
+    else if (this.solved) this.pageTurn?.();
+  }
+
+  private activateCorner(): void {
+    if (!this.corner?.object.enabled || this.cornerExit >= 0) return;
+    this.cornerExit = getTime();
+  }
+
+  private updateFailure(now: number): void {
+    const age = now-this.brokenAt;
+    const afterScream = age-SCREAM_SECONDS;
+    this.music.volume = .09+.15*this.clamp((afterScream-.4)/1.8);
+    if (afterScream < 0) {
+      this.paint();
+      return;
+    }
+    if (!this.crackPlayed) {
+      this.crackPlayed = true;
+      this.crack.play(1);
+      this.paint();
+      print("[Between Two Pages] Egg burst. The bird is safe.");
+    }
+    if (afterScream < BURST_SECONDS || this.burst?.object.enabled) this.paintBurst(afterScream);
+    if (afterScream >= RESTART_DELAY && this.cornerAt < 0) this.paintCorner();
+  }
+
+  private writeRing(builder: MeshBuilder, origin: vec3, rx: number, ry: number, width: number, wave: number): void {
+    const vertex = (i: number, inner: boolean): number[] => {
+      const a=i*2*Math.PI/HALO_SEGMENTS;
+      const ripple=1+.07*Math.sin(a*5+wave);
+      return [origin.x+Math.cos(a)*(rx-(inner?width:0))*ripple,
+        origin.y+Math.sin(a)*(ry-(inner?width:0))*ripple,
+        origin.z+.15*Math.sin(3*a+wave)];
+    };
+    for (let i=0; i<HALO_SEGMENTS; i++) {
+      const outer=vertex(i,false), inner=vertex(i,true);
+      const nextOuter=vertex(i+1,false), nextInner=vertex(i+1,true);
+      [outer,inner,nextOuter,nextOuter,inner,nextInner].forEach((v,j)=>builder.setVertexInterleaved(i*6+j,v));
+    }
+    builder.updateMesh();
+  }
+
+  private paintBurst(elapsed: number): void {
+    const t = this.clamp(elapsed/BURST_SECONDS);
+    if (!this.burst) {
+      const object = global.scene.createSceneObject("Egg rupture and molten yolk");
+      object.setParent(this.pose);
+      object.layer = this.pose.layer;
+      const colors = [new vec3(1,.95,.73),new vec3(1,.34,.06),new vec3(1,.64,.12)];
+      const layers = colors.map((color,i)=>{
+        const material = this.cueMaterial(new vec4(color.x,color.y,color.z,1));
+        return {builder:this.paperTriangles(object,material,12+i,SHARDS_PER_COLOR),material,color};
+      });
+      const waveMaterial = this.cueMaterial(new vec4(1,.72,.24,1));
+      const wave = this.paperTriangles(object,waveMaterial,15,HALO_SEGMENTS*2);
+      const fireMaterial=this.material[0].clone();
+      fireMaterial.mainPass.baseTex=requireAsset("./EggBlast.png") as Texture;
+      const smokeMaterial=fireMaterial.clone();
+      const fire=this.cloudMesh(object,fireMaterial,19);
+      const smoke=this.cloudMesh(object,smokeMaterial,18);
+      const plumeMaterial=fireMaterial.clone();
+      plumeMaterial.mainPass.baseTex=requireAsset("./ScreenprintSmokePuffs.png") as Texture;
+      const plume=this.cloudMesh(object,plumeMaterial,20,PLUME_STEM+PLUME_CROWN+PLUME_BASE);
+      this.burst = {object,layers,wave,waveMaterial,fire,fireMaterial,smoke,smokeMaterial,plume,plumeMaterial};
+    }
+    const {object,layers,wave,waveMaterial,fire,fireMaterial,smoke,smokeMaterial,
+      plume,plumeMaterial} = this.burst;
+    object.enabled = t < 1;
+    if (!object.enabled) return;
+    const nest = Number(this.states[0].nest);
+    const origin = mapQuad(this.crop,(110+128*nest)/900,425/600);
+    const lift = 4*Math.sqrt(this.hitScale);
+    const expansion = 1-Math.exp(-elapsed*8.5);
+    const radius = (.65+13*expansion)*this.hitScale;
+    const flash=Math.max(0,1-elapsed/.30);
+    waveMaterial.mainPass.baseColor = new vec4(1,.76,.22,flash*.82);
+    fireMaterial.mainPass.baseColor=new vec4(1,1+.48*flash,1+.63*flash,Math.pow(this.clamp(1-elapsed/.50),1.2));
+    smokeMaterial.mainPass.baseColor=new vec4(1,1,1,this.clamp(elapsed/.12)*Math.pow(1-t,1.8)*.65);
+    this.paintClouds(fire,origin,lift,elapsed,false);
+    this.paintClouds(smoke,origin,lift,elapsed,true);
+    const inkIn = this.clamp((elapsed-.075)/.14);
+    const inkOut = this.clamp((BURST_SECONDS-elapsed)/.60);
+    plumeMaterial.mainPass.baseColor=new vec4(1,1,1,inkIn*inkOut);
+    this.paintPlume(plume,origin,lift,elapsed);
+    this.writeRing(wave,new vec3(origin.x,origin.y,lift+2*expansion),
+      radius,radius*.54,Math.min(radius*.35,(.18+.75*(1-t))*this.hitScale),t*14);
+    layers.forEach(({builder,material,color},layer)=>{
+      material.mainPass.baseColor = new vec4(color.x,color.y,color.z,(1-t)*(1-t));
+      for (let i=0; i<SHARDS_PER_COLOR; i++) {
+        const a = i*2.39996+layer*.72;
+        const distance = radius*(.33+(i%7)*.115);
+        const x = origin.x+Math.cos(a)*distance;
+        const y = origin.y+Math.sin(a)*distance*.83-3.7*t*t;
+        const z = lift+Math.sin(Math.PI*t*.83)*(2.6+(i%6)*1.6);
+        const spin = a+elapsed*(2+(i%4));
+        const length = (.13+(i%5)*.19+layer*.30)*(1-.78*t)*this.hitScale;
+        const dx = Math.cos(spin)*length, dy = Math.sin(spin)*length;
+        const taper = layer === 0 ? .54 : .24;
+        builder.setVertexInterleaved(i*3,[x+dx,y+dy,z]);
+        builder.setVertexInterleaved(i*3+1,[x-dx-dy*taper,y-dy+dx*taper,z-.38]);
+        builder.setVertexInterleaved(i*3+2,[x-dx+dy*taper,y-dy-dx*taper,z+.38]);
+      }
+      builder.updateMesh();
+    });
+  }
+
+  private paintPlume(builder: MeshBuilder, origin: Point, lift:number, age:number):void {
+    const scale=this.hitScale;
+    const column=1-Math.exp(-Math.max(0,age-.025)*5.7);
+    const rise=(.22+7.7*column+age*.40)*scale;
+    const swell=1-Math.exp(-Math.max(0,age-.14)*3.2);
+    const dissipation=this.clamp((age-1.08)/(BURST_SECONDS-1.08));
+    const drift=(.62*age+.30*Math.sin(age*3.2))*scale;
+    const corners=[[-1,-1],[1,-1],[1,1],[-1,1]];
+    const puff=(index:number,x:number,y:number,z:number,rx:number,ry:number,angle:number)=>{
+      const cos=Math.cos(angle),sin=Math.sin(angle);
+      const tile=(index%4)/4;
+      corners.forEach(([u,v],j)=>{
+        const localX=u*rx,localY=v*ry;
+        builder.setVertexInterleaved(index*4+j,[x+localX*cos-localY*sin,y+localX*sin+localY*cos,z,
+          tile+.003+(u+1)*.122,.008+(v+1)*.492]);
+      });
+    };
+    for(let i=0;i<PLUME_BASE;i++) {
+      const theta=i*2*Math.PI/PLUME_BASE;
+      const surge=1-Math.exp(-age*9);
+      const radius=(.12+3.45*surge)*scale;
+      const spread=(.27+.82*surge+.30*dissipation)*scale;
+      puff(i,origin.x+Math.cos(theta)*radius,origin.y+Math.sin(theta)*radius*.21+.21*scale,
+        lift+Math.sin(theta)*1.25*surge,spread*1.35,spread*.60,theta*.21+age*.6);
+    }
+    for(let i=0;i<PLUME_STEM;i++) {
+      const h=(i+.45)/PLUME_STEM;
+      const birth=Math.max(0,age-i*.026);
+      const grow=1-Math.exp(-birth*12);
+      const turn=i*2.39996+age*(2.4+i*.12);
+      const radius=(.35+.63*(1-h)+.18*Math.sin(turn))*scale*grow;
+      puff(PLUME_BASE+i,origin.x+drift*h+Math.sin(turn)*radius*.31,origin.y+rise*h,
+        lift+1.05*h+Math.cos(turn)*.48*grow,radius,.82*radius+rise/PLUME_STEM*.78,turn);
+    }
+    for(let i=0;i<PLUME_CROWN;i++) {
+      const theta=i*2.39996;
+      const birth=Math.max(0,age-.095-(i%6)*.035);
+      const unfold=1-Math.exp(-birth*5.2);
+      const roll=theta+birth*(2.75+(i%4)*.26);
+      const radius=(.18+(2.2+(i%7)*.51)*unfold+1.15*dissipation)*scale;
+      const x=origin.x+drift+Math.cos(theta)*radius;
+      const y=origin.y+rise+(Math.sin(roll)*1.10*unfold+Math.sin(theta)*.58*unfold+
+        ((i%3)-1)*.36*unfold+dissipation*.72)*scale;
+      const z=lift+1.0+Math.sin(theta)*(1.12+1.7*swell)+Math.cos(roll)*.45*unfold;
+      const size=(.32+(1.33+(i%4)*.19)*unfold+.59*dissipation)*scale*this.clamp(birth/.07);
+      puff(PLUME_BASE+PLUME_STEM+i,x,y,z,size*1.13,size*(.77+.22*Math.sin(roll)),roll);
+    }
+    builder.updateMesh();
+  }
+
+  private cloudMesh(object: SceneObject, material: Material, order: number, count=BLAST_CLOUDS): MeshBuilder {
+    const builder=new MeshBuilder([{name:"position",components:3},{name:"texture0",components:2}]);
+    builder.topology=MeshTopology.Triangles;
+    builder.indexType=MeshIndexType.UInt16;
+    builder.appendVerticesInterleaved(new Array(count*4*5).fill(0));
+    const indices:number[]=[];
+    for (let i=0;i<count*4;i+=4) indices.push(i,i+1,i+2,i,i+2,i+3,i,i+2,i+1,i,i+3,i+2);
+    builder.appendIndices(indices);
+    builder.updateMesh();
+    const visual=object.createComponent("Component.RenderMeshVisual");
+    visual.mainMaterial=material;
+    visual.mesh=builder.getMesh();
+    visual.setRenderOrder(order);
+    return builder;
+  }
+
+  private paintClouds(builder: MeshBuilder, origin: Point, lift:number, age:number, smoke:boolean): void {
+    const speed=1-Math.exp(-age*(smoke ? 3.8 : 10.5));
+    const scale=this.hitScale;
+    const corners=[[-1,-1],[1,-1],[1,1],[-1,1]];
+    for (let i=0;i<BLAST_CLOUDS;i++) {
+      const angle=i*2.39996;
+      const distance=(i ? 2.0+(i%6)*.82 : 0)*speed*scale;
+      const centerX=origin.x+Math.cos(angle)*distance;
+      const centerY=origin.y+Math.sin(angle)*distance*.76+(smoke?age*2.4:0)*scale;
+      const centerZ=lift+(i%5)*.23+(smoke?1.1:2.4)*speed;
+      const radius=((i?.65:2.15)+(i%5)*.21+(smoke?2.45:1.75)*speed)*scale;
+      corners.forEach(([x,y],j)=>{
+        const u=(smoke?.502:.002)+(x+1)*.248;
+        const v=.004+(y+1)*.496;
+        builder.setVertexInterleaved(i*4+j,[centerX+x*radius,centerY+y*radius,centerZ,u,v]);
+      });
+    }
+    builder.updateMesh();
   }
 
   private carried(key: string, x: number, y: number): Point {

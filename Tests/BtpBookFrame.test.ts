@@ -26,7 +26,7 @@ class V {
 }
 (globalThis as any).vec3 = V;
 
-const { BtpBookFrame, ROOM } = await import("../Assets/BookPages/Scripts/Btp/BtpBookFrame.ts");
+const { BtpBookFrame, ROOM, TEXT_SCALE } = await import("../Assets/BookPages/Scripts/Btp/BtpBookFrame.ts");
 
 const near = (a: number, b: number, eps = 1e-3) => assert.ok(Math.abs(a - b) < eps, a + " vs " + b);
 
@@ -130,4 +130,22 @@ test("pop-up: props grow by popUp, the stage (and every gap) by popUp x ROOM, fr
   // A paper too small to be a book is refused, however large its stage would be.
   const tiny = [new V(-3, 0, -2), new V(3, 0, -2), new V(3, 0, 2), new V(-3, 0, 2)];
   assert.equal(new BtpBookFrame({ corners: tiny, normal: V.up(), hitCount: 4 }, null, 0.5, 2.0, 3).valid, false);
+});
+
+test("text: the book's words grow TEXT_SCALE (1.4), on their own smaller stage, from the near edge", () => {
+  const paper = new BtpBookFrame({ corners: [FL, FR, NR, NL], normal: V.up(), hitCount: 4 }, tableView, 0.5, 2.0, 1, 1, 1);
+  const stage = new BtpBookFrame({ corners: [FL, FR, NR, NL], normal: V.up(), hitCount: 4 }, tableView);
+  assert.equal(TEXT_SCALE, 1.4);
+  // Sized like the props but at 1.4, and following the paper like everything else.
+  near(stage.textScale, TEXT_SCALE * paper.textScale);
+  assert.ok(stage.textScale < stage.propScale);
+  // Its stage spans 1.4 papers (the props' spans 2.0), near edge kept.
+  near(stage.toTextWorld(0, 300).distance(stage.toTextWorld(900, 300)), TEXT_SCALE * 30);
+  near(stage.toTextWorld(450, 600).distance(paper.toWorld(450, 600)), 0);
+  // So the far edge's words sit nearer the reader than the props' far edge.
+  assert.ok(stage.toTextWorld(450, 0).sub(stage.toWorld(450, 0)).dot(stage.towardReader) > 1);
+  // A bigger book gets bigger words.
+  const big = [FL, FR, NR, NL].map((p) => p.uniformScale(1.5));
+  const bigger = new BtpBookFrame({ corners: big, normal: V.up(), hitCount: 4 }, tableView);
+  near(bigger.textScale, 1.5 * stage.textScale);
 });

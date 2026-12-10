@@ -37,6 +37,11 @@ export const POP_UP = 1.6;
  * from the reader and out to the sides. Validity is still judged on the real paper.
  */
 export const ROOM = 1.25;
+/**
+ * The book's words (its title and goal, the step tags, spread IV's gravity readouts) grow only
+ * this much: larger than the paper, but closer and smaller than the 2.0 stage would put them.
+ */
+export const TEXT_SCALE = 1.4;
 /** Smallest believable spread: the props shrink to half size at most (a 7.5 cm page), so a
  * spread narrower than two such pages would overflow. Depth and shape limits besides. */
 const MIN_SPREAD_W_CM = 2 * PROP_REFERENCE_PAGE_CM * 0.5;
@@ -68,6 +73,10 @@ export class BtpBookFrame {
   readonly popUp: number;
   /** How much larger than the paper the stage is: popUp x room. */
   readonly stageScale: number;
+  /** Text scale: like propScale, but at TEXT_SCALE instead of popUp (see toTextWorld). */
+  readonly textScale: number;
+  /** How much larger than the paper the text's stage is (TEXT_SCALE). */
+  readonly textStage: number;
   /** The real paper's page width in cm (what the frame was measured from). */
   readonly paperPageCm: number;
   /**
@@ -80,6 +89,9 @@ export class BtpBookFrame {
   /** Why the frame is not valid (for the status line), or "" when it is. */
   readonly invalidReason: "" | "small" | "shape";
 
+  private readonly textCenter: vec3;
+  private readonly textAcross: vec3;
+  private readonly textDown: vec3;
   private readonly uu: number;
   private readonly uv: number;
   private readonly vv: number;
@@ -92,7 +104,7 @@ export class BtpBookFrame {
    * seen straight down and a page facing the viewer alike. Without it (or when the screen
    * axes lie edge-on to the page) the corner order is trusted.
    */
-  constructor(quad: BookPagesSurfaceQuad, view: BtpViewBasis | null = null, minScale = 0.5, maxScale = 2.0, popUp = POP_UP, room = ROOM) {
+  constructor(quad: BookPagesSurfaceQuad, view: BtpViewBasis | null = null, minScale = 0.5, maxScale = 2.0, popUp = POP_UP, room = ROOM, text = TEXT_SCALE) {
     let n = quad.normal.normalize();
     // A fitted plane within LEVEL_SNAP_DEG of level is noise from the depth hits (page curl,
     // a soft tablecloth), so stand the props on true vertical instead.
@@ -134,6 +146,11 @@ export class BtpBookFrame {
     this.across = paperAcross.uniformScale(this.stageScale);
     this.down = paperDown.uniformScale(this.stageScale);
     this.center = paperCenter.sub(paperDown.uniformScale(0.5 * (this.stageScale - 1)));
+    // The text's own, smaller stage: the paper grown by `text`, near edge kept the same way.
+    this.textStage = text;
+    this.textAcross = paperAcross.uniformScale(text);
+    this.textDown = paperDown.uniformScale(text);
+    this.textCenter = paperCenter.sub(paperDown.uniformScale(0.5 * (text - 1)));
 
     this.right = this.across.length > 1e-4 ? this.across.normalize() : vec3.right();
     // Orthonormal "toward reader" so rotations are clean even if the crop was skewed.
@@ -157,7 +174,9 @@ export class BtpBookFrame {
     this.valid = this.invalidReason === "";
 
     this.paperPageCm = paperAcross.length * 0.5;
-    this.propScale = popUp * Math.min(maxScale, Math.max(minScale, this.paperPageCm / PROP_REFERENCE_PAGE_CM));
+    const paperScale = Math.min(maxScale, Math.max(minScale, this.paperPageCm / PROP_REFERENCE_PAGE_CM));
+    this.propScale = popUp * paperScale;
+    this.textScale = text * paperScale;
   }
 
   /** Stage page width in cm (half the spread, popped up). */
@@ -179,6 +198,19 @@ export class BtpBookFrame {
       .add(this.across.uniformScale(x / BOOK_W - 0.5))
       .add(this.down.uniformScale(y / BOOK_H - 0.5))
       .add(this.normal.uniformScale(h));
+  }
+
+  /** Like toWorld, but on the text's smaller stage (TEXT_SCALE): where the book's words go. */
+  toTextWorld(x: number, y: number, h = 0): vec3 {
+    return this.textCenter
+      .add(this.textAcross.uniformScale(x / BOOK_W - 0.5))
+      .add(this.textDown.uniformScale(y / BOOK_H - 0.5))
+      .add(this.normal.uniformScale(h));
+  }
+
+  /** cm per book unit along x on the text's stage. */
+  get textCmPerUnitX(): number {
+    return this.textAcross.length / BOOK_W;
   }
 
   /** World position -> book point; z is the height above the page in cm. */

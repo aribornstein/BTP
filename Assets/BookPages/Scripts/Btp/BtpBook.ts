@@ -2019,7 +2019,7 @@ export class BtpBook {
     this.stepTagObj.enabled = text !== "";
     if (!text) return;
     if (tag.text !== text) tag.text = text;
-    const S = f.propScale;
+    const S = f.textScale;
     // In front of the object (toward the reader) and a little up: looking down at the book, that
     // reads just below it, clear of the object, its ripple and the ghost.
     const pos = this.grabOf(h!).add(f.normal.uniformScale(1.2 * S)).add(f.towardReader.uniformScale(5 * S));
@@ -2349,19 +2349,20 @@ export class BtpBook {
   private updateLabel(f: BtpBookFrame, dt: number): void {
     if (!this.label) return;
     this.labelAge += dt;
-    const S = f.propScale;
+    // The words are on the text's smaller stage (TEXT_SCALE), not the props' 2x one.
+    const S = f.textScale;
     // Above the far edge, and clear of the spread's tallest prop (spread III's statues).
     const propTop = this.view && this.view.propTopCm ? this.view.propTopCm() : 0;
     // Just past the far edge (not far beyond it), so a look down at the book keeps it in view.
     // The block is centred on pos and about two lines high, so it clears a tall prop by its own
     // half height plus a margin (spread IV's stovepipe arch otherwise runs through the goal).
-    const pos = f.toWorld(SPINE_X, -4, Math.max(4.6 * S, propTop > 0 ? propTop + 2.5 * S : 0));
+    const pos = f.toTextWorld(SPINE_X, -4, Math.max(4.6 * S, propTop > 0 ? propTop + 2.5 * S : 0));
     const tr = this.labelObj.getTransform();
     tr.setWorldPosition(pos);
     tr.setWorldRotation(this.faceReader(f, pos));
     tr.setWorldScale(vec3.one().uniformScale(LABEL_SCALE * S));
     // Text-local units: the spread's width x LABEL_WIDTH_FRAC across, about two lines high.
-    const halfW = (LABEL_WIDTH_FRAC * BOOK_W * f.cmPerUnitX) / (2 * LABEL_SCALE * S);
+    const halfW = (LABEL_WIDTH_FRAC * BOOK_W * f.textCmPerUnitX) / (2 * LABEL_SCALE * S);
     if (Math.abs(halfW - this.labelHalfW) > 0.01) {
       this.labelHalfW = halfW;
       this.label.worldSpaceRect = Rect.create(-halfW, halfW, -1.05, 1.05);

@@ -178,3 +178,70 @@ test("turning the page goes I -> II -> III -> IV -> I, and replays when the next
   // From the last spread the book wraps to I, which exists.
   assert.deepEqual(turnPage(3, onlyI), { kind: "next", level: 0 });
 });
+
+test("every step of every spread has one hint, and the aim cue is a sideways slide", () => {
+  // Walk each spread along its solution; at every step the hint and the cue agree.
+  const walk: [E.Level, E.BtpAction[]][] = [
+    [0, [a("nest", 1), a("catch", 1), a("door", 1), { id: "bird", placed: true } as E.BtpAction]],
+    [1, [a("apple", 0.4), a("mirror", 1), { id: "bird", placed: true } as E.BtpAction, a("apple", 1)]],
+    [2, [a("collar", 1), a("valve", 1), { id: "shard", placed: true } as E.BtpAction, a("aim", 0.8), a("ice", 1)]],
+    [3, [a("time", 1), { id: "wedge" } as E.BtpAction, { id: "wedge", placed: true } as E.BtpAction, a("time", 0), { id: "ember", placed: true } as E.BtpAction]],
+  ];
+  for (const [level, actions] of walk) {
+    let s = E.initial(level);
+    const seen = new Set<string>();
+    for (const act of actions) {
+      const d = E.derive(level, s);
+      if (!d.solved) {
+        const hint = E.stepHint(level, s, d);
+        assert.ok(hint.length > 0, "no hint at level " + level + " " + JSON.stringify(s));
+        seen.add(hint);
+        const cue = E.nextCue(level, s, d)!;
+        if (cue[0] === "shard-aim") assert.equal(cue[1], "sideways");
+      }
+      s = E.reduce(level, s, act).state;
+    }
+    assert.equal(E.derive(level, s).solved, true, "walk does not solve level " + level);
+    assert.equal(E.stepHint(level, s, E.derive(level, s)), "");
+    assert.ok(seen.size >= 3, "hints do not change with the step at level " + level);
+  }
+});
+
+test("each step's hint names the gesture its cue asks for", () => {
+  // The words a hint must use for the cue's direction (the path and ghost follow the same cue).
+  const words: { [dir: string]: RegExp } = {
+    right: /right/i, left: /left/i, up: /lift|up/i, down: /toward you/i, sideways: /sideways/i,
+    place: /carry/i, clockwise: /turn/i,
+  };
+  const walk: [E.Level, E.BtpAction[]][] = [
+    [0, [a("nest", 1), a("catch", 1), a("door", 1), { id: "bird", placed: true } as E.BtpAction]],
+    [1, [a("apple", E.APPLE_STOP), a("mirror", 1), { id: "bird", placed: true } as E.BtpAction, a("apple", 1)]],
+    [2, [a("collar", 1), a("valve", 1), { id: "shard", placed: true } as E.BtpAction, a("aim", 0.8), a("ice", 1)]],
+    [3, [a("time", 1), { id: "wedge" } as E.BtpAction, { id: "wedge", placed: true } as E.BtpAction, a("time", 0), { id: "ember", placed: true } as E.BtpAction]],
+  ];
+  for (const [level, actions] of walk) {
+    let s = E.initial(level);
+    for (const act of actions) {
+      const d = E.derive(level, s);
+      const cue = E.nextCue(level, s, d);
+      if (cue) {
+        const hint = E.stepHint(level, s, d);
+        // Doors and carried things are cued by their storyboard side, but the gesture is a
+        // swing or a carry.
+        const carried = ["bird", "shard", "wedge", "ember"].includes(cue[0]);
+        const want = cue[0].endsWith("door") ? /swing/i : carried ? /carry/i : words[cue[1]];
+        assert.match(hint, want, `level ${level} step ${cue[0]} (${cue[1]}): "${hint}"`);
+      }
+      s = E.reduce(level, s, act).state;
+    }
+  }
+});
+
+test("the wedge's seat is at the night gate, and a daylight drop is not taken", () => {
+  const night = E.reduce(3, E.initial(3), a("time", 1)).state;
+  const held = E.reduce(3, night, { id: "wedge" } as E.BtpAction).state;
+  assert.match(E.stepHint(3, held, E.derive(3, held)), /night gate/);
+  const day = E.reduce(3, held, a("time", 0)).state;
+  const dropped = E.reduce(3, day, { id: "wedge", placed: true } as E.BtpAction).state as any;
+  assert.notEqual(dropped.wedge, "placed", "the book must show this drop as refused (coral), not taken");
+});

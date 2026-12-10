@@ -29,6 +29,7 @@
   ExportUid: 00000000-0000-0000-0000-000000000000
   PackagePolicy: CanBeUnpacked
   ScriptInputsHidden:
+    bookFont: false
     cameraObject: false
     continuousTracking: false
     detectChimeAudio: false
@@ -58,6 +59,7 @@
       fireEffect: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
       iceEffect: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
       cameraObject: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
+      bookFont: !<reference.Font> 00000000-0000-0000-0000-000000000000
       fireLoopAudio: !<reference.AudioComponent> 00000000-0000-0000-0000-000000000000
       iceShimmerAudio: !<reference.AudioComponent> 00000000-0000-0000-0000-000000000000
       detectChimeAudio: !<reference.AudioComponent> 00000000-0000-0000-0000-000000000000
@@ -78,6 +80,7 @@
     - '// @input SceneObject fireEffect {"hint":"FirePageEffect SceneObject (hidden until the book is framed)"}'
     - '// @input SceneObject iceEffect {"hint":"IcePageEffect SceneObject (hidden until the book is framed)"}'
     - '// @input SceneObject cameraObject {"hint":"Scene Camera object; auto-found when empty"}'
+    - '// @input Asset.Font bookFont {"hint":"Typeface for the words drawn on the book: titles, hints and messages (optional; the menu keeps its own)"}'
     - '// @input Component.AudioComponent fireLoopAudio {"hint":"Looping fire crackle (optional)"}'
     - '// @input Component.AudioComponent iceShimmerAudio {"hint":"Ice shimmer one-shot (optional)"}'
     - '// @input Component.AudioComponent detectChimeAudio {"hint":"Placement confirmation chime (optional)"}'

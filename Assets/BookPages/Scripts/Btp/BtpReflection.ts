@@ -13,6 +13,7 @@
  */
 
 import type { BtpBookFrame } from "./BtpBookFrame";
+import { APPLE_STOP } from "./BtpEngine";
 import type { BtpActionId, Derived, ReflectionDerived, ReflectionState, SpreadState } from "./BtpEngine";
 import { CUE, WARM, dim, meshObject, setGlow, unitBox, unitSphere } from "./BtpPrims";
 import type { BtpDragView, BtpHandle, BtpSpreadView } from "./BtpSpreadTypes";
@@ -31,8 +32,9 @@ const MIRROR_Y = 300;
 /** By hand the mirror's swing takes a longer drag (cm for the whole 0..1), and it clicks fully
  *  open once past three quarters and fully shut near closed, so jitter cannot flicker it
  *  across the open threshold (0.78). */
-const MIRROR_SPAN_CM = 9;
-const MIRROR_STOPS = [{ to: 1, within: 0.25 }, { to: 0, within: 0.12 }];
+/** A short push swings the pane: ~3 cm of hand travel reaches the open detent (9 cm was stiff). */
+const MIRROR_SPAN_CM = 6;
+const MIRROR_STOPS = [{ to: 1, within: 0.45 }, { to: 0, within: 0.2 }];
 const MIRROR_MAX_DEG = 50;
 const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
 const LATCH_SPAN = 39;
@@ -165,13 +167,15 @@ export class BtpReflection extends BtpViewBase implements BtpSpreadView {
     const J = this.joScale(f);
     const out: BtpHandle[] = [];
     const up = f.normal.uniformScale(1.6 * J);
+    // Reaching the brass stop is the step: a detent there (a click, not a refusal) while it stands.
+    const appleSnaps = s.stop ? undefined : [{ to: APPLE_STOP, within: 0.08 }];
     out.push({
       key: "left-apple", id: "apple", kind: "slide", grab: this.leftApple.tr.getWorldPosition().add(up),
-      radiusCm: 2.2 * J, value: s.apple, axis: "x", span: LEFT_APPLE_SPAN, sign: -1,
+      radiusCm: 2.2 * J, value: s.apple, axis: "x", span: LEFT_APPLE_SPAN, sign: -1, snaps: appleSnaps,
     });
     out.push({
       key: "right-apple", id: "apple", kind: "slide", grab: this.rightApple.tr.getWorldPosition().add(up),
-      radiusCm: 2.2 * J, value: s.apple, axis: "x", span: RIGHT_APPLE_SPAN, sign: -1,
+      radiusCm: 2.2 * J, value: s.apple, axis: "x", span: RIGHT_APPLE_SPAN, sign: -1, snaps: appleSnaps,
     });
     if (s.stop) return out;
     const oval = this.ovalWorld().add(f.towardReader.uniformScale(0.8 * J));
@@ -179,7 +183,7 @@ export class BtpReflection extends BtpViewBase implements BtpSpreadView {
       // The reflected stop: the hand meets glass (the engine says so); the bird is what fits.
       out.push({
         key: "bird", id: "bird", kind: "carry", grab: this.bird.tr.getWorldPosition().add(f.normal.uniformScale(1 * J)),
-        radiusCm: 2.2 * J, value: 0, target: this.ovalWorld(),
+        radiusCm: 2.2 * J, value: 0, target: this.ovalWorld(), seatUpright: true,
       });
       out.push({
         key: "latch", id: "latch", kind: "slide", grab: oval, radiusCm: 2 * J, value: 0,
@@ -198,20 +202,11 @@ export class BtpReflection extends BtpViewBase implements BtpSpreadView {
       if (s.bird === "gutter") {
         out.push({
           key: "bird", id: "bird", kind: "carry", grab: this.bird.tr.getWorldPosition().add(f.normal.uniformScale(1 * J)),
-          radiusCm: 2.2 * J, value: 0, target: this.ovalWorld(),
+          radiusCm: 2.2 * J, value: 0, target: this.ovalWorld(), seatUpright: true,
         });
       }
     }
     return out;
-  }
-
-  hintIndex(state: SpreadState, derived: Derived): number {
-    const s = state as ReflectionState;
-    const d = derived as ReflectionDerived;
-    // meta hints: 0 = the apples move together, 1 = slide to the stop and swing the mirror, 2 = the bird.
-    if (s.stop || d.latchVisible) return 2;
-    if (s.apple >= 0.2 || s.mirror > 0.2) return 1;
-    return 0;
   }
 
   probe(point: vec3, state: SpreadState, _derived: Derived): { key: string; action: { id: BtpActionId; value?: number } } | null {
@@ -230,7 +225,10 @@ export class BtpReflection extends BtpViewBase implements BtpSpreadView {
     const f = this.frame;
     if (!f || id !== "bird") return false;
     const seat = f.toBook(this.ovalWorld());
-    return f.distanceCm(book.x, book.y, seat.x, seat.y) <= SEAT_CM * this.joScale(f);
+    // At most half way from the gutter: on a small book a 5 cm seat reached back to where the bird
+    // waits, so the first nudge "carried" it into the glass and it never seemed to be in hand.
+    const reach = Math.min(SEAT_CM * this.joScale(f), 0.5 * f.distanceCm(GUTTER.x, GUTTER.y, seat.x, seat.y));
+    return f.distanceCm(book.x, book.y, seat.x, seat.y) <= reach;
   }
 
   celebrate(): void {

@@ -9,7 +9,7 @@
     - !<own> 9d1215c0-399c-4bbe-89f4-d513bdfb46be
     - !<own> 0a397940-5832-4b3d-8cbc-ef9537739be6
     - !<own> defc910f-b120-4cb8-b15d-07f0f680f27f
-    - !<own> 4e520db2-1e2c-41f6-9eb0-1458079048a0
+    - !<own> 22b618be-5df1-4ced-8128-ff564a55faf4
   layers: !<Layers/267ee9a7-aff2-4f9d-9a49-f71214747d03>
     userLayers:
       []
@@ -270,10 +270,15 @@
     fireLoopAudio: true
     iceShimmerAudio: true
     detectChimeAudio: true
+    useSpreads: true
     fireOnLeftPage: true
     surfaceOffsetCm: true
     followSmoothing: true
     sfxVolume: true
+    continuousTracking: true
+    trackingHz: true
+    trackingFollowSpeed: true
+    trackingDebug: true
   ScriptTypesDefault:
     {}
   ScriptInputs:
@@ -285,29 +290,34 @@
       fireLoopAudio: !<reference.AudioComponent> 00000000-0000-0000-0000-000000000000
       iceShimmerAudio: !<reference.AudioComponent> 00000000-0000-0000-0000-000000000000
       detectChimeAudio: !<reference.AudioComponent> 00000000-0000-0000-0000-000000000000
+      useSpreads: true
       fireOnLeftPage: true
       surfaceOffsetCm: 0.500000
       followSmoothing: !<float> 6.000000
       sfxVolume: 0.700000
+      continuousTracking: true
+      trackingHz: !<float> 15.000000
+      trackingFollowSpeed: !<float> 10.000000
+      trackingDebug: false
   ScriptTypes:
     "":
       {}
-- !<ScriptComponent/26e1beff-7f12-429b-95cd-9a42c6a2889d>
+- !<SceneObject/22b618be-5df1-4ced-8128-ff564a55faf4>
   PrefabRemaps:
     []
-  Name: AgentInspectScript
+  Name: AiPreviewAgent Handler
   Enabled: true
-  ScriptAsset: !<reference> 0b25079c-f5bf-4c6d-96c4-f43b89dfa213
-  ScriptInputsDefault:
-    {}
-  ScriptTypesDefault:
-    {}
-  ScriptInputs:
-    "":
-      {}
-  ScriptTypes:
-    "":
-      {}
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 485b5abb-9366-4857-accc-4c6c2e8ae70d
+    - !<own> 98370b93-39c9-4e98-ad6e-fc4fc5b9bcc8
 - !<SceneObject/2afaadeb-35cd-4810-95b7-d8c66da77d4a>
   PrefabRemaps:
     []
@@ -411,21 +421,22 @@
   BlendNormals: false
   BlendShapes:
     {}
-- !<SceneObject/4e520db2-1e2c-41f6-9eb0-1458079048a0>
+- !<ScriptComponent/485b5abb-9366-4857-accc-4c6c2e8ae70d>
   PrefabRemaps:
     []
-  Name: AiPreviewAgent Handler
+  Name: AgentInspectScript
   Enabled: true
-  Layers: 1
-  LocalTransform: !<TransformEntity>
-    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
-    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
-    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
-    HasSegmentScaleCompensation: false
-  Children:
-    []
-  Components:
-    - !<own> 26e1beff-7f12-429b-95cd-9a42c6a2889d
+  ScriptAsset: !<reference> 0b25079c-f5bf-4c6d-96c4-f43b89dfa213
+  ScriptInputsDefault:
+    {}
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      {}
+  ScriptTypes:
+    "":
+      {}
 - !<ScriptComponent/584504ad-f6e7-41de-a937-722d2a94ab6f>
   PrefabRemaps:
     []
@@ -576,6 +587,22 @@
       detectIcon: !<reference.Texture> be729f64-a0bd-429f-8f46-a3b8b4e70797
       titleText: Book Pages
       detectLabel: Detect Book
+  ScriptTypes:
+    "":
+      {}
+- !<ScriptComponent/98370b93-39c9-4e98-ad6e-fc4fc5b9bcc8>
+  PrefabRemaps:
+    []
+  Name: AgentInteractScript
+  Enabled: true
+  ScriptAsset: !<reference> 29091811-e792-46be-bfa4-28ddec5f11be
+  ScriptInputsDefault:
+    {}
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      {}
   ScriptTypes:
     "":
       {}

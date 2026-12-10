@@ -9,7 +9,7 @@ about it fails) the lens behaves exactly as before.
 
 1. Open `Project.esproj`. Lens Studio imports `bookpose_256.onnx` and writes its `.meta`.
 2. Select the model in the Asset Browser and check its import settings (Inspector):
-   - Input `input`, 256 x 256 x 3: **Scale = 0.0039215** (1/255) on every channel, **Bias = 0**.
+   - Input `input`, 256 x 256 x 3: **Scale = 1**, **Bias = 0**. The 1/255 pixel scaling is folded into the first convolution of this file (the script-built input ignores import scaling), so the model takes raw 0..255 pixels. A freshly exported model needs the same fold.
    - Outputs `heatmaps` and `presence`.
    - ML Component settings, if Lens asks (or if you ever add an ML Component by hand): **Auto Build ON,
      Auto Run OFF**. The script-created component is built and run by `BookPoseModelTracking`.

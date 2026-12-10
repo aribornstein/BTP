@@ -51,6 +51,8 @@ export type BookPoseModelTrackingDeps = {
 export type BookPoseModelStatus = "idle" | "building" | "ready" | "failed";
 
 const LOG_PREFIX = "[BookPoseModel] ";
+/** Model results older than this (s) are not used: about two frames at 15 Hz tracking. */
+export const MODEL_MAX_AGE_S = 0.12;
 /** Give up on the model (classic tracker only) after this many failed runs / decodes. */
 const MAX_RUN_FAILURES = 30;
 
@@ -105,6 +107,9 @@ export class BookPoseModelTracking implements TrackerModel {
       ml.model = this.model;
       this.det = new SnapMLBookDetector(ml, {
         mode: "bookpose",
+        // A moving book: only a result from about the latest camera frame describes this frame,
+        // and each result is used once (see SnapMLBookDetector.asQuadDetector).
+        maxAgeSec: MODEL_MAX_AGE_S,
         inputName: BOOKPOSE_INPUT.name,
         inputTexture: texture,
         machineLearning: this.ML,
@@ -187,21 +192,29 @@ export class BookPoseModelTracking implements TrackerModel {
 }
 
 /**
- * QuadDetectorFn that asks `primary()` first and uses `fallback` when there is no primary or it
- * has nothing (or throws). `primary` is read per call so a model can be attached later.
+ * QuadDetectorFn that asks `primary()` first and uses `fallback` when there is no primary, it
+ * has nothing (or throws), or its result is below `minConfidence` (the tracker would refuse it,
+ * so the classic detector gets its turn; the more confident of the two is returned). `primary`
+ * is read per call so a model can be attached later.
  */
 export function withFallbackDetector(primary: () => QuadDetectorFn | null | undefined,
-                                     fallback: QuadDetectorFn): QuadDetectorFn {
+                                     fallback: QuadDetectorFn, minConfidence = 0): QuadDetectorFn {
   return (frame: GrayFrame, roi: Quad | null) => {
     const p = primary();
+    let weak: ReturnType<QuadDetectorFn> = null;
     if (p) {
       try {
         const r = p(frame, roi);
-        if (r && r.quad) return r;
+        if (r && r.quad) {
+          if (!(r.confidence < minConfidence)) return r;
+          weak = r;
+        }
       } catch (e) {
         // fall through to the classic detector
       }
     }
-    return fallback(frame, roi);
+    const f = fallback(frame, roi);
+    if (weak && (!f || !f.quad || f.confidence < weak.confidence)) return weak;
+    return f;
   };
 }

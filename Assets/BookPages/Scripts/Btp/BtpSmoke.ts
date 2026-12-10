@@ -107,6 +107,8 @@ const APPLE_RED = new vec4(1.0, 0.42, 0.36, 1);
 const SMOKE = new vec4(0.86, 0.88, 0.95, 1);
 const EMBER = new vec4(1.0, 0.45, 0.12, 1);
 const STEEL = new vec4(0.92, 0.94, 1, 1);
+/** Cast iron (wagon, stovepipe): warm and dim, so the drawn parts sit behind the props and cues. */
+const IRON = new vec4(0.68, 0.5, 0.36, 1);
 /**
  * Each generated prop's own colour (the average of its baked base-colour texture), for the glow
  * floor that keeps it visible on the additive display without washing its texture out. The
@@ -116,7 +118,7 @@ const STEEL = new vec4(0.92, 0.94, 1, 1);
 const TEX = {
   fireplace: new vec3(0.48, 0.41, 0.38),
   mirror: new vec3(0.69, 0.54, 0.37),
-  train: new vec3(0.62, 0.52, 0.48),
+  train: new vec3(0.66, 0.48, 0.36),
   clock: new vec3(0.62, 0.53, 0.4),
   dove: new vec3(0.79, 0.64, 0.57),
   shard: new vec3(0.56, 0.76, 0.77),
@@ -241,7 +243,7 @@ export class BtpSmoke extends BtpViewBase implements BtpSpreadView {
 
     // The wall between the rooms: faint light, outlined so it reads on the display.
     const paneMat = this.glow(dim(IVORY, 0.16));
-    const edgeMat = this.glow(dim(IVORY, 0.5));
+    const edgeMat = this.glow(dim(IVORY, 0.26));
     this.wall.push({ tr: meshObject("WallPane", this.root, box, paneMat).getTransform(), part: "pane", side: 0 });
     this.wall.push({ tr: meshObject("WallTop", this.root, box, edgeMat).getTransform(), part: "top", side: 0 });
     this.wall.push({ tr: meshObject("WallSkirt", this.root, box, this.glow(dim(LEFT_TINT, 0.4))).getTransform(), part: "skirt", side: -1 });
@@ -277,8 +279,8 @@ export class BtpSmoke extends BtpViewBase implements BtpSpreadView {
 
     // The train: locomotive (generated, or a stand-in) with its coal wagon, hatch and coal.
     this.train = this.piece("Train", this.root, 0);
-    if (!this.joProp(this.trainPrefab, this.train.obj, 0.6, TEX.train)) this.standTrain(this.train.obj);
-    const wagonMat = this.glow(dim(STEEL, 0.75));
+    if (!this.joProp(this.trainPrefab, this.train.obj, 0.38, TEX.train)) this.standTrain(this.train.obj);
+    const wagonMat = this.glow(dim(IRON, 0.5));
     const wagon = meshObject("Wagon", this.train.obj, box, wagonMat);
     wagon.getTransform().setLocalPosition(new vec3(0, 0.75, HATCH_LOCAL_Z));
     wagon.getTransform().setLocalScale(new vec3(1.3, 0.9, 2.2));
@@ -302,14 +304,14 @@ export class BtpSmoke extends BtpViewBase implements BtpSpreadView {
 
     // The stovepipe: from its mouth over the train's path, up, back, across the spine (over the
     // wall) and down into the chimney.
-    this.pipeMat = this.glow(dim(IVORY, 0.32));
+    this.pipeMat = this.glow(dim(IRON, 0.34));
     for (let i = 0; i < 4; i++) this.pipe.push(meshObject("Stovepipe", this.root, cyl, this.pipeMat).getTransform());
     this.dashMat = this.glow(dim(IVORY, 0.4));
     for (let i = 0; i < DASHES; i++) this.dashes.push(meshObject("PipeDash", this.root, box, this.dashMat).getTransform());
 
     // Each room: a plumb line (bracket, line, bob), an apple to show which way gravity pulls,
     // and a readout naming its gravity.
-    this.plumbMat = this.glow(dim(IVORY, 0.3));
+    this.plumbMat = this.glow(dim(IVORY, 0.2));
     for (let i = 0; i < ROOMS.length; i++) {
       const top = this.piece("PlumbTop", this.root, 0.28);
       meshObject("Bracket", top.obj, sphere, this.plumbMat);
@@ -649,7 +651,7 @@ export class BtpSmoke extends BtpViewBase implements BtpSpreadView {
 
     // ---- the dashed line from the stovepipe's mouth: gold when the hatch is under it ----
     this.updateDashes(f, d);
-    setGlow(this.pipeMat, dim(IVORY, this.coalInPipe ? 0.5 : 0.32));
+    setGlow(this.pipeMat, dim(IRON, this.coalInPipe ? 0.6 : 0.34));
 
     // ---- grate: ivory, brass once the coal is in it (done), then fire ----
     const flicker = 0.75 + 0.25 * Math.sin(this.time * 11) * Math.sin(this.time * 7.3);

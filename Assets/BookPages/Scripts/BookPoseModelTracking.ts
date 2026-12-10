@@ -198,7 +198,8 @@ export class BookPoseModelTracking implements TrackerModel {
  * is read per call so a model can be attached later.
  */
 export function withFallbackDetector(primary: () => QuadDetectorFn | null | undefined,
-                                     fallback: QuadDetectorFn, minConfidence = 0): QuadDetectorFn {
+                                     fallback: QuadDetectorFn, minConfidence = 0,
+                                     stats?: { primary: number; fallback: number }): QuadDetectorFn {
   return (frame: GrayFrame, roi: Quad | null) => {
     const p = primary();
     let weak: ReturnType<QuadDetectorFn> = null;
@@ -206,7 +207,10 @@ export function withFallbackDetector(primary: () => QuadDetectorFn | null | unde
       try {
         const r = p(frame, roi);
         if (r && r.quad) {
-          if (!(r.confidence < minConfidence)) return r;
+          if (!(r.confidence < minConfidence)) {
+            if (stats) stats.primary++;
+            return r;
+          }
           weak = r;
         }
       } catch (e) {
@@ -214,7 +218,11 @@ export function withFallbackDetector(primary: () => QuadDetectorFn | null | unde
       }
     }
     const f = fallback(frame, roi);
-    if (weak && (!f || !f.quad || f.confidence < weak.confidence)) return weak;
+    if (weak && (!f || !f.quad || f.confidence < weak.confidence)) {
+      if (stats) stats.primary++;
+      return weak;
+    }
+    if (stats && f && f.quad) stats.fallback++;
     return f;
   };
 }

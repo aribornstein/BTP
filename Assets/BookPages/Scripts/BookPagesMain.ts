@@ -218,6 +218,8 @@ export class BookPagesMain extends BaseScriptComponent {
     this.edgeSnap.onAnchorUpdated = (q) => this.onAnchorMoved(q);
     this.edgeSnap.onTrackingLost = () => this.showTrackingHint(true);
     this.edgeSnap.onTrackingFound = () => this.showTrackingHint(false);
+    // A hand grabbing a piece or turning the page covers the book: hold the pose meanwhile.
+    this.edgeSnap.holdPose = () => !!this.book && this.state === "placed" && this.book.isDragging;
     this.setUpModelTracking();
 
     const glowBase = this.loadOutlineMaterial();

@@ -1,6 +1,7 @@
 import { Interactable } from "InteractionKit.lspkg/Components/Interaction/Interactable/Interactable";
 import { InteractorEvent } from "InteractionKit.lspkg/Core/Interactor/InteractorEvent";
 import { mapQuad, unmapQuad, Quad } from "./LocalBookEdges";
+import { FlameFrost3D } from "./ff3d/FlameFrost3D";
 import { originalHandlePoints, originalSprites, SpriteRect } from "./OriginalSprites";
 
 type State = Record<string, number | boolean | string>;
@@ -139,6 +140,9 @@ export class BetweenPagesPuzzle extends BaseScriptComponent {
   // Fallback tilt from the spine level handle, added to the 3D book's measured tilt.
   private manualTilt = 0;
   private bookTilt = 0;
+  // Real-3D Flame & Frost layer (spread III only). Null whenever it is absent or failed to build.
+  private ff: FlameFrost3D | null = null;
+  private ffTime = -1;
 
   onAwake(): void {
     this.createEvent("OnStartEvent").bind(() => {
@@ -173,6 +177,7 @@ export class BetweenPagesPuzzle extends BaseScriptComponent {
         }
         if(this.solvedAt>=0 && now-this.solvedAt>2.4)this.solvedAt=-1;
         this.syncTilt();
+        this.driveFlameFrost();
         this.updateCaption();
       });
     });
@@ -196,6 +201,7 @@ export class BetweenPagesPuzzle extends BaseScriptComponent {
   setCrop(corners:Quad):void {
     this.crop=corners;
     this.cropRevision++;
+    try { this.ff?.setCrop(corners); } catch (error) { print("[Between Two Pages] 3D crop failed: " + error); }
     this.hitScale=Math.max(.56,Math.min(1.7,Math.hypot(
       corners[1].x-corners[0].x,corners[1].y-corners[0].y
     )/24));
@@ -229,6 +235,7 @@ export class BetweenPagesPuzzle extends BaseScriptComponent {
   openChapter(index: number, previewOverride = false): boolean {
     if (index < 0 || index >= SPREADS.length || (!previewOverride && !rules.unlocked(this.states, index))) return false;
     if (!this.pose) return false;
+    this.dropFlameFrost();
     this.chapter = index;
     this.grab = null;
     this.solvedAt = -1;
@@ -238,6 +245,7 @@ export class BetweenPagesPuzzle extends BaseScriptComponent {
     this.eased.clear();
     this.pops.clear();
     this.pose.enabled = true;
+    if (index === 2) this.makeFlameFrost();
     this.paint();
     this.say(this.solved ? this.finish : this.goal);
     print("[Between Two Pages] " + this.title + " · " + this.goal);
@@ -328,6 +336,8 @@ export class BetweenPagesPuzzle extends BaseScriptComponent {
   }
 
   private elements(s: State, d: Derived): void {
+    // When the real-3D layer is alive it draws the women, fire, frost, ice, heat and meltwater; only hit targets stay flat.
+    const three = Boolean(this.ff?.active);
     const collar = s.collar as number, pull = s.icePull as number, aim = s.aim as number;
     const coldY = 521 - 115 * collar, hotY = 251 + 87 * collar;
     // Consequences ease toward the rules so frost and flame retreat continuously, never in jumps.
@@ -335,17 +345,19 @@ export class BetweenPagesPuzzle extends BaseScriptComponent {
     const fire = this.ease("fire", s.ice ? 0 : this.num(d.fire));
     const flow = this.ease("flow", s.ice ? 0 : this.num(d.flow));
     const crack = this.ease("crack", this.num(d.crackStage) / 4, 9);
-    if (frost > .02) this.sprite("Rising frost", "frost", 24, 589 - 574 * frost, 1, 0, 1, frost);
-    if (fire > .02) this.sprite("Descending flame", "fire", 574, 15, 2, 0, 1, fire);
+    if (frost > .02 && !three) this.sprite("Rising frost", "frost", 24, 589 - 574 * frost, 1, 0, 1, frost);
+    if (fire > .02 && !three) this.sprite("Descending flame", "fire", 574, 15, 2, 0, 1, fire);
     const ix = 404 - 94 * pull, iy = 346 - 12 * pull;
     if (!s.ice) {
       const pop = this.popScale("ice", d.loose ? .16 : .1);
-      this.sprite("Ice casing", d.loose ? "crackedIce" : "ice", ix, iy, 5, 0, pop, pop);
-      this.cracks(ix, iy, crack, pop);
+      if (!three) {
+        this.sprite("Ice casing", d.loose ? "crackedIce" : "ice", ix, iy, 5, 0, pop, pop);
+        this.cracks(ix, iy, crack, pop);
+      }
       this.hit("Pull the ice casing", "ice", ix, iy, "x", 94, -1, 36);
-    } else this.iceRelease(ix, iy);
-    if (flow > .02) this.heatStream(flow, this.num(d.rise));
-    if (!s.ice) this.meltwater(this.ease("water", this.num(d.water)), this.num(d.melt), this.ease("refreeze", this.num(d.refreeze)));
+    } else if (!three) this.iceRelease(ix, iy);
+    if (flow > .02 && !three) this.heatStream(flow, this.num(d.rise));
+    if (!s.ice && !three) this.meltwater(this.ease("water", this.num(d.water)), this.num(d.melt), this.ease("refreeze", this.num(d.refreeze)));
     this.tiltLevel(this.num(s.tilt), Boolean(s.ice));
     const latch = this.popScale("collar", .16);
     this.sprite("Frost collar", "coldCollar", 389, coldY, 5, 0, latch, latch);
@@ -372,6 +384,44 @@ export class BetweenPagesPuzzle extends BaseScriptComponent {
       const p = this.carried("Carry the shard to the baluster", 450, 540);
       this.sprite("Mirror shard in the fold", "shard", p.x, p.y, 8);
       this.hit("Carry the shard to the baluster", "shard", 450, 540, "carry", 1, 1, 35);
+    }
+  }
+
+  private makeFlameFrost(): void {
+    try {
+      const atlas = this.texture[2];
+      if (!this.pose || !this.artMaterial || !atlas) return;
+      const ff = new FlameFrost3D(this.pose, this.artMaterial, atlas, this.crop);
+      if (ff.active) {
+        this.ff = ff;
+        this.ffTime = getTime();
+      } else ff.destroy();
+    } catch (error) {
+      this.ff = null;
+      print("[Between Two Pages] Flame & Frost 3D unavailable: " + error);
+    }
+  }
+
+  private dropFlameFrost(): void {
+    const ff = this.ff;
+    this.ff = null;
+    try { ff?.destroy(); } catch (error) { print("[Between Two Pages] Flame & Frost 3D destroy failed: " + error); }
+  }
+
+  private driveFlameFrost(): void {
+    const ff = this.ff;
+    if (!ff) return;
+    const now = getTime();
+    const dt = this.ffTime < 0 ? 0 : now - this.ffTime;
+    this.ffTime = now;
+    if (this.chapter !== 2) {
+      this.dropFlameFrost();
+      return;
+    }
+    try {
+      ff.update(this.states[2], rules.derive(2, this.states[2]), dt);
+    } catch (error) {
+      print("[Between Two Pages] Flame & Frost 3D update failed: " + error);
     }
   }
 

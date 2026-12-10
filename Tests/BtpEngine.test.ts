@@ -84,19 +84,97 @@ test("III. Flame and Frost: the shard must be aimed at the ice", () => {
   assert.equal(play(2, [a("collar"), a("valve"), place("shard"), a("aim", 0.8), a("ice")]).d.solved, true);
 });
 
-test("IV. Empire of Time: gates, wedge and the lamp", () => {
-  assert.equal(play(3, [a("time", 0)]).d.solved, false);
-  const held = play(3, [a("time"), a("wedge"), a("time", 0)]);
+test("V. Empire of Time: gates, wedge and the lamp", () => {
+  assert.equal(play(4, [a("time", 0)]).d.solved, false);
+  const held = play(4, [a("time"), a("wedge"), a("time", 0)]);
   assert.equal(held.s.wedge, "held");
-  const gates = play(3, [a("time"), a("wedge"), place("wedge"), a("time", 0)]);
+  const gates = play(4, [a("time"), a("wedge"), place("wedge"), a("time", 0)]);
   assert.equal(gates.d.gatesOpen, true);
   assert.equal(gates.d.solved, false, "open gates alone no longer finish the book");
   assert.match(gates.message, /own hour/);
-  const book = play(3, [a("time"), a("wedge"), place("wedge"), a("time", 0), place("ember")]);
+  const book = play(4, [a("time"), a("wedge"), place("wedge"), a("time", 0), place("ember")]);
   assert.equal(book.d.empire, true);
   assert.equal(book.d.solved, true);
-  const lampFirst = play(3, [place("ember"), a("time"), a("wedge"), place("wedge"), a("time", 0)]);
+  const lampFirst = play(4, [place("ember"), a("time"), a("wedge"), place("wedge"), a("time", 0)]);
   assert.equal(lampFirst.d.solved, true, "the lamp can be lit in either order");
+});
+
+const tap = (id: string): Act => ({ id, value: 1 });
+
+test("IV. The Weight of Smoke: the walkthrough, step by step", () => {
+  // Tap the mirror once: weightless, the train floats.
+  const float = play(3, [tap("mirror")]);
+  assert.equal(float.s.gravity, 0.5);
+  assert.match(float.message, /^Weightless\./);
+  assert.equal(float.d.trainFree, true);
+  // Line up the hatch: drag the train right until it sits under the stovepipe.
+  const near = play(3, [tap("mirror"), a("train", 0.3)]);
+  assert.equal(near.d.aligned, false);
+  const lined = play(3, [tap("mirror"), a("train", E.TRAIN_ALIGN)]);
+  assert.equal(lined.d.aligned, true);
+  assert.match(lined.message, /under the stovepipe/);
+  // Tap the coal wagon: the hatch opens; nothing pours yet.
+  const open = play(3, [tap("mirror"), a("train", E.TRAIN_ALIGN), tap("hatch")]);
+  assert.equal(open.s.hatch, true);
+  assert.equal(open.s.coal, "wagon");
+  assert.match(open.message, /Nothing pours/);
+  // Tap the mirror twice: reversed (the coal falls up into the pipe), then normal (into the grate).
+  const up = play(3, [tap("mirror"), a("train", E.TRAIN_ALIGN), tap("hatch"), tap("mirror")]);
+  assert.equal(up.s.gravity, 1);
+  assert.equal(up.s.coal, "pipe");
+  const down = play(3, [tap("mirror"), a("train", E.TRAIN_ALIGN), tap("hatch"), tap("mirror"), tap("mirror")]);
+  assert.equal(down.s.gravity, 0);
+  assert.equal(down.s.coal, "grate");
+  assert.match(down.message, /^Gravity normal\. The coal crosses the spine/);
+  assert.equal(down.d.solved, false);
+  // Drag the dove onto the grate: lit, solved.
+  const done = play(3, [tap("mirror"), a("train", E.TRAIN_ALIGN), tap("hatch"), tap("mirror"), tap("mirror"), place("bird")]);
+  assert.equal(done.d.solved, true);
+  assert.deepEqual(done.d.beats, [true, true, true, true]);
+});
+
+test("IV. The Weight of Smoke: what the mechanism refuses", () => {
+  assert.equal(play(3, [a("train", 0.5)]).s.trainX, 0, "the train is too heavy with gravity on");
+  assert.equal(play(3, [tap("mirror"), tap("hatch")]).s.hatch, false, "the hatch must be under the stovepipe");
+  assert.equal(play(3, [tap("hatch")]).s.hatch, false);
+  assert.equal(play(3, [place("bird")]).s.lit, false, "an empty grate cannot be lit");
+  assert.match(play(3, [place("bird")]).message, /grate is empty/);
+  // Reversed with the hatch shut moves no coal; the mirror cycles back to normal and the train lands.
+  const shut = play(3, [tap("mirror"), a("train", 0.4), tap("mirror"), tap("mirror")]);
+  assert.equal(shut.s.coal, "wagon");
+  assert.equal(shut.s.gravity, 0);
+  assert.equal(shut.s.trainX, 0);
+  // Lined up under the stovepipe, the train comes down where it is instead of back on the hearth.
+  const under = play(3, [tap("mirror"), a("train", E.TRAIN_ALIGN), tap("mirror"), tap("mirror")]);
+  assert.equal(under.s.gravity, 0);
+  assert.equal(under.s.trainX, E.TRAIN_ALIGN);
+  assert.equal(play(3, [tap("mirror"), a("train", E.TRAIN_ALIGN), tap("hatch"), tap("mirror"), tap("mirror")]).s.trainX, E.TRAIN_ALIGN);
+  // Once the hatch is open the train stays put under the pipe.
+  assert.equal(play(3, [tap("mirror"), a("train", E.TRAIN_ALIGN), tap("hatch"), a("train", 0.9)]).s.trainX, E.TRAIN_ALIGN);
+  // With the coal in the grate the mirror holds.
+  const lockedSteps = [tap("mirror"), a("train", E.TRAIN_ALIGN), tap("hatch"), tap("mirror"), tap("mirror"), tap("mirror")];
+  assert.equal(play(3, lockedSteps).s.gravity, 0);
+  assert.match(play(3, lockedSteps).message, /will not turn/);
+  const s0 = E.initial(3);
+  const d0 = E.derive(3, s0);
+  assert.equal(E.blocked(3, s0, d0, tap("hatch")), true);
+  assert.equal(E.blocked(3, s0, d0, a("train", 0.5)), true);
+  assert.equal(E.blocked(3, s0, d0, tap("mirror")), false);
+  assert.deepEqual(E.nextCue(3, s0, d0), ["mirror", "tap"]);
+});
+
+test("IV. The Weight of Smoke: a twisted mirror settles on the nearest stop", () => {
+  assert.equal(play(3, [a("twist", 0.2)]).s.gravity, 0, "not far enough: it springs back");
+  const side = play(3, [a("twist", 0.6)]);
+  assert.equal(side.s.gravity, 0.5);
+  assert.match(side.message, /^Weightless\./);
+  assert.equal(play(3, [a("twist", 0.9)]).s.gravity, 1);
+  // Twisting runs the same chain as tapping: weightless, line up, hatch, reversed, normal, dove.
+  const done = play(3, [a("twist", 0.5), a("train", E.TRAIN_ALIGN), tap("hatch"), a("twist", 1), a("twist", 0), place("bird")]);
+  assert.equal(done.s.coal, "grate");
+  assert.equal(done.d.solved, true);
+  // Twisting straight from normal to reversed with the hatch shut moves no coal.
+  assert.equal(play(3, [a("twist", 1)]).s.coal, "wagon");
 });
 
 test("Book: spreads unlock in order and carry the last keepsake", () => {
@@ -106,13 +184,17 @@ test("Book: spreads unlock in order and carry the last keepsake", () => {
   states[0] = play(0, [a("nest"), a("catch"), a("door"), place("bird")]).s;
   assert.equal(E.unlocked(states, 1), true);
   assert.equal(E.unlocked(states, 2), false);
-  assert.deepEqual(([0, 1, 2, 3] as E.Level[]).map(E.carried), [null, "bird", "shard", "ember"]);
+  assert.deepEqual(([0, 1, 2, 3, 4] as E.Level[]).map(E.carried), [null, "bird", "shard", "ember", "ember"]);
 });
 
 test("Solved spreads ignore further input", () => {
   const done = play(0, [a("nest"), a("catch"), a("door"), place("bird")]).s;
   assert.deepEqual(E.reduce(0, done, a("door", 0)).state, done);
 });
+
+/** The storyboard's levels 0-3 are the port's 0, 1, 2 and 4 (IV, The Weight of Smoke, is Lens-only). */
+const PORT_LEVEL = [0, 1, 2, 4];
+const storyboardMeta = () => E.meta.filter((_, i) => i !== 3);
 
 test("Parity: the port matches the storyboard engine on random play", () => {
   const ids: Record<number, string[]> = {
@@ -125,8 +207,9 @@ test("Parity: the port matches the storyboard engine on random play", () => {
   const rnd = () => ((seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff);
   const values = [0, 0.1, 0.2, 0.3, 0.32, 0.35, 0.5, 0.65, 0.7, 0.78, 0.8, 0.82, 0.9, 0.95, 1, 1.3, -0.2];
   for (let level = 0; level < 4; level++) {
+    const port = PORT_LEVEL[level] as E.Level;
     for (let run = 0; run < 2000; run++) {
-      let mine: any = E.initial(level as E.Level);
+      let mine: any = E.initial(port);
       let theirs: any = R.initial(level);
       for (let step = 0; step < 14; step++) {
         const id = ids[level][Math.floor(rnd() * ids[level].length)];
@@ -134,11 +217,11 @@ test("Parity: the port matches the storyboard engine on random play", () => {
         const roll = rnd();
         if (roll < 0.25) action.placed = true;
         else if (roll < 0.4) action.dropped = true;
-        const m = E.reduce(level as E.Level, mine, action);
+        const m = E.reduce(port, mine, action);
         const t = R.reduce(level, theirs, action);
         assert.deepEqual(m.state, t.state, `state differs at level ${level}, run ${run}, step ${step}`);
         assert.equal(m.message, t.message, `message differs at level ${level}, run ${run}, step ${step}`);
-        assert.deepEqual(E.derive(level as E.Level, m.state), R.derive(level, t.state));
+        assert.deepEqual(E.derive(port, m.state), R.derive(level, t.state));
         mine = m.state;
         theirs = t.state;
       }
@@ -146,13 +229,24 @@ test("Parity: the port matches the storyboard engine on random play", () => {
   }
 });
 
-test("meta, progression and keepsakes match the storyboard exactly", () => {
-  assert.deepEqual(E.meta, R.meta);
-  const states = ([0, 1, 2, 3] as E.Level[]).map((l) => E.initial(l));
-  for (const l of [0, 1, 2, 3] as E.Level[]) {
-    assert.equal(E.unlocked(states, l), R.unlocked(states, l));
-    assert.deepEqual(E.carried(l), R.carried(l));
+test("meta, progression and keepsakes match the storyboard exactly (IV aside)", () => {
+  assert.deepEqual(storyboardMeta(), R.meta);
+  const theirs = [0, 1, 2, 3].map((l) => R.initial(l));
+  const mine = ([0, 1, 2, 3, 4] as E.Level[]).map((l) => E.initial(l));
+  for (let l = 0; l < 4; l++) {
+    const port = PORT_LEVEL[l] as E.Level;
+    assert.equal(E.unlocked(mine, port), R.unlocked(theirs, l));
+    assert.deepEqual(E.carried(port), R.carried(l));
   }
+  // IV slots in without breaking the chain: it opens after III and opens V once solved.
+  const smoke = E.meta[3];
+  assert.equal(smoke.title, "The Weight of Smoke");
+  assert.equal(smoke.hint.length, 3);
+  assert.equal(E.carried(3), "ember");
+  for (const step of [tap("mirror"), a("train", E.TRAIN_ALIGN), tap("hatch"), tap("mirror"), tap("mirror"), place("bird")]) {
+    mine[3] = E.reduce(3, mine[3], step).state;
+  }
+  assert.equal(E.unlocked(mine, 4), true);
 });
 
 test("feedback rules follow game.js", () => {
@@ -169,12 +263,13 @@ test("feedback rules follow game.js", () => {
   assert.equal(E.blocked(0, s2, E.derive(0, s2), a("door", 0.5)), false);
 });
 
-test("turning the page goes I -> II -> III -> IV -> I, and replays when the next spread has no view", () => {
+test("turning the page goes I -> II -> III -> IV -> V -> I, and replays when the next spread has no view", () => {
   const all = () => true;
   assert.deepEqual(turnPage(0, all), { kind: "next", level: 1 });
-  assert.deepEqual(turnPage(3, all), { kind: "next", level: 0 });
+  assert.deepEqual(turnPage(3, all), { kind: "next", level: 4 });
+  assert.deepEqual(turnPage(4, all), { kind: "next", level: 0 });
   const onlyI = (l: number) => l === 0;
   assert.deepEqual(turnPage(0, onlyI), { kind: "replay", level: 0, missing: 1 });
   // From the last spread the book wraps to I, which exists.
-  assert.deepEqual(turnPage(3, onlyI), { kind: "next", level: 0 });
+  assert.deepEqual(turnPage(4, onlyI), { kind: "next", level: 0 });
 });

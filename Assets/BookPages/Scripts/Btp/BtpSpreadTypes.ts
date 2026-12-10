@@ -98,6 +98,11 @@ export interface BtpSpreadView {
    * door): the action to try, so the engine can say why not. Null when nothing is near.
    */
   probe(point: vec3, state: SpreadState, derived: Derived): { key: string; action: { id: BtpActionId; value?: number } } | null;
+  /**
+   * Optional: a handle that was grabbed and let go without moving is a tap on it. Return the
+   * action the tap means (e.g. a quarter turn of a mirror that can also be twisted), or null.
+   */
+  tap?(key: string, state: SpreadState, derived: Derived): { id: BtpActionId; value?: number } | null;
   /** The prop that earned beat i (world), so the controller can send a spark to its stud. */
   beatSource(i: number): vec3 | null;
   /** Back to the opening pose, keeping the built scene (used by Restart). */

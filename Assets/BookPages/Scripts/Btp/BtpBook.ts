@@ -45,7 +45,12 @@ import type { BtpDialHandle, BtpDragView, BtpHandle, BtpHingeHandle, BtpSpreadVi
 import { hasSpreadView, spreadView } from "./BtpSpreads";
 
 const LOG_PREFIX = "[BtpBook] ";
-const ROMAN = ["I", "II", "III", "IV"];
+const ROMAN = ["I", "II", "III", "IV", "V"];
+/**
+ * TEMPORARY (remove before merging): while II and III are still being drawn, the page turned
+ * after spread I opens this spread instead, so it can be played. null = the real order.
+ */
+const DEV_PAGE_AFTER_I: Level | null = 3;
 /** The first hint comes quickly (a show floor), later ones are spaced out. */
 const FIRST_HINT_AFTER_S = 8;
 const HINT_AFTER_S = 15;
@@ -641,8 +646,9 @@ export class BtpBook {
   }
 
   private turnThePage(): void {
-    const turn = turnPage(this.level, hasSpreadView);
     this.play("reveal");
+    if (DEV_PAGE_AFTER_I !== null && this.level === 0 && hasSpreadView(DEV_PAGE_AFTER_I) && this.setLevel(DEV_PAGE_AFTER_I)) return;
+    const turn = turnPage(this.level, hasSpreadView);
     if (turn.kind === "next" && this.setLevel(turn.level)) return;
     this.restart();
     if (turn.kind === "replay") {
@@ -725,6 +731,17 @@ export class BtpBook {
         this.play("rattle");
         this.flashAt(this.frame.toWorld(at.x, at.y, 0.1 * this.frame.propScale), REFUSE, FLASH_S);
         this.view.nudge(d.handle.key);
+      }
+    }
+    // Grabbed and let go without moving: a tap on that handle, if the spread gives taps a meaning.
+    if (!d.moved && this.view && this.view.tap) {
+      const action = this.view.tap(d.handle.key, this.state, this.derived);
+      if (action) {
+        this.apply(action);
+        if (blocked(this.level, this.state, this.derived, action)) {
+          this.play("rattle");
+          this.view.nudge(d.handle.key);
+        }
       }
     }
     if (!this.derived.solved) this.cueAt = this.time + (d.moved ? CUE_AFTER_MOVE_S : CUE_AFTER_TAP_S);

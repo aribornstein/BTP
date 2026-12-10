@@ -23,7 +23,7 @@
  */
 
 import type { BookPagesSurfaceQuad } from "../BookPagesSceneContracts";
-import { BOOK_H, BOOK_W, BtpBookFrame, SPINE_X } from "./BtpBookFrame";
+import { BOOK_H, BOOK_W, BtpBookFrame, POP_UP, SPINE_X } from "./BtpBookFrame";
 import type { BtpViewBasis } from "./BtpBookFrame";
 import { blocked, derive, initial, meta, nextCue, reduce, soundFor, stepHint, dropAccepted } from "./BtpEngine";
 import type { BtpAction, BtpSound, Derived, Level, SpreadState } from "./BtpEngine";
@@ -224,6 +224,8 @@ export class BtpBook {
   private hoverCache: vec3[] = [];
   /** World corners of the quad the book is currently posed on (for updatePose's deadband). */
   private poseCorners: vec3[] | null = null;
+  /** The quad the book was last framed from: a new spread re-frames it with its own pop-up. */
+  private quad: BookPagesSurfaceQuad | null = null;
   private grabPop = 0;
   private lastStopSound = -10;
   private lastHint = "";
@@ -446,21 +448,29 @@ export class BtpBook {
     return !!this.turn && this.turn.phase === "drag";
   }
 
+  /** The book frame for a quad, seen from the camera, with the current spread's pop-up. */
+  private makeFrame(quad: BookPagesSurfaceQuad): BtpBookFrame {
+    let view: BtpViewBasis | null = null;
+    if (this.camera) {
+      const ct = this.camera.getTransform();
+      view = { right: ct.right, up: ct.up };
+    }
+    const popUp = this.view && this.view.popUp ? this.view.popUp() : POP_UP;
+    return new BtpBookFrame(quad, view, undefined, undefined, popUp);
+  }
+
   /**
    * Map the spread onto a (re)framed book. Progress is kept when re-framing. Returns false
    * (and changes nothing) when the quad cannot carry a book.
    */
   place(quad: BookPagesSurfaceQuad): boolean {
     this.cancelGesture();
-    let view: BtpViewBasis | null = null;
-    if (this.camera) {
-      const ct = this.camera.getTransform();
-      view = { right: ct.right, up: ct.up };
-    }
-    const frame = new BtpBookFrame(quad, view);
+    // The spread first: its pop-up sizes the frame.
+    if (!this.view) this.view = this.makeView(this.level);
+    const frame = this.makeFrame(quad);
     this.refused = frame.invalidReason;
     if (!frame.valid) {
-      print(LOG_PREFIX + "framed area is not a book (" + frame.invalidReason + ", page " + frame.pageWidthCm.toFixed(1) + " cm); not placed");
+      print(LOG_PREFIX + "framed area is not a book (" + frame.invalidReason + ", page " + frame.paperPageCm.toFixed(1) + " cm); not placed");
       return false;
     }
     if (!this.view) this.view = this.makeView(this.level);
@@ -469,6 +479,7 @@ export class BtpBook {
       return false;
     }
     this.frame = frame;
+    this.quad = quad;
     this.poseCorners = quad.corners.map((c) => c);
     this.lifted = false;
     this.view.place(frame);
@@ -509,14 +520,10 @@ export class BtpBook {
       for (let i = 0; i < 4; i++) moved = Math.max(moved, quad.corners[i].distance(prev[i]));
       if (!(moved >= POSE_DEADBAND_CM)) return false;
     }
-    let view: BtpViewBasis | null = null;
-    if (this.camera) {
-      const ct = this.camera.getTransform();
-      view = { right: ct.right, up: ct.up };
-    }
-    const frame = new BtpBookFrame(quad, view);
+    const frame = this.makeFrame(quad);
     if (!frame.valid) return false;
     this.frame = frame;
+    this.quad = quad;
     this.poseCorners = quad.corners.map((c) => c);
     // repose() (every BtpViewBase spread, I-V) follows the frame without snapping in-flight eases.
     if (this.view.repose) this.view.repose(frame);
@@ -574,6 +581,14 @@ export class BtpBook {
     this.level = level;
     this.resetProgress();
     if (this.frame) {
+      // Re-frame the same book with this spread's own pop-up (the page itself has not moved).
+      if (this.quad) {
+        const frame = this.makeFrame(this.quad);
+        if (frame.valid) {
+          this.frame = frame;
+          this.layoutStatic(frame);
+        }
+      }
       view.place(this.frame);
       view.setVisible(this.placed);
     }

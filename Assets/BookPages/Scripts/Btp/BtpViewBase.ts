@@ -226,9 +226,9 @@ export abstract class BtpViewBase {
     }
   }
 
-  /** Scale for Jo's props on this book (she authored them for a JO_PAGE_CM page). */
+  /** Scale for Jo's props on this book (she authored them for a JO_PAGE_CM page), popped up. */
   protected joScale(f: BtpBookFrame): number {
-    return f.pageWidthCm / JO_PAGE_CM;
+    return (f.paperPageCm / JO_PAGE_CM) * f.popUp;
   }
 
   /** Standing on the page, front (+Z) toward the reader, up along the page normal. */

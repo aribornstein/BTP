@@ -103,6 +103,9 @@ export interface BtpSpreadView {
   /** Optional: how high (cm above the page) the spread's tallest prop reaches, so the book's
    *  text can float clear of it. */
   propTopCm?(): number;
+  /** Optional: how much larger than the page this spread's props stand (default POP_UP). A spread
+   *  with many props, or with props that must match page-scaled art, asks for less. */
+  popUp?(): number;
   /** Pose everything from state; dt in seconds. */
   update(state: SpreadState, derived: Derived, drag: BtpDragView | null, dt: number): void;
   /** Visible refusal (the engine said no, or a drop was refused). */

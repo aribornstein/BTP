@@ -26,7 +26,7 @@ class V {
 }
 (globalThis as any).vec3 = V;
 
-const { BtpBookFrame } = await import("../Assets/BookPages/Scripts/Btp/BtpBookFrame.ts");
+const { BtpBookFrame, ROOM } = await import("../Assets/BookPages/Scripts/Btp/BtpBookFrame.ts");
 
 const near = (a: number, b: number, eps = 1e-3) => assert.ok(Math.abs(a - b) < eps, a + " vs " + b);
 
@@ -57,7 +57,7 @@ test("every corner order (4 rotations x 2 mirrors) gives the same reader frame",
     for (const mirror of [false, true]) {
       let c = [0, 1, 2, 3].map((i) => ring[(i + r) % 4]);
       if (mirror) c = [c[1], c[0], c[3], c[2]];
-      const f = new BtpBookFrame({ corners: c, normal: V.up(), hitCount: 4 }, tableView);
+      const f = new BtpBookFrame({ corners: c, normal: V.up(), hitCount: 4 }, tableView, 0.5, 2.0, 1, 1);
       assert.ok(f.valid, "rotation " + r + " mirror " + mirror);
       checkReaderFrame(f);
     }
@@ -66,14 +66,14 @@ test("every corner order (4 rotations x 2 mirrors) gives the same reader frame",
 
 test("seen straight down, the screen's up still names the far edge", () => {
   const down = { right: new V(1, 0, 0), up: new V(0, 0, -1) };
-  const f = new BtpBookFrame({ corners: [NR, NL, FL, FR], normal: V.up(), hitCount: 4 }, down);
+  const f = new BtpBookFrame({ corners: [NR, NL, FL, FR], normal: V.up(), hitCount: 4 }, down, 0.5, 2.0, 1, 1);
   checkReaderFrame(f);
 });
 
 test("a page facing the viewer (the projector's fallback) stands upright, far edge on top", () => {
   // Vertical plane at z = -45 facing +z; the projector returns the viewer-facing normal.
   const c = [new V(15, -10, -45), new V(-15, -10, -45), new V(-15, 10, -45), new V(15, 10, -45)];
-  const f = new BtpBookFrame({ corners: c, normal: new V(0, 0, 1), hitCount: 0 }, { right: new V(1, 0, 0), up: new V(0, 1, 0) });
+  const f = new BtpBookFrame({ corners: c, normal: new V(0, 0, 1), hitCount: 0 }, { right: new V(1, 0, 0), up: new V(0, 1, 0) }, 0.5, 2.0, 1, 1);
   assert.ok(f.valid);
   near(f.normal.z, 1);
   near(f.toWorld(0, 0).y, 10); // far edge = top
@@ -110,4 +110,24 @@ test("degenerate, tiny and lopsided quads are refused with a reason", () => {
   assert.equal(sliver.invalidReason, "shape");
   const ok = new BtpBookFrame({ corners: [FL, FR, NR, NL], normal: V.up(), hitCount: 4 });
   assert.equal(ok.invalidReason, "");
+});
+
+test("pop-up: props grow by popUp, the stage (and every gap) by popUp x ROOM, from the near edge", () => {
+  const paper = new BtpBookFrame({ corners: [FL, FR, NR, NL], normal: V.up(), hitCount: 4 }, tableView, 0.5, 2.0, 1, 1);
+  const stage = new BtpBookFrame({ corners: [FL, FR, NR, NL], normal: V.up(), hitCount: 4 }, tableView, 0.5, 2.0, 1.6);
+  const room = 1.6 * ROOM;
+  // The stage page, and every gap between two book points, grows popUp x ROOM...
+  near(stage.pageWidthCm, room * paper.pageWidthCm);
+  near(stage.distanceCm(100, 300, 800, 300), room * paper.distanceCm(100, 300, 800, 300));
+  // ...while the props grow popUp only: more space between them than before.
+  near(stage.propScale, 1.6 * paper.propScale);
+  near(stage.paperPageCm, paper.pageWidthCm);
+  assert.ok(room > 1.6);
+  // The near edge's middle stays put; the far edge moves away from the reader.
+  const nearMid = (f: BtpBookFrame) => f.toWorld(450, 600);
+  near(stage.toWorld(450, 600).distance(nearMid(paper)), 0);
+  assert.ok(stage.toWorld(450, 0).sub(paper.toWorld(450, 0)).dot(paper.towardReader) < -1);
+  // A paper too small to be a book is refused, however large its stage would be.
+  const tiny = [new V(-3, 0, -2), new V(3, 0, -2), new V(3, 0, 2), new V(-3, 0, 2)];
+  assert.equal(new BtpBookFrame({ corners: tiny, normal: V.up(), hitCount: 4 }, null, 0.5, 2.0, 3).valid, false);
 });

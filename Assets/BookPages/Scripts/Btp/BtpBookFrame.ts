@@ -25,6 +25,18 @@ export const BOOK_H = 600;
 export const SPINE_X = 450;
 /** Prop GLBs are authored for a page this wide (cm); see Assets/GeneratedMeshes/Btp*.glb. */
 export const PROP_REFERENCE_PAGE_CM = 15;
+/**
+ * Pop-up: the props stand this much larger than the paper alone would make them (their size,
+ * their heights above the page and the pinch targets).
+ */
+export const POP_UP = 1.6;
+/**
+ * Extra room: the stage (where things stand, the space between them, the page art) grows this
+ * much more than the props do, so the spread is POP_UP x ROOM larger than the paper (2.0) while
+ * the props are POP_UP (1.6). The stage keeps the book's near edge and centre line and grows away
+ * from the reader and out to the sides. Validity is still judged on the real paper.
+ */
+export const ROOM = 1.25;
 /** Smallest believable spread: the props shrink to half size at most (a 7.5 cm page), so a
  * spread narrower than two such pages would overflow. Depth and shape limits besides. */
 const MIN_SPREAD_W_CM = 2 * PROP_REFERENCE_PAGE_CM * 0.5;
@@ -50,8 +62,14 @@ export class BtpBookFrame {
   readonly towardReader: vec3;
   /** Angle between the measured page normal and world up (degrees), before any snap. */
   readonly tiltDeg: number;
-  /** Prop scale: measured page width / the width the props were authored for. */
+  /** Prop scale: stage page width / the width the props were authored for. */
   readonly propScale: number;
+  /** How much larger than the paper the props are (POP_UP unless the spread says). */
+  readonly popUp: number;
+  /** How much larger than the paper the stage is: popUp x room. */
+  readonly stageScale: number;
+  /** The real paper's page width in cm (what the frame was measured from). */
+  readonly paperPageCm: number;
   /**
    * False when the quad cannot carry a book: narrower than MIN_SPREAD_W_CM or shallower than
    * MIN_SIDE_CM, a spread more
@@ -74,7 +92,7 @@ export class BtpBookFrame {
    * seen straight down and a page facing the viewer alike. Without it (or when the screen
    * axes lie edge-on to the page) the corner order is trusted.
    */
-  constructor(quad: BookPagesSurfaceQuad, view: BtpViewBasis | null = null, minScale = 0.5, maxScale = 2.0) {
+  constructor(quad: BookPagesSurfaceQuad, view: BtpViewBasis | null = null, minScale = 0.5, maxScale = 2.0, popUp = POP_UP, room = ROOM) {
     let n = quad.normal.normalize();
     // A fitted plane within LEVEL_SNAP_DEG of level is noise from the depth hits (page curl,
     // a soft tablecloth), so stand the props on true vertical instead.
@@ -107,9 +125,15 @@ export class BtpBookFrame {
       }
     }
     this.normal = n;
-    this.center = tl.add(tr).add(br).add(bl).uniformScale(0.25);
-    this.across = flat(tr.sub(tl).add(br.sub(bl)).uniformScale(0.5));
-    this.down = flat(bl.sub(tl).add(br.sub(tr)).uniformScale(0.5));
+    const paperCenter = tl.add(tr).add(br).add(bl).uniformScale(0.25);
+    const paperAcross = flat(tr.sub(tl).add(br.sub(bl)).uniformScale(0.5));
+    const paperDown = flat(bl.sub(tl).add(br.sub(tr)).uniformScale(0.5));
+    // The stage: the paper grown by popUp x ROOM, its near edge kept where the paper's is.
+    this.popUp = popUp;
+    this.stageScale = popUp * room;
+    this.across = paperAcross.uniformScale(this.stageScale);
+    this.down = paperDown.uniformScale(this.stageScale);
+    this.center = paperCenter.sub(paperDown.uniformScale(0.5 * (this.stageScale - 1)));
 
     this.right = this.across.length > 1e-4 ? this.across.normalize() : vec3.right();
     // Orthonormal "toward reader" so rotations are clean even if the crop was skewed.
@@ -122,8 +146,9 @@ export class BtpBookFrame {
     this.vv = this.down.dot(this.down);
     this.det = this.uu * this.vv - this.uv * this.uv;
 
-    const w = this.across.length;
-    const h = this.down.length;
+    // The paper itself decides whether this is a book.
+    const w = paperAcross.length;
+    const h = paperDown.length;
     // det = |across|^2 |down|^2 sin^2(angle): compare in that normalized form.
     const sin2 = w > 1e-4 && h > 1e-4 ? this.det / (w * w * h * h) : 0;
     const bigEnough = w >= MIN_SPREAD_W_CM && h >= MIN_SIDE_CM;
@@ -131,11 +156,11 @@ export class BtpBookFrame {
     this.invalidReason = !bigEnough ? "small" : !shapely ? "shape" : "";
     this.valid = this.invalidReason === "";
 
-    const pageWidthCm = this.across.length * 0.5;
-    this.propScale = Math.min(maxScale, Math.max(minScale, pageWidthCm / PROP_REFERENCE_PAGE_CM));
+    this.paperPageCm = paperAcross.length * 0.5;
+    this.propScale = popUp * Math.min(maxScale, Math.max(minScale, this.paperPageCm / PROP_REFERENCE_PAGE_CM));
   }
 
-  /** Page width in cm (half the spread). */
+  /** Stage page width in cm (half the spread, popped up). */
   get pageWidthCm(): number {
     return this.across.length * 0.5;
   }

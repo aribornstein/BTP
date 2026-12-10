@@ -15,7 +15,7 @@
 import type { BtpBookFrame } from "./BtpBookFrame";
 import { APPLE_STOP } from "./BtpEngine";
 import type { BtpActionId, Derived, ReflectionDerived, ReflectionState, SpreadState } from "./BtpEngine";
-import { CUE, WARM, dim, meshObject, setGlow, unitBox, unitSphere } from "./BtpPrims";
+import { BRASS, CUE, WARM, dim, meshObject, setGlow, unitBox, unitSphere } from "./BtpPrims";
 import type { BtpDragView, BtpHandle, BtpSpreadView } from "./BtpSpreadTypes";
 import { BtpViewBase, Piece, findChild, lerp } from "./BtpViewBase";
 
@@ -70,6 +70,10 @@ export class BtpReflection extends BtpViewBase implements BtpSpreadView {
 
   private appleVis = 0;
   private mirrorVis = 0;
+  /** The bird as last drawn (book coordinates, z = height in cm), so a release glides instead of jumping. */
+  private birdPos: vec3 | null = null;
+  private birdRot: quat | null = null;
+  private birdScale = 0;
   private knobTr!: Transform;
   private knobMat: Material | null = null;
   private glintTr!: Transform;
@@ -209,7 +213,7 @@ export class BtpReflection extends BtpViewBase implements BtpSpreadView {
     return out;
   }
 
-  probe(point: vec3, state: SpreadState, _derived: Derived): { key: string; action: { id: BtpActionId; value?: number } } | null {
+  probe(point: vec3, state: SpreadState, _derived: Derived): { key: string; action: { id: BtpActionId; value?: number }; say?: string } | null {
     const f = this.frame;
     const s = state as ReflectionState;
     if (!f || !this.built || s.stop) return null;
@@ -311,7 +315,7 @@ export class BtpReflection extends BtpViewBase implements BtpSpreadView {
     this.layoutLink(f, ghostAt, this.stop.tr.getWorldPosition().add(f.normal.uniformScale(0.8 * J)), linkK);
 
     // The bird: at the gutter, carried, inside the mirror, or flying out with a shard.
-    this.layoutBird(f, s, d, drag, J, stand, oval);
+    this.layoutBird(f, s, d, drag, J, stand, oval, ease(12));
 
     // The bowler, a quiet prop on the left page.
     this.pose(this.bowler, at(BOWLER.x, BOWLER.y, 0), quat.angleAxis(0.5, f.normal).multiply(stand), J * 0.8);
@@ -319,7 +323,7 @@ export class BtpReflection extends BtpViewBase implements BtpSpreadView {
   }
 
   private layoutBird(f: BtpBookFrame, s: ReflectionState, d: ReflectionDerived, drag: BtpDragView | null,
-    J: number, stand: quat, oval: vec3): void {
+    J: number, stand: quat, oval: vec3, k: number): void {
     const gutter = f.toWorld(GUTTER.x, GUTTER.y, 0);
     const carrying = !!drag && drag.id === "bird" && drag.moved && !!drag.carryWorld;
     let pos = gutter;
@@ -331,8 +335,8 @@ export class BtpReflection extends BtpViewBase implements BtpSpreadView {
       pos = drag!.carryWorld as vec3;
       const book = f.toBook(pos);
       // The bird stays in the hand for the whole carry; over the glass the halo says it would
-      // land (it flies in only when let go).
-      if (s.mirror >= 0.78 && this.inSeat("bird", book)) halo = 0.7;
+      // land (it flies in only when let go). The engine's own test, so halo and seat agree.
+      if (d.latchVisible && this.inSeat("bird", book)) halo = 0.7;
     } else if (s.bird === "mirror") {
       const t = this.celebrateT < 0 ? 0 : Math.min(1, this.celebrateT / 1.6);
       // Inside the glass: small and turned; when solved it flies back out to the gutter.
@@ -342,7 +346,18 @@ export class BtpReflection extends BtpViewBase implements BtpSpreadView {
       rot = quat.slerp(quat.angleAxis(Math.PI, f.normal).multiply(stand), stand, k);
       scale = lerp(0.5, 1, k) * J;
     }
-    this.pose(this.bird, pos, rot, scale);
+    // Let go: it glides from the fingers into the glass (small and turned) or back to the gutter,
+    // instead of appearing there. In the hand and during the solve flight it follows exactly.
+    const follow = carrying || flight >= 0 || !this.birdPos;
+    // In book coordinates, so a resting bird rides with the tracked page instead of trailing it.
+    const pb = f.toBook(pos);
+    this.birdPos = follow ? pb : vec3.lerp(this.birdPos!, pb, k);
+    // The turn eases only while it glides; at rest it takes the pose exactly, so it never lags a
+    // tracked page (the rotation is in world space, the glide in book space).
+    const gliding = !follow && this.birdPos!.distance(pb) > 0.5;
+    this.birdRot = !gliding || !this.birdRot ? rot : quat.slerp(this.birdRot, rot, k);
+    this.birdScale = follow ? scale : lerp(this.birdScale, scale, k);
+    this.pose(this.bird, f.toWorld(this.birdPos.x, this.birdPos.y, this.birdPos.z), this.birdRot, this.birdScale);
     // The shard of mirror rides out beside the bird (storyboard: offset -20, +26 book units) and
     // settles at the gutter as the flight ends: spread III's keepsake leaves with it.
     const home = f.toWorld(SHARD_AT.x, SHARD_AT.y, 0);
@@ -359,11 +374,12 @@ export class BtpReflection extends BtpViewBase implements BtpSpreadView {
     this.shard.tr.setWorldRotation(quat.angleAxis(-0.4, f.normal).multiply(stand));
     this.shard.tr.setWorldScale(vec3.one().uniformScale(Math.max(1e-4, J * shardK)));
     // A halo at the seat while the bird would land.
-    const seatReady = carrying && s.mirror >= 0.78 && d.latchVisible;
-    const glowK = halo > 0 ? halo : seatReady ? 0.25 + 0.1 * Math.sin(this.time * 5) : 0;
+    // Brass only over the glass when letting go would be taken (the book's socket agrees).
+    const glowK = halo;
     this.haloTr.setWorldPosition(oval);
     this.haloTr.setWorldScale(vec3.one().uniformScale(Math.max(1e-4, glowK > 0 ? 2.2 * J : 0)));
-    setGlow(this.haloMat, dim(CUE, glowK * 0.5));
+    // Brass, like the book's seat ring: letting go here will be taken.
+    setGlow(this.haloMat, dim(BRASS, glowK * 0.5));
   }
 
   private layoutLink(f: BtpBookFrame, a: vec3, b: vec3, k: number): void {

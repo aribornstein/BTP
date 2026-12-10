@@ -32,7 +32,7 @@
 
 import type { BtpBookFrame } from "./BtpBookFrame";
 import { type BtpActionId, type Derived, GRAVITY_REVERSED, GRAVITY_WEIGHTLESS, type SmokeDerived, type SmokeState, type SpreadState, TRAIN_ALIGN, gravityName, otherSide } from "./BtpEngine";
-import { BRASS, HANDLE, IVORY, LEFT_TINT, RIGHT_TINT, WARM, dim, meshObject, setGlow, unitBox, unitCylinder, unitRing, unitSphere } from "./BtpPrims";
+import { BRASS, IVORY, LEFT_TINT, RIGHT_TINT, WARM, dim, meshObject, setGlow, unitBox, unitCylinder, unitRing, unitSphere } from "./BtpPrims";
 import type { BtpDragView, BtpHandle, BtpSpreadView } from "./BtpSpreadTypes";
 import { BtpViewBase, Piece, lerp } from "./BtpViewBase";
 
@@ -107,6 +107,21 @@ const APPLE_RED = new vec4(1.0, 0.42, 0.36, 1);
 const SMOKE = new vec4(0.86, 0.88, 0.95, 1);
 const EMBER = new vec4(1.0, 0.45, 0.12, 1);
 const STEEL = new vec4(0.92, 0.94, 1, 1);
+/**
+ * Each generated prop's own colour (the average of its baked base-colour texture), for the glow
+ * floor that keeps it visible on the additive display without washing its texture out. The
+ * train and clock are dark wood and iron: their floors are lifted toward a lighter shade of
+ * the same hue, or they vanish against the table.
+ */
+const TEX = {
+  fireplace: new vec3(0.48, 0.41, 0.38),
+  mirror: new vec3(0.69, 0.54, 0.37),
+  train: new vec3(0.62, 0.52, 0.48),
+  clock: new vec3(0.62, 0.53, 0.4),
+  dove: new vec3(0.79, 0.64, 0.57),
+  shard: new vec3(0.56, 0.76, 0.77),
+  apple: new vec3(0.5, 0.59, 0.11),
+};
 const COAL = new vec4(0.55, 0.6, 0.75, 1);
 
 interface Room {
@@ -234,7 +249,7 @@ export class BtpSmoke extends BtpViewBase implements BtpSpreadView {
 
     // Left room: the fireplace, and the grate in its mouth.
     this.fireplace = this.piece("Fireplace", this.root, 0);
-    if (!this.prop(this.firePrefab, this.fireplace.obj, IVORY, 0.28)) this.stand(this.fireplace.obj, dim(IVORY, 0.4), [
+    if (!this.joProp(this.firePrefab, this.fireplace.obj, 0.4, TEX.fireplace)) this.stand(this.fireplace.obj, dim(IVORY, 0.4), [
       // [x, y, z, w, h, d] in cm: jambs, lintel and mantel shelf (the opening faces -Z, the reader).
       [-2.4, 1.6, 0, 0.9, 3.2, 1.6],
       [2.4, 1.6, 0, 0.9, 3.2, 1.6],
@@ -243,7 +258,7 @@ export class BtpSmoke extends BtpViewBase implements BtpSpreadView {
       [0, 0.06, -0.55, 4.0, 0.12, 0.6],
     ]);
     this.grate = this.piece("Grate", this.root, 0.1);
-    this.grateMat = this.glow(dim(BRASS, 0.35));
+    this.grateMat = this.glow(dim(IVORY, 0.35));
     const grateRing = meshObject("GrateRing", this.grate.obj, ring, this.grateMat);
     grateRing.getTransform().setLocalScale(new vec3(2.4, 1, 1.5));
 
@@ -252,7 +267,7 @@ export class BtpSmoke extends BtpViewBase implements BtpSpreadView {
     const mirrorBody = global.scene.createSceneObject("MirrorBody");
     mirrorBody.setParent(this.mirror.obj);
     mirrorBody.getTransform().setLocalPosition(new vec3(0, -MIRROR_H / 2, 0));
-    if (!this.prop(this.mirrorPrefab, mirrorBody, gilt, 0.35)) this.stand(mirrorBody, dim(gilt, 0.75), [
+    if (!this.joProp(this.mirrorPrefab, mirrorBody, 0.5, TEX.mirror)) this.stand(mirrorBody, dim(gilt, 0.75), [
       [-1.45, MIRROR_H / 2, 0, 0.35, MIRROR_H, 0.35],
       [1.45, MIRROR_H / 2, 0, 0.35, MIRROR_H, 0.35],
       [0, 0.17, 0, 3.25, 0.35, 0.35],
@@ -262,7 +277,7 @@ export class BtpSmoke extends BtpViewBase implements BtpSpreadView {
 
     // The train: locomotive (generated, or a stand-in) with its coal wagon, hatch and coal.
     this.train = this.piece("Train", this.root, 0);
-    if (!this.prop(this.trainPrefab, this.train.obj, STEEL, 0.5)) this.standTrain(this.train.obj);
+    if (!this.joProp(this.trainPrefab, this.train.obj, 0.6, TEX.train)) this.standTrain(this.train.obj);
     const wagonMat = this.glow(dim(STEEL, 0.75));
     const wagon = meshObject("Wagon", this.train.obj, box, wagonMat);
     wagon.getTransform().setLocalPosition(new vec3(0, 0.75, HATCH_LOCAL_Z));
@@ -278,7 +293,7 @@ export class BtpSmoke extends BtpViewBase implements BtpSpreadView {
     hinge.setParent(this.train.obj);
     hinge.getTransform().setLocalPosition(new vec3(0.55, HATCH_LOCAL_Y, HATCH_LOCAL_Z));
     this.hatchPivot = hinge.getTransform();
-    this.hatchMat = this.glow(dim(BRASS, 0.5));
+    this.hatchMat = this.glow(dim(IVORY, 0.4));
     const lid = meshObject("Hatch", hinge, box, this.hatchMat);
     lid.getTransform().setLocalPosition(new vec3(-0.55, 0.04, 0));
     lid.getTransform().setLocalScale(new vec3(1.1, 0.08, 1.6));
@@ -294,7 +309,7 @@ export class BtpSmoke extends BtpViewBase implements BtpSpreadView {
 
     // Each room: a plumb line (bracket, line, bob), an apple to show which way gravity pulls,
     // and a readout naming its gravity.
-    this.plumbMat = this.glow(dim(BRASS, 0.6));
+    this.plumbMat = this.glow(dim(IVORY, 0.3));
     for (let i = 0; i < ROOMS.length; i++) {
       const top = this.piece("PlumbTop", this.root, 0.28);
       meshObject("Bracket", top.obj, sphere, this.plumbMat);
@@ -303,7 +318,7 @@ export class BtpSmoke extends BtpViewBase implements BtpSpreadView {
       const bob = this.piece("PlumbBob", this.root, 0.3);
       meshObject("Bob", bob.obj, sphere, this.plumbMat);
       const apple = this.piece("Apple", this.root, 0.35);
-      if (!this.prop(this.applePrefab, apple.obj, APPLE_RED, 0.5)) {
+      if (!this.joProp(this.applePrefab, apple.obj, 0.5, TEX.apple)) {
         const body = meshObject("AppleBody", apple.obj, sphere, this.glow(dim(APPLE_RED, 0.7)));
         body.getTransform().setLocalScale(new vec3(2.4, 2.6, 2.4));
       }
@@ -318,7 +333,7 @@ export class BtpSmoke extends BtpViewBase implements BtpSpreadView {
 
     // The clock, stopped at 12:43: a face and hands drawn in light.
     this.clock = this.piece("MantelClock", this.root, 0.12);
-    if (!this.prop(this.clockPrefab, this.clock.obj, IVORY, 0.25)) this.stand(this.clock.obj, dim(IVORY, 0.3), [
+    if (!this.joProp(this.clockPrefab, this.clock.obj, 0.55, TEX.clock)) this.stand(this.clock.obj, dim(IVORY, 0.3), [
       [0, 0.15, 0, 2.6, 0.3, 1.2],
       [0, 1.3, 0, 2.0, 2.2, 1.0],
     ]);
@@ -333,7 +348,7 @@ export class BtpSmoke extends BtpViewBase implements BtpSpreadView {
 
     // The dove and the ember it brings.
     this.dove = this.piece("Dove", this.root, 0);
-    this.prop(this.dovePrefab, this.dove.obj, new vec4(1, 1, 1, 1), 0.8);
+    this.joProp(this.dovePrefab, this.dove.obj, 0.45, TEX.dove);
     this.emberMat = this.glow(EMBER);
     this.ember = this.piece("Ember", this.root, 0);
     meshObject("EmberCore", this.ember.obj, sphere, this.emberMat);
@@ -348,7 +363,7 @@ export class BtpSmoke extends BtpViewBase implements BtpSpreadView {
 
     // The mirror shard (spread II's keepsake) on the open spine; the ember comes home to it.
     this.shard = this.piece("Shard", this.root, 0.36);
-    if (!this.prop(this.shardPrefab, this.shard.obj, new vec4(0.8, 0.9, 1, 1), 0.45)) {
+    if (!this.joProp(this.shardPrefab, this.shard.obj, 0.6, TEX.shard)) {
       this.shardMat = this.glow(dim(new vec4(0.8, 0.9, 1, 1), 0.6));
       const sh = meshObject("ShardStandIn", this.shard.obj, box, this.shardMat);
       sh.getTransform().setLocalPosition(new vec3(0, 0.6, 0));
@@ -363,14 +378,14 @@ export class BtpSmoke extends BtpViewBase implements BtpSpreadView {
     try {
       const t = obj.createComponent("Component.Text") as Text;
       t.text = "";
-      t.size = 32;
+      t.size = 48;
       t.horizontalAlignment = HorizontalAlignment.Center;
       t.verticalAlignment = VerticalAlignment.Center;
       t.horizontalOverflow = HorizontalOverflow.Shrink;
       t.verticalOverflow = VerticalOverflow.Shrink;
       t.twoSided = true;
       t.enableRichText = false;
-      t.worldSpaceRect = Rect.create(-4.5, 4.5, -0.8, 0.8);
+      t.worldSpaceRect = Rect.create(-6, 6, -1, 1);
       return t;
     } catch (e) {
       print("[BtpSpread_WeightOfSmoke] gravity readout unavailable: " + e);
@@ -470,17 +485,26 @@ export class BtpSmoke extends BtpViewBase implements BtpSpreadView {
   tap(key: string, state: SpreadState, derived: Derived): { id: BtpActionId; value?: number } | null {
     const d = derived as SmokeDerived;
     if (key === "mirror") return { id: "mirror", value: 1 };
-    if (key === "wagon" || (key === "train" && d.aligned)) return { id: "hatch", value: 1 };
+    // The locomotive asks for the hatch too: before it is aligned that is a "not yet" (coral and a
+    // thread to what comes first), never a dead touch.
+    // Once open, the hatch is done: a tap on it is no longer a question (not a refusal either).
+    if ((key === "wagon" || key === "train") && !(state as SmokeState).hatch) return { id: "hatch", value: 1 };
     return null;
   }
 
+  /** The stovepipe arch is the spread's tallest prop: the book's text stands above it. */
+  propTopCm(): number {
+    const f = this.frame;
+    return f ? (PIPE_H + PIPE_R + 0.5) * f.propScale : 0;
+  }
+
   /** Taps: the mirror turns a quarter, the coal wagon opens its hatch. */
-  probe(point: vec3, state: SpreadState, derived: Derived): { key: string; action: { id: BtpActionId; value?: number } } | null {
+  probe(point: vec3, state: SpreadState, derived: Derived): { key: string; action: { id: BtpActionId; value?: number }; say?: string } | null {
     const f = this.frame;
     if (!f || !this.built || this.arriving) return null;
     const S = f.propScale;
     if (point.distance(this.mirror.tr.getWorldPosition()) < Math.max(3, 2.6 * S)) return { key: "mirror", action: { id: "mirror", value: 1 } };
-    if (point.distance(this.hatchWorld()) < Math.max(3.5, 3 * S)) return { key: "wagon", action: { id: "hatch", value: 1 } };
+    if (!(state as SmokeState).hatch && point.distance(this.hatchWorld()) < Math.max(3.5, 3 * S)) return { key: "wagon", action: { id: "hatch", value: 1 } };
     return null;
   }
 
@@ -619,16 +643,17 @@ export class BtpSmoke extends BtpViewBase implements BtpSpreadView {
     this.hatchOpen = lerp(this.hatchOpen, s.hatch ? 1 : 0, snap ? 1 : 1 - Math.exp(-8 * dt));
     this.hatchPivot.setLocalRotation(quat.angleAxis(-this.hatchOpen * 1.9 + this.shake("wagon", 0.25), vec3.forward()));
     const hatchNext = !this.arriving && d.weightless && d.aligned && !s.hatch;
-    setGlow(this.hatchMat, hatchNext ? dim(HANDLE, 0.8 + 0.2 * this.breathe) : dim(BRASS, s.hatch ? 0.35 : 0.5));
+    // Brass only once opened (done); next, it breathes ivory under the book's cyan cue.
+    setGlow(this.hatchMat, s.hatch ? dim(BRASS, 0.5) : hatchNext ? dim(IVORY, 0.6 + 0.3 * this.breathe) : dim(IVORY, 0.4));
     this.updateCoal(f, s, d, dt);
 
     // ---- the dashed line from the stovepipe's mouth: gold when the hatch is under it ----
     this.updateDashes(f, d);
     setGlow(this.pipeMat, dim(IVORY, this.coalInPipe ? 0.5 : 0.32));
 
-    // ---- grate: dull brass, then coal, then fire ----
+    // ---- grate: ivory, brass once the coal is in it (done), then fire ----
     const flicker = 0.75 + 0.25 * Math.sin(this.time * 11) * Math.sin(this.time * 7.3);
-    setGlow(this.grateMat, s.lit ? dim(EMBER, 0.75 * flicker) : dim(BRASS, s.coal === "grate" ? 0.5 : 0.35));
+    setGlow(this.grateMat, s.lit ? dim(EMBER, 0.75 * flicker) : s.coal === "grate" ? dim(BRASS, 0.5) : dim(IVORY, 0.35));
 
     this.updateDove(f, s, drag, dt, snap);
     this.updateSmoke(f, s);
@@ -709,7 +734,7 @@ export class BtpSmoke extends BtpViewBase implements BtpSpreadView {
     this.pose(r.apple, pos, r.appleRot, APPLE_SCALE * S);
   }
 
-  /** A room's readout under its plumb line: that room's gravity, brass when it is not normal. */
+  /** A room's readout under its plumb line: that room's gravity, brighter when it is not normal. */
   private updateReadout(f: BtpBookFrame, r: Room, g: number): void {
     if (!r.readout) return;
     const S = f.propScale;
@@ -717,16 +742,18 @@ export class BtpSmoke extends BtpViewBase implements BtpSpreadView {
     if (text !== r.readoutText) {
       r.readoutText = text;
       r.readout.text = text;
-      r.readout.textFill.color = text === "Gravity normal" ? new vec4(0.85, 0.82, 0.74, 1) : new vec4(1.0, 0.78, 0.4, 1);
+      r.readout.textFill.color = text === "Gravity normal" ? new vec4(0.75, 0.73, 0.68, 1) : new vec4(1.0, 0.96, 0.9, 1);
     }
     const tr = r.readoutObj.getTransform();
-    tr.setWorldPosition(f.toWorld(r.plumbX + 10, r.plumbY + 70, 0.9 * S));
+    // Inset from the page edges so the wider, larger text is never cut at the outer edge.
+    tr.setWorldPosition(f.toWorld(Math.min(740, Math.max(160, r.plumbX + 10)), r.plumbY + 70, 0.9 * S));
     // Standing on the page, leaning back toward the reader so it reads from above.
     const lean = (40 * Math.PI) / 180;
     const facing = f.towardReader.uniformScale(Math.cos(lean)).add(f.normal.uniformScale(Math.sin(lean)));
     const textUp = f.normal.uniformScale(Math.cos(lean)).sub(f.towardReader.uniformScale(Math.sin(lean)));
     tr.setWorldRotation(quat.lookAt(facing, textUp));
-    tr.setWorldScale(vec3.one().uniformScale(0.9 * S * this.revealK({ delay: 0.5 })));
+    // About the size of the book's own step text, so it reads at arm's length.
+    tr.setWorldScale(vec3.one().uniformScale(2.6 * S * this.revealK({ delay: 0.5 })));
   }
 
   /** The train follows the gravity of the room its locomotive is in; held level once lit. */

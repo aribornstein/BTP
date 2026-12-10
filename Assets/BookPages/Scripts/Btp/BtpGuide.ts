@@ -81,7 +81,7 @@ export function detentHit<T extends { to: number; within: number }>(start: numbe
  * The gesture as two or three words. `right` and `toward` are how far the cued path runs along
  * the page's right and toward the reader; `verb` is a handle's own word, which wins.
  */
-export function gestureWords(kind: "slide" | "hinge" | "carry" | "dial", axis: "x" | "y" | "z" | undefined, right: number, toward: number, verb?: string): string {
+export function gestureWords(kind: "slide" | "hinge" | "carry" | "dial", axis: "x" | "y" | "z" | undefined, right: number | null, toward: number | null, verb?: string): string {
   if (verb) return verb;
   switch (kind) {
     case "carry":
@@ -92,6 +92,8 @@ export function gestureWords(kind: "slide" | "hinge" | "carry" | "dial", axis: "
       return "turn along the arc";
     case "slide":
       if (axis === "z") return "lift up";
+      // No path to read a direction from (already at its cued end): no direction word.
+      if (right === null || toward === null) return "slide";
       if (axis === "y") return toward >= 0 ? "pull toward you" : "push away";
       return right >= 0 ? "slide right" : "slide left";
   }
@@ -102,4 +104,23 @@ export function carryPull(sinceMoveS: number, settleS = 0.12): number {
   if (sinceMoveS <= 0) return 1;
   const k = Math.min(1, sinceMoveS / settleS);
   return 1 - k * k * (3 - 2 * k);
+}
+
+/**
+ * How long the player must be idle before a text hint (s). The same text again waits longest
+ * (the step's line, said at the hand-off, counts as given); otherwise the very first hint of a
+ * spread comes sooner than later ones.
+ */
+export function hintWait(text: string, lastHint: string, hintsGiven: number, first: number, later: number, repeat: number): number {
+  if (text === lastHint) return repeat;
+  return hintsGiven === 0 ? first : later;
+}
+
+/**
+ * Whether the ghost acts the cued move out: always on the game's very first step (it teaches
+ * the ghost), once as each step begins (until `ghostUntil`), and again after a stall or a hint.
+ */
+export function shouldRehearse(o: { cued: boolean; firstOfGame: boolean; hinted: boolean; idle: number; idleAfter: number; time: number; ghostUntil: number }): boolean {
+  if (!o.cued) return false;
+  return o.firstOfGame || o.hinted || o.idle >= o.idleAfter || o.time < o.ghostUntil;
 }

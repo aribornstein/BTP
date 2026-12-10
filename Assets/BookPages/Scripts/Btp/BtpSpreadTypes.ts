@@ -110,12 +110,9 @@ export interface BtpSpreadView {
   /** Start the solve celebration. */
   celebrate(): void;
   /**
-   * A tap that grabbed nothing, near a part that exists but cannot move yet (e.g. a locked
-   * door): the action to try, so the engine can say why not. Null when nothing is near.
-   */
-  /**
-   * A part that cannot move yet, near the point: the action the engine answers (or, with
-   * `say`, the line to show instead of asking the engine).
+   * A pinch that grabbed no handle, near a part with something to say: the action to try (or,
+   * with `say`, the line to show instead). The controller asks BtpEngine.actionTakes whether it
+   * is a working tap (spread IV's mirror) or a "not yet" (a locked door). Null when nothing is near.
    */
   probe(point: vec3, state: SpreadState, derived: Derived): { key: string; action: { id: BtpActionId; value?: number }; say?: string } | null;
   /**

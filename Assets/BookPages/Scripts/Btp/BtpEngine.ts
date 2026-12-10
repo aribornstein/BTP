@@ -597,6 +597,17 @@ export function dropAccepted(level: Level, state: SpreadState, id: BtpActionId):
   return beatCount(derive(level, r.state)) > beatCount(derive(level, state));
 }
 
+/**
+ * Whether an action would do something: the state changes and the mechanism does not refuse
+ * it. A view's probe can be a working tap (spread IV's mirror and hatch) or a "not yet" (a
+ * locked door); the controller tells them apart with this rather than by which view offered it.
+ */
+export function actionTakes(level: Level, state: SpreadState, action: BtpAction): boolean {
+  const r = reduce(level, state, action);
+  if (blocked(level, r.state, derive(level, r.state), action)) return false;
+  return (Object.keys(r.state) as (keyof SpreadState)[]).some((k) => state[k] !== r.state[k]);
+}
+
 /** game.js `blocked`: the push is refused by the mechanism (shake + dull rattle). */
 export function blocked(level: Level, state: SpreadState, derived: Derived, action: BtpAction): boolean {
   if (level === 3) return blockedSmoke(state as SmokeState, derived as SmokeDerived, action);
@@ -689,7 +700,7 @@ export function stepHint(level: Level, state: SpreadState, derived: Derived): st
     case "2:shard-aim":
       return "Slide the shard sideways until its beam lands on the ice.";
     case "2:ice":
-      return "The ice has split. Pull the casing left.";
+      return "The ice has split. Slide the casing left.";
     case "3:mirror":
       if (s.hatch && s.coal === "wagon")
         return s.gravity === GRAVITY_REVERSED

@@ -80,7 +80,7 @@ function readVec(pass: any, name: string): vec3 | null {
  * textured one in its material's tint x `floor` (see JO_TEXTURE_TINTS); and a surface Jo made
  * glow (sun, lamp, fire, ember) keeps her emissive wherever that is brighter.
  */
-export function lightJoProp(obj: SceneObject, floor: number): void {
+export function lightJoProp(obj: SceneObject, floor: number, tint?: vec3): void {
   const visit = (o: SceneObject) => {
     const rmvs = o.getComponents("Component.RenderMeshVisual") as RenderMeshVisual[];
     for (const rmv of rmvs) {
@@ -89,7 +89,8 @@ export function lightJoProp(obj: SceneObject, floor: number): void {
       for (let i = 0; i < n; i++) {
         const src = rmv.getMaterial(i);
         if (!src) continue;
-        let byFloor = joLitCache.get(src);
+        // A per-prop tint (a texture's measured colour) bypasses the shared cache.
+        let byFloor = tint ? new Map<number, Material>() : joLitCache.get(src);
         if (!byFloor) {
           byFloor = new Map<number, Material>();
           joLitCache.set(src, byFloor);
@@ -109,7 +110,7 @@ export function lightJoProp(obj: SceneObject, floor: number): void {
           // no texture input
         }
         const base = readVec(pass, "baseColorFactor") || readVec(pass, "baseColor") || new vec3(1, 1, 1);
-        const colour = textured ? joTextureTint(src.name) : base;
+        const colour = textured ? tint || joTextureTint(src.name) : base;
         const own = readVec(pass, "emissiveFactor") || new vec3(0, 0, 0);
         const g = new vec3(
           Math.max(own.x, colour.x * floor),
@@ -214,11 +215,11 @@ export abstract class BtpViewBase {
   }
 
   /** One of Jo's props under `parent`, in her colours with a light floor. */
-  protected joProp(prefab: ObjectPrefab | null, parent: SceneObject, floor = 0.35): SceneObject | null {
+  protected joProp(prefab: ObjectPrefab | null, parent: SceneObject, floor = 0.35, tint?: vec3): SceneObject | null {
     if (!prefab) return null;
     try {
       const obj = prefab.instantiate(parent);
-      lightJoProp(obj, floor);
+      lightJoProp(obj, floor, tint);
       return obj;
     } catch (e) {
       print(this.logPrefix + "prop failed: " + e);

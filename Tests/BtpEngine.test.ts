@@ -381,3 +381,21 @@ test("a drop is accepted exactly when it earns a beat, for each of the five carr
   s4 = E.reduce(4, s4, a("time", 0)).state;
   assert.equal(E.dropAccepted(4, s4, "ember"), true);
 });
+
+test("a probe is a working tap only when the engine takes it", () => {
+  assert.equal(E.actionTakes(3, E.initial(3), { id: "mirror", value: 1 }), true, "spread IV: the mirror turns a quarter (success, not a refusal)");
+  assert.equal(E.actionTakes(0, E.initial(0), { id: "door", value: 0.5 }), false, "spread I: the locked door is a 'not yet'");
+  assert.equal(E.actionTakes(1, E.initial(1), { id: "latch", value: 0.5 }), false, "spread II: the hidden latch is a 'not yet'");
+  assert.equal(E.actionTakes(2, E.initial(2), { id: "ice", value: 0.5 }), false, "spread III: the frozen casing is a 'not yet'");
+  assert.equal(E.actionTakes(2, E.initial(2), { id: "valve", value: 0.5 }), false, "spread III: the valve under the fire is a 'not yet'");
+});
+
+test("spread IV's hatch and mirror taps: working only when the engine takes them", () => {
+  const w = { ...(E.initial(3) as E.SmokeState), gravity: E.GRAVITY_WEIGHTLESS };
+  const hatch = { id: "hatch" as const, value: 1 };
+  assert.equal(E.actionTakes(3, { ...w, trainX: 0.05 }, hatch), false, "the hatch is not under the stovepipe yet: 'not yet'");
+  assert.equal(E.actionTakes(3, { ...w, trainX: E.TRAIN_ALIGN }, hatch), true, "lined up: the hatch opens");
+  assert.equal(E.actionTakes(3, { ...w, trainX: E.TRAIN_ALIGN, hatch: true }, hatch), false, "already open: nothing to do (the view offers no tap then)");
+  const lit = { ...w, trainX: E.TRAIN_ALIGN, hatch: true, coal: "grate" as const };
+  assert.equal(E.actionTakes(3, lit, { id: "mirror", value: 1 }), false, "the coal is in the grate: the mirror is locked");
+});

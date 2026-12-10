@@ -107,6 +107,8 @@ export const SEARCH_HZ = 4;
  * or turns (image size does), and a different object of another size is refused.
  */
 export const SIZE_TOLERANCE = 1.6;
+/** A one-line tracker summary goes to the log this often (s) while tracking. */
+const TELEMETRY_EVERY_S = 2;
 /**
  * Velocity lead: the glide toward the target trails a moving book by about its speed / followSpeed,
  * so a moving target is aimed that far ahead (book centre velocity, smoothed). None below
@@ -181,6 +183,15 @@ export class BookPagesEdgeSnap {
   onTrackingLost: (() => void) | null = null;
   /** The book was found again after onTrackingLost. */
   onTrackingFound: (() => void) | null = null;
+  /**
+   * True while the player's hand is working on the book (a grab or a page turn): the hand covers
+   * the book in the camera, so corrections are held (the book stays put) until it lets go.
+   */
+  holdPose: (() => boolean) | null = null;
+  private holding = false;
+  /** Telemetry for the device log (TELEMETRY_EVERY_S). */
+  private detStats = { primary: 0, fallback: 0 };
+  private telem = { frames: 0, applied: 0, reasons: {} as Record<string, number>, nextAt: -1 };
   /** Placed page size (cm): the real-size check for candidates. */
   private refWidthCm = 0;
   private refHeightCm = 0;
@@ -260,7 +271,7 @@ export class BookPagesEdgeSnap {
           // The model (when set) first, the classic edge detector whenever it has nothing.
           // A weak model result also falls back, rather than blocking the edge detector.
           detector: withFallbackDetector(() => (this.model ? this.model.detector : null), createLocalEdgesDetector(),
-            DEFAULT_TRACKER_CONFIG.minConfidence),
+            DEFAULT_TRACKER_CONFIG.minConfidence, this.detStats),
           // Never give up: a lost book is searched for (slowly, after SEARCH_AFTER_S) until re-found.
           config: { lostTimeoutSec: Infinity },
           orientedRoi: true,
@@ -291,6 +302,8 @@ export class BookPagesEdgeSnap {
       this.searching = false;
       this.leadPrev = null;
       this.leadVel = vec3.zero();
+      this.holding = false;
+      this.telem = { frames: 0, applied: 0, reasons: {}, nextAt: -1 };
       this.tracking = true;
       this.lastState = "";
       this.hud = { tracking: true, tracker: null, frameSource: this.frameSource.getMode(), anchorLagCm: 0, corrections: 0 };
@@ -440,6 +453,16 @@ export class BookPagesEdgeSnap {
 
   private updateTracking(dt: number): void {
     this.clock += dt;
+    const hold = !this.seed && !!this.holdPose && this.holdPose();
+    if (hold !== this.holding) {
+      this.holding = hold;
+      print(LOG_PREFIX + (hold ? "hand on the book: holding the pose" : "hand off the book: tracking again"));
+      // No velocity across the hold; no loss counted while the hand covered the book.
+      this.leadPrev = null;
+      this.leadVel = vec3.zero();
+      this.lostSinceSec = -1;
+    }
+    if (hold) return; // follow() keeps gliding to the last target; no frames read
     const raw = this.frameSource ? this.frameSource.pollFrame(this.clock) : null;
     const frame = raw ? this.toTrackerFrame(raw) : null;
     if (frame && this.tracker) {
@@ -458,6 +481,7 @@ export class BookPagesEdgeSnap {
         this.lastState = res.state;
         const relocked = prevState === "LOST" || prevState === "RECOVERING";
         const applied = res.shouldApplyCorrection && res.quad ? this.retarget(res.quad, frame, pose, relocked) : false;
+        this.noteTelemetry(res.state, applied, frame.timestampSec, frame.source);
         this.noteLoss(res.state, frame.timestampSec);
         this.updateRate(res.state === "TRACKING" && applied, frame);
         if (res.state === "IDLE") {
@@ -644,6 +668,29 @@ export class BookPagesEdgeSnap {
   /** True while the book is out of sight and searched for at the slow SEARCH_HZ. */
   get isSearching(): boolean {
     return this.rate === "search";
+  }
+
+  /** Counts each tracked frame; every TELEMETRY_EVERY_S prints one summary line and starts over. */
+  private noteTelemetry(state: string, applied: boolean, t: number, source: string): void {
+    const m = this.telem;
+    m.frames++;
+    if (applied) m.applied++;
+    const why = state + ":" + (this.tracker ? this.tracker.getLastRejectReason() : "?");
+    m.reasons[why] = (m.reasons[why] || 0) + 1;
+    if (m.nextAt < 0) m.nextAt = t + TELEMETRY_EVERY_S;
+    if (t < m.nextAt) return;
+    const tel = this.tracker ? this.tracker.getTelemetry() : null;
+    const span = TELEMETRY_EVERY_S;
+    print(LOG_PREFIX + "telemetry " + (m.frames / span).toFixed(1) + " fps (" + source + "), applied " + m.applied +
+      ", " + JSON.stringify(m.reasons) + ", conf " + (tel ? tel.confidence.toFixed(2) : "-") +
+      ", model " + this.detStats.primary + " / edges " + this.detStats.fallback +
+      (this.model ? "" : " (no model)") + ", lag " + this.hud.anchorLagCm.toFixed(1) + " cm, rate " + this.rate);
+    m.frames = 0;
+    m.applied = 0;
+    m.reasons = {};
+    m.nextAt = t + TELEMETRY_EVERY_S;
+    this.detStats.primary = 0;
+    this.detStats.fallback = 0;
   }
 
   /** Loss bookkeeping after each step: announce a lasting loss once, the re-find once. */

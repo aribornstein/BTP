@@ -111,3 +111,70 @@ test("scoped crop search rejects a small inner rectangle", () => {
   const s = scene({ w: .4, h: .4 });
   assert.equal(estimatePageEdges(s.gray, W, H, true), null);
 });
+
+// ---------------------------------------------------------------- allocation-free rewrite == HEAD
+const HEAD = await import("./reference/edgesnap-head/LocalBookEdges.ts");
+
+test("scratch-buffer estimatePageEdges / pageSignature / findSpine / imageGrid give HEAD's exact outputs", () => {
+  let seed = 11;
+  const r = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
+  let found = 0;
+  // Mixed sizes in a shuffled order, so a grown scratch buffer is reused by smaller frames.
+  for (let t = 0; t < 60; t++) {
+    const w = 40 + Math.floor(r() * 120), h = 40 + Math.floor(r() * 104);
+    const s = { cx: .35 + r() * .3, cy: .35 + r() * .3, wd: .3 + r() * .5, ht: .3 + r() * .5, th: (r() - .5) * 1.4 };
+    const gray = new Float32Array(w * h);
+    const c = Math.cos(s.th), sn = Math.sin(s.th);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const dx = x / w - s.cx, dy = y / h - s.cy, u = dx * c + dy * sn, v = -dx * sn + dy * c;
+      gray[y * w + x] = (Math.abs(u) < s.wd / 2 && Math.abs(v) < s.ht / 2 ? 205 - 55 * Math.exp(-u * u / .0003) : 85) +
+        (r() - .5) * 16 + ((x * 7 + y * 13) % 11 < 2 ? -40 : 0);
+    }
+    for (const scoped of [false, true]) {
+      const a = edges.estimatePageEdges(gray, w, h, scoped), b = HEAD.estimatePageEdges(gray, w, h, scoped);
+      assert.deepEqual(a, b, `frame ${t} (${w}x${h}, scoped ${scoped})`);
+      if (a) found++;
+    }
+    const sample = (u, v) => gray[Math.min(h - 1, Math.max(0, Math.round(v * (h - 1)))) * w + Math.min(w - 1, Math.max(0, Math.round(u * (w - 1))))];
+    const q = [{ x: s.cx - s.wd / 2, y: s.cy - s.ht / 2 }, { x: s.cx + s.wd / 2, y: s.cy - s.ht / 2 },
+      { x: s.cx - s.wd / 2, y: s.cy + s.ht / 2 }, { x: s.cx + s.wd / 2, y: s.cy + s.ht / 2 }];
+    assert.deepEqual(Array.from(edges.pageSignature(sample, q)), Array.from(HEAD.pageSignature(sample, q)));
+    assert.deepEqual(edges.findSpine(sample, q), HEAD.findSpine(sample, q));
+    const reuse = new Float32Array(144 * 144).fill(-1);
+    assert.deepEqual(Array.from(edges.imageGrid(w * 3, h * 3, sample, reuse).gray), Array.from(HEAD.imageGrid(w * 3, h * 3, sample).gray));
+    for (const [u, v] of [[0, 0], [.3, .7], [1, 1]]) {
+      const m = edges.mapQuad(q, u, v);
+      assert.equal(edges.mapQuadX(q, u, v), m.x);
+      assert.equal(edges.mapQuadY(q, u, v), m.y);
+    }
+  }
+  assert.ok(found > 40, `the frames exercise real detections (${found})`);
+});
+
+test("findSpine's early exits (share out of reach / cannot beat the best) give HEAD's exact answers, spines included", () => {
+  let seed = 21;
+  const r = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
+  let spines = 0, none = 0;
+  for (let t = 0; t < 120; t++) {
+    const g0 = .35 + r() * .3, tilt = (r() - .5) * .12, depth = r() < .2 ? 0 : 5 + r() * 60, width = .004 + r() * .012;
+    const dashes = [];
+    if (r() < .7) for (let row = .24; row < .78; row += .03 + r() * .02) for (let x = .23; x < .77; x += .02 + r() * .03) dashes.push({ x, y: row, w: .006 + r() * .014 });
+    const decoyX = r() < .3 ? .3 + r() * .4 : null, decoyRows = r();
+    const table = 50 + r() * 60, paper = 180 + r() * 60, noiseAmp = r() * 12;
+    const sample = (x, y) => {
+      if (x < .2 || x > .8 || y < .2 || y > .8) return table;
+      let l = paper;
+      const g = x - (g0 + tilt * (y - .5));
+      l -= depth * Math.exp(-(g * g) / (2 * width * width));
+      for (const d of dashes) if (Math.abs(y - d.y) < .004 && x >= d.x && x <= d.x + d.w) l -= 90;
+      if (decoyX !== null && Math.abs(x - decoyX) < .004 && y < .2 + .6 * decoyRows) l -= 80;
+      return l + noiseAmp * Math.sin(x * 977 + y * 613);
+    };
+    const pad = r() * .12;
+    const crop = [{ x: .2 - pad, y: .2 - pad * .5 }, { x: .8 + pad * r(), y: .2 - pad * .5 }, { x: .2 - pad, y: .8 + pad * .3 }, { x: .8 + pad * r(), y: .8 + pad * .3 }];
+    const a = edges.findSpine(sample, crop), b = HEAD.findSpine(sample, crop);
+    assert.deepEqual(a, b, `image ${t}`);
+    if (a) spines++; else none++;
+  }
+  assert.ok(spines >= 40 && none >= 10, `both outcomes covered (${spines} spines, ${none} without)`);
+});

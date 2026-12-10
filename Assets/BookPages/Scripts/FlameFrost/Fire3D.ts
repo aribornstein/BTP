@@ -263,6 +263,8 @@ export class Fire3D implements FF3DModule {
   private puffSpawn = 0;
   private seed = 0x2f6e2b1;
   private lastFlameStep = -1;
+  /** Time of the last flame rebuild (the sprite and ribbon rebuilds wait while it is now). */
+  private flamesAt = NaN;
   private lastSpriteStep = -1;
   private lastRibbonStep = -1;
 
@@ -442,14 +444,22 @@ export class Fire3D implements FF3DModule {
     this.updateSteam(dt, t);
 
     // ---- rebuilds, quantized so identical frames cost nothing ----
+    // The 15 and 20 Hz steps coincide every 0.2 s: on such a frame the sprite and ribbon
+    // rebuilds wait one frame, so no single frame pays for all the meshes.
     const fs = Math.floor(t * FLAME_HZ);
+    let flamesBuilt = false;
     if (fs !== this.lastFlameStep) {
       this.lastFlameStep = fs;
       this.rebuildFlames(t);
+      this.flamesAt = t;
     }
+    // Also on a repeat call at the same time: identical frames still cost nothing.
+    flamesBuilt = t === this.flamesAt;
     const ss = Math.floor(t * SPRITE_HZ);
     const steamWake = this.steamAlive > 0 && !this.steamObj.object.enabled;
-    if (ss !== this.lastSpriteStep) {
+    if (ss !== this.lastSpriteStep && flamesBuilt) {
+      if (steamWake) this.rebuildSteam(t);
+    } else if (ss !== this.lastSpriteStep) {
       this.lastSpriteStep = ss;
       this.rebuildSprites(t);
       this.rebuildSteam(t);
@@ -467,7 +477,7 @@ export class Fire3D implements FF3DModule {
     if (!ribbonOn) this.lastRibbonStep = -1;
     if (ribbonOn) {
       const rs = Math.floor(t * SPRITE_HZ);
-      if (rs !== this.lastRibbonStep) { this.lastRibbonStep = rs; this.rebuildRibbon(t); }
+      if (rs !== this.lastRibbonStep && !flamesBuilt) { this.lastRibbonStep = rs; this.rebuildRibbon(t); }
       const a = 0.3 + 0.7 * this.heatK;
       this.setColor(this.ribbonObj, 1 - 0.25 * this.iceK, 1 - 0.08 * this.iceK, 1, a);
     }

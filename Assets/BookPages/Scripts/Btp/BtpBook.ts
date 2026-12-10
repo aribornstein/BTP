@@ -42,7 +42,7 @@ import {
   glowMaterial,
   meshObject,
   overlay,
-  setGlow,
+  setGlow, setGlowK,
   unitBox,
   unitRing,
   unitSphere,
@@ -91,6 +91,12 @@ const TAG_SCALE = 2.6;
 const HINT_AFTER_S = 10;
 const REPEAT_HINT_AFTER_S = 30;
 const MOVE_THRESHOLD_CM = 0.3;
+/** Each half of the book text's cross-fade (s). */
+const LABEL_FADE_S = 0.12;
+/** Score bias for the handle already hovered (below 1 keeps it). */
+const HOVER_KEEP = 0.8;
+/** Seconds over which the travel that started a drag is taken up (no first-frame jump). */
+const CATCH_UP_S = 0.08;
 /** On device a pinch drifts ~1 cm as it closes: a hand must travel this far before a tap becomes a drag. */
 const HAND_MOVE_THRESHOLD_CM = 1.0;
 /** A dial ignores the hand closer than this to its axis (cm, at prop scale 1). */
@@ -125,6 +131,10 @@ const TURN_COMMIT_RAD = Math.PI / 2;
 const TURN_FLICK_RAD_S = 3;
 /** How quickly the held leaf follows the hand (1/s), and its free swing after release (rad/s). */
 const TURN_FOLLOW = 14;
+/** A held page follows the hand relative to the grab, blending into its absolute angle over this much turn (rad). */
+const TURN_BLEND_RAD = 0.6;
+/** How fast (1/s) a released page's swing blends from the hand's speed into its fall. */
+const TURN_BLEND = 6;
 const TURN_SWING_RAD_S = 4.2;
 /** The turned leaf lies on the left page this long, fading, as the next spread opens. */
 const TURN_SETTLE_S = 0.45;
@@ -163,13 +173,21 @@ interface Drag {
   startBook: vec3;
   startWorld: vec3;
   grabHeight: number;
-  startOpen: number;
+  /** hinge: openness so far, and the (eased) hand position it was last advanced from: the pull
+   *  is followed step by step along the swing at the current angle, so a hand that follows the
+   *  knob round its arc keeps opening it all the way. */
+  open: number;
+  lastWorld: vec3;
+  /** The book frame at the grab: a slide is read through it, so a tracking correction under a
+   *  still hand does not move the value (the parts still follow the new pose). */
+  frame0: BtpBookFrame;
+  /** The last move sample (replayed at release to finish an ease the hand outran). */
+  lastSample?: BtpPointerSample;
   /** dial: the pointer's angle around the centre at the last sample, and the turn so far (rad). */
   lastAngle: number;
   turned: number;
-  /** hinge: unit direction the knob moves when opening, and the arc length of a full swing (cm). */
-  tangent: vec3;
-  swingCm: number;
+  /** The travel it took to count as a drag (book): eased in over CATCH_UP_S, not landed at once. */
+  lag: vec3 | null;
   moved: boolean;
   book: vec3;
   transient: number;
@@ -223,6 +241,9 @@ export class BtpBook {
   private placed = false;
   private handleCache: BtpHandle[] = [];
   private handleCacheValid = false;
+  /** Last visibility written per object (setOn): idle frames skip the native write. Every
+   *  visibility change of this controller's objects goes through setOn, so it never goes stale. */
+  private shown = new Map<SceneObject, boolean>();
 
   private drag: Drag | null = null;
   private lastMessage = "";
@@ -234,6 +255,8 @@ export class BtpBook {
   private solvedAt = -1;
   private logHandlesIn = -1;
   private loggedHandleCount = -1;
+  /** The handle the hand hovered last (hysteresis). */
+  private hoverKey = "";
   /** Beats as of the last update: a diff against them finds the beat just earned (any order). */
   private seenBeats: boolean[] = [];
   /** Reused every frame by dragView(); filled before it is first returned. */
@@ -316,6 +339,12 @@ export class BtpBook {
   private lastSoundAt = -1;
   /** Whether the line now showing is the title (so a reframe restores it in the same face). */
   private lastWasTitle = false;
+  /** Label cross-fade: seconds into it (-1 idle), and the line waiting to be swapped in. */
+  private labelSwap = -1;
+  /** The tallest prop's height the book text clears (cm), smoothed. */
+  private labelTop = 0;
+  private pendingBody: string | null = null;
+  private pendingHead = "";
   /** The chevron on the path (two thin bars), and the gesture tag beside the cued object. */
   private pathArrow: SceneObject[] = [];
   private stepTag: Text | null = null;
@@ -337,7 +366,7 @@ export class BtpBook {
   private turnCrossed = false;
   /** The turn-the-page line has been said for this solve. */
   private tabSaid = false;
-  private turn: { phase: "drag" | "over" | "back" | "settle"; theta: number; target: number; speed: number; t: number } | null = null;
+  private turn: { phase: "drag" | "over" | "back" | "settle"; theta: number; target: number; speed: number; t: number; reading0?: number } | null = null;
   private ghost: SceneObject;
   private ghostSelf: SceneObject;
   private label: Text | null = null;
@@ -355,7 +384,7 @@ export class BtpBook {
     this.sfxVolume = sfxVolume;
     this.cb = cb;
     this.root = global.scene.createSceneObject("BtpBook");
-    this.root.enabled = false;
+    this.setOn(this.root, false);
     this.pointer = new BtpPointer(camera, isEditor);
     this.pointer.onDown.add((s) => this.onDown(s));
     this.pointer.onMove.add((s) => this.onMove(s));
@@ -381,7 +410,7 @@ export class BtpBook {
       this.studs.push({ obj, mat, ring: studRing, ringMat, pop: 0, pos: vec3.zero() });
     }
     this.spark = meshObject("BeatSpark", this.root, sphere, this.glow(dim(WARM, 1)));
-    this.spark.enabled = false;
+    this.setOn(this.spark, false);
     for (let i = 0; i < MOTE_POOL; i++) {
       const mat = this.glow(dim(WARM, 0));
       const obj = meshObject("Mote_" + i, this.root, sphere, mat);
@@ -395,22 +424,26 @@ export class BtpBook {
     this.cueRing = meshObject("CueRipple", this.root, ring, this.cueRingMat);
     this.crankMat = this.glow(dim(CUE_LIGHT, 0));
     this.crank = meshObject("DialCrank", this.root, ring, this.crankMat);
-    this.crank.enabled = false;
+    this.setOn(this.crank, false);
     this.cursorMat = this.glow(dim(CUE_LIGHT, 0.7));
     this.cursor = meshObject("PinchCursor", this.root, ring, this.cursorMat);
-    this.cursor.enabled = false;
+    this.setOn(this.cursor, false);
     const flashMat = this.glow(dim(WARM, 0));
     this.flash = { obj: meshObject("MissFlash", this.root, ring, flashMat), mat: flashMat, at: vec3.zero(), color: WARM, t: -1, life: 0.5 };
-    this.flash.obj.enabled = false;
+    this.setOn(this.flash.obj, false);
     this.pageTabMat = this.glow(dim(BRASS, 0));
     this.pageSheetMat = this.glow(dim(IVORY, 0));
     // The page's own corner, dog-eared: a curled flap of paper with a lit brass edge.
     this.pageTab = global.scene.createSceneObject("PageTurnTab");
     this.pageTab.setParent(this.root);
     this.pageCurl = new PageCurl();
-    meshObject("PageCornerSheet", this.pageTab, this.pageCurl.sheet, this.pageSheetMat);
-    meshObject("PageCornerRim", this.pageTab, this.pageCurl.rim, this.pageTabMat);
-    this.pageTab.enabled = false;
+    const curlSheet = meshObject("PageCornerSheet", this.pageTab, this.pageCurl.sheet, this.pageSheetMat);
+    const curlRim = meshObject("PageCornerRim", this.pageTab, this.pageCurl.rim, this.pageTabMat);
+    this.pageCurl.bind(
+      curlSheet.getComponent("Component.RenderMeshVisual") as RenderMeshVisual,
+      curlRim.getComponent("Component.RenderMeshVisual") as RenderMeshVisual
+    );
+    this.setOn(this.pageTab, false);
     // The leaf you turn: the right page itself, hinged at the spine.
     this.leafSheetMat = this.glow(dim(IVORY, 0));
     this.leafRimMat = this.glow(dim(BRASS, 0));
@@ -419,32 +452,32 @@ export class BtpBook {
     this.pageLeaf = new PageLeaf();
     meshObject("PageLeafSheet", this.leaf, this.pageLeaf.sheet, this.leafSheetMat);
     meshObject("PageLeafRim", this.leaf, this.pageLeaf.rim, this.leafRimMat);
-    this.leaf.enabled = false;
+    this.setOn(this.leaf, false);
     // Guidance: the hand-off thread, the path ahead, the seat ring and the ghost's pinch.
     this.threadMat = this.glow(dim(CUE_LIGHT, 0.95));
     for (let i = 0; i < THREAD_DOTS; i++) {
       const d = meshObject("HandoffThread_" + i, this.root, sphere, this.threadMat);
-      d.enabled = false;
+      this.setOn(d, false);
       this.threadDots.push(d);
     }
     this.pathMat = this.glow(dim(CUE_LIGHT, 0.5));
     for (let i = 0; i < PATH_DOTS; i++) {
       const d = meshObject("PathDot_" + i, this.root, sphere, this.pathMat);
-      d.enabled = false;
+      this.setOn(d, false);
       this.pathDots.push(d);
     }
     this.pathEndMat = this.glow(dim(CUE_LIGHT, 0.8));
     this.pathEnd = meshObject("PathEnd", this.root, ring, this.pathEndMat);
-    this.pathEnd.enabled = false;
+    this.setOn(this.pathEnd, false);
     this.socketMat = this.glow(dim(CUE_LIGHT, 0.7));
     this.socket = meshObject("CarrySeat", this.root, ring, this.socketMat);
-    this.socket.enabled = false;
+    this.setOn(this.socket, false);
     this.ghostPinchMat = this.glow(dim(CUE_LIGHT, 0.8));
     this.ghostPinch = meshObject("GhostPinch", this.root, ring, this.ghostPinchMat);
-    this.ghostPinch.enabled = false;
+    this.setOn(this.ghostPinch, false);
     for (let i = 0; i < 2; i++) {
       const arm = meshObject("PathArrow_" + i, this.root, box, this.pathEndMat);
-      arm.enabled = false;
+      this.setOn(arm, false);
       this.pathArrow.push(arm);
     }
     for (const o of [...this.threadDots, ...this.pathDots, ...this.pathArrow, this.pathEnd, this.socket, this.ghostPinch, this.cueGhost]) overlay(o);
@@ -458,7 +491,7 @@ export class BtpBook {
     this.stepTagObj.setParent(this.root);
     this.stepTag = this.makeLabel(this.stepTagObj);
     if (this.stepTag) this.stepTag.worldSpaceRect = Rect.create(-7, 7, -1.1, 1.1);
-    this.stepTagObj.enabled = false;
+    this.setOn(this.stepTagObj, false);
     this.loadSounds();
   }
 
@@ -527,7 +560,7 @@ export class BtpBook {
     this.lifted = false;
     this.view.place(frame);
     this.view.setVisible(true);
-    this.root.enabled = true;
+    this.setOn(this.root, true);
     const first = !this.placed;
     this.placed = true;
     this.pointer.setEnabled(true);
@@ -601,7 +634,7 @@ export class BtpBook {
     this.lifted = true;
     this.pointer.setEnabled(false);
     if (this.view) this.view.setVisible(false);
-    this.root.enabled = false;
+    this.setOn(this.root, false);
   }
 
   /** Put a lifted book back where it was (the reframe failed). */
@@ -611,7 +644,7 @@ export class BtpBook {
     this.placed = true;
     // lift() cleared the pending guidance: the step's line comes back shortly.
     this.stepLineAt = this.time + 1;
-    this.root.enabled = true;
+    this.setOn(this.root, true);
     if (this.view) this.view.setVisible(true);
     this.pointer.setEnabled(true);
     this.cueAt = this.time + CUE_AFTER_PLACE_S;
@@ -673,7 +706,7 @@ export class BtpBook {
     this.handoff.reset();
     this.touchedBook = null;
     this.thread = null;
-    for (const d of this.threadDots) d.enabled = false;
+    for (const d of this.threadDots) this.setOn(d, false);
     this.lastPointAt = -10;
     this.threadReplayAt = -1;
     this.stepLineAt = -1;
@@ -687,7 +720,7 @@ export class BtpBook {
   private dropTurn(): void {
     this.turn = null;
     this.turnCrossed = false;
-    this.leaf.enabled = false;
+    this.setOn(this.leaf, false);
   }
 
   /** The hand was lost mid-gesture: keep its effect, as if released where it was last seen. */
@@ -725,7 +758,7 @@ export class BtpBook {
     this.idle = 0;
     this.seenBeats = this.derived.beats.slice();
     this.sparkT = -1;
-    this.spark.enabled = false;
+    this.setOn(this.spark, false);
     this.motes.clear();
     this.fountainLeft = 0;
     this.finaleFor = -1;
@@ -733,7 +766,7 @@ export class BtpBook {
     this.grabPop = 0;
     this.lastHint = "";
     this.clearGuidance();
-    this.pageTab.enabled = false;
+    this.setOn(this.pageTab, false);
     this.tabSaid = false;
     this.lastMessage = "";
     for (const s of this.studs) s.pop = 0;
@@ -767,8 +800,21 @@ export class BtpBook {
       const asTitle = title && !!this.titleLabel;
       const cut = asTitle ? text.indexOf("\n") : -1;
       const head = asTitle ? (cut >= 0 ? text.slice(0, cut) : text) : "";
-      this.label.text = asTitle ? (cut >= 0 ? text.slice(cut + 1) : "") : text;
-      if (this.titleLabel) this.titleLabel.text = head;
+      const body = asTitle ? (cut >= 0 ? text.slice(cut + 1) : "") : text;
+      // Cross-fade: the old line fades out, the new one in (updateLabel). From blank, or with
+      // no frame to animate in, it shows at once.
+      const blank = !this.label.text && !(this.titleLabel && this.titleLabel.text);
+      if (blank || !this.frame) {
+        this.label.text = body;
+        if (this.titleLabel) this.titleLabel.text = head;
+        this.labelSwap = -1;
+      } else {
+        this.pendingBody = body;
+        this.pendingHead = head;
+        // Already fading in: turn round from the current brightness, no flash to full.
+        if (this.labelSwap >= LABEL_FADE_S) this.labelSwap = Math.max(0, 2 * LABEL_FADE_S - this.labelSwap);
+        else if (this.labelSwap < 0) this.labelSwap = 0;
+      }
       this.labelAge = 0;
     }
   }
@@ -950,9 +996,6 @@ export class BtpBook {
     const startOpen = best.kind === "hinge" ? best.fromEngine(best.value) : best.value;
     const dialAt = best.kind === "dial" ? this.dialPointer(s, best) : null;
     const startAngle = best.kind === "dial" && dialAt ? this.dialAngle(best, dialAt) : null;
-    let tangent = vec3.zero();
-    let swingCm = 1;
-    if (best.kind === "hinge") [tangent, swingCm] = this.hingeTangent(best, startOpen);
     this.grabs++;
     this.drag = {
       handle: best,
@@ -961,11 +1004,12 @@ export class BtpBook {
       startBook: f.toBook(world),
       startWorld: world,
       grabHeight,
-      startOpen,
+      open: startOpen,
+      lastWorld: world,
+      frame0: f,
       lastAngle: startAngle === null ? NaN : startAngle,
       turned: 0,
-      tangent,
-      swingCm,
+      lag: null,
       moved: false,
       book: f.toBook(world),
       transient: best.value,
@@ -1007,7 +1051,15 @@ export class BtpBook {
     const width = Math.max(1, (BOOK_W - SPINE_X) * f.cmPerUnitX);
     const swung = Math.atan2(up, across);
     const drawn = Math.acos(Math.max(-1, Math.min(1, across / width)));
-    t.target = Math.max(0.05, Math.min(Math.PI, Math.max(swung, drawn)));
+    const reading = Math.max(swung, drawn);
+    // Relative to the grab: the pinch reads ~0.47 rad at the tab (it sits in from the edge) while
+    // the leaf starts at 0.25, so the first reading would jerk the leaf up. Follow the hand's
+    // change from the grab, blending into the absolute reading over TURN_BLEND_RAD of turn.
+    if (t.reading0 === undefined) t.reading0 = reading;
+    const moved = reading - t.reading0;
+    const rel = 0.25 + moved;
+    const w = Math.max(0, Math.min(1, moved / TURN_BLEND_RAD));
+    t.target = Math.max(0.05, Math.min(Math.PI, rel + (reading - rel) * w));
   }
 
   private releaseTurn(): void {
@@ -1023,13 +1075,13 @@ export class BtpBook {
   private updatePageTurn(f: BtpBookFrame, dt: number): void {
     const t = this.turn;
     if (!t) {
-      this.leaf.enabled = false;
+      this.setOn(this.leaf, false);
       return;
     }
     const before = t.theta;
     if (t.phase === "drag") {
       t.t += dt;
-      t.theta += (t.target - t.theta) * Math.min(1, TURN_FOLLOW * dt);
+      t.theta += (t.target - t.theta) * (1 - Math.exp(-TURN_FOLLOW * dt));
       // Past upright the page will fall over by itself: a tick and a warm edge say so.
       const crossed = t.theta > TURN_COMMIT_RAD;
       if (crossed !== this.turnCrossed) {
@@ -1037,8 +1089,12 @@ export class BtpBook {
         this.play("tick");
       }
     } else if (t.phase === "over") {
-      // Gravity takes it once it is past upright: it speeds up as it falls.
-      const rate = TURN_SWING_RAD_S * (0.6 + 0.8 * Math.max(0, Math.cos(Math.PI - t.theta)));
+      // Gravity takes it once it is past upright: it speeds up as it falls. It leaves the hand
+      // at the hand's own speed and blends into the fall, so a flick keeps going and a slow
+      // release does not lurch.
+      const fall = TURN_SWING_RAD_S * (0.6 + 0.8 * Math.max(0, Math.cos(Math.PI - t.theta)));
+      const from = Math.max(0, t.speed);
+      const rate = from + (fall - from) * (1 - Math.exp(-TURN_BLEND * dt));
       t.theta = Math.min(Math.PI, t.theta + rate * dt);
       if (t.theta >= Math.PI - 1e-3) {
         t.phase = "settle";
@@ -1046,18 +1102,20 @@ export class BtpBook {
         this.turnThePage();
       }
     } else if (t.phase === "back") {
-      const rate = TURN_SWING_RAD_S * (0.6 + 0.8 * Math.max(0, Math.cos(t.theta)));
+      const fall = TURN_SWING_RAD_S * (0.6 + 0.8 * Math.max(0, Math.cos(t.theta)));
+      const from = Math.max(0, -t.speed);
+      const rate = from + (fall - from) * (1 - Math.exp(-TURN_BLEND * dt));
       t.theta = Math.max(0, t.theta - rate * dt);
       if (t.theta <= 1e-3) {
         this.turn = null;
-        this.leaf.enabled = false;
+        this.setOn(this.leaf, false);
         return;
       }
     } else {
       t.t += dt;
       if (t.t >= TURN_SETTLE_S) {
         this.turn = null;
-        this.leaf.enabled = false;
+        this.setOn(this.leaf, false);
         return;
       }
     }
@@ -1072,10 +1130,10 @@ export class BtpBook {
     tr.setWorldScale(new vec3(W, W, H));
     // Paper while it is in the air; it fades as it lies down on the left page.
     const fade = t.phase === "settle" ? 1 - t.t / TURN_SETTLE_S : Math.min(1, 0.55 + 2 * Math.sin(Math.min(Math.PI, t.theta)));
-    setGlow(this.leafSheetMat, dim(IVORY, 0.34 * fade));
-    setGlow(this.leafRimMat, dim(BRASS, (t.phase === "drag" && this.turnCrossed ? 1 : 0.7) * fade));
+    setGlowK(this.leafSheetMat, IVORY, 0.34 * fade);
+    setGlowK(this.leafRimMat, BRASS, (t.phase === "drag" && this.turnCrossed ? 1 : 0.7) * fade);
     this.showCommitMark(f, t.phase === "drag");
-    this.leaf.enabled = true;
+    this.setOn(this.leaf, true);
   }
 
   /**
@@ -1091,12 +1149,13 @@ export class BtpBook {
     const base = f.toWorld(SPINE_X, BOOK_H * 0.75, 0.2 * S);
     for (let i = 0; i < this.pathDots.length; i++) {
       const dot = this.pathDots[i];
-      dot.enabled = true;
+      this.setOn(dot, true);
       const tr = dot.getTransform();
       tr.setWorldPosition(base.add(f.normal.uniformScale((0.7 * W * (i + 1)) / this.pathDots.length)));
       tr.setWorldScale(vec3.one().uniformScale(Math.max(0.5, 0.35 * S)));
     }
-    setGlow(this.pathMat, this.turnCrossed ? dim(BRASS, 0.9) : dim(CUE_LIGHT, 0.45));
+    if (this.turnCrossed) setGlowK(this.pathMat, BRASS, 0.9);
+    else setGlowK(this.pathMat, CUE_LIGHT, 0.45);
   }
 
   private turnThePage(): void {
@@ -1110,7 +1169,7 @@ export class BtpBook {
     }
     this.restart();
     this.turn = leaf;
-    if (leaf) this.leaf.enabled = true;
+    if (leaf) this.setOn(this.leaf, true);
     if (turn.kind === "replay") {
       this.say("Spread " + ROMAN[turn.missing] + " is still being drawn.\nSpread " + ROMAN[this.level] + " begins again.", true);
     }
@@ -1167,9 +1226,11 @@ export class BtpBook {
     const d = this.drag;
     const f = this.frame;
     if (!d || !f) return;
-    const world = this.handlePointer(s, d.handle, d.grabHeight);
+    let world = this.handlePointer(s, d.handle, d.grabHeight);
     if (!world) return;
-    const book = f.toBook(world);
+    d.lastSample = s;
+    const vf = d.handle.kind === "slide" ? d.frame0 : f;
+    let book = vf.toBook(world);
     d.book = book;
     const h = d.handle;
     if (!d.moved) {
@@ -1181,6 +1242,18 @@ export class BtpBook {
       if (h.kind === "carry") {
         this.apply({ id: h.id });
         this.play("flutter");
+      }
+      // A slide or door picks up the threshold's travel over CATCH_UP_S instead of in one frame.
+      if (h.kind === "slide" || h.kind === "hinge") d.lag = book.sub(d.startBook);
+    }
+    if (d.lag) {
+      const k = Math.min(1, (this.time - d.movedAt) / CATCH_UP_S);
+      const r = 1 - k * k * (3 - 2 * k);
+      if (r <= 0) {
+        d.lag = null;
+      } else {
+        book = book.sub(d.lag.uniformScale(r));
+        world = vf.toWorld(book.x, book.y, book.z);
       }
     }
     if (h.kind === "slide") {
@@ -1219,10 +1292,14 @@ export class BtpBook {
       d.transient = value;
       this.apply({ id: h.id, value });
     } else if (h.kind === "hinge") {
-      // A linear pull along the knob's swing: steadier than an angle around a nearby hinge.
-      const move = world.sub(d.startWorld);
-      const along = move.sub(f.normal.uniformScale(move.dot(f.normal))).dot(d.tangent);
-      const open = Math.max(0, Math.min(1, d.startOpen + along / d.swingCm));
+      // A pull along the knob's swing at its current angle, step by step: steadier than an angle
+      // around a nearby hinge, and it follows the knob round the whole arc.
+      const step = world.sub(d.lastWorld);
+      d.lastWorld = world;
+      const [tangent, swingCm] = this.hingeTangent(h, d.open);
+      const along = step.sub(f.normal.uniformScale(step.dot(f.normal))).dot(tangent);
+      const open = Math.max(0, Math.min(1, d.open + along / swingCm));
+      d.open = open;
       d.transient = open;
       this.apply({ id: h.id, value: h.toEngine(open) });
     } else if (h.kind === "dial") {
@@ -1270,8 +1347,19 @@ export class BtpBook {
     }
     const d = this.drag;
     if (!d) return;
-    // The release sample is from just before the fingers opened: settle the drag there first.
-    if (s.point && d.moved) this.onMove(s);
+    // The release sample is from just before the fingers opened: settle the drag there first,
+    // at the hand itself (a quick flick may let go inside the catch-up ease: its full travel counts).
+    // A carry drops where the hand was just before the fingers opened (the release sample looks
+    // back past the opening drift). A slide, door or dial keeps the value it was last moved to:
+    // replaying an older sample would pull it back. Only an unfinished catch-up is completed, at
+    // the hand's last position.
+    const easing = d.lag !== null;
+    d.lag = null;
+    if (d.handle.kind === "carry") {
+      if (s.point && d.moved) this.onMove(s);
+    } else if (easing && d.lastSample && this.drag === d) {
+      this.onMove(d.lastSample);
+    }
     this.drag = null;
     // Editor only: the state after each gesture, for scripted playtests.
     if (this.isEditor) print(LOG_PREFIX + "state " + ROMAN[this.level] + " " + JSON.stringify(this.state) + (d.handle.kind === "dial" ? " turnedDeg " + Math.round((d.turned * 180) / Math.PI) + " moved " + d.moved : ""));
@@ -1409,15 +1497,27 @@ export class BtpBook {
 
   // ------------------------------------------------------------------ per frame
 
+  /** obj.enabled = on, written only when it changes (see `shown`). */
+  private setOn(obj: SceneObject, on: boolean): void {
+    if (this.shown.get(obj) === on) return;
+    this.shown.set(obj, on);
+    obj.enabled = on;
+  }
+
   update(dt: number): void {
     this.time += dt;
-    this.handleCacheValid = false;
+    // The handle cache still holds last frame's post-update positions: exactly where the player
+    // saw the parts, which is what this frame's pinch picks against (apply() invalidates it).
     const f = this.frame;
-    if (this.placed && f && this.view) {
-      // Pose first, so handles picked this frame sit where the player sees them.
-      this.view.update(this.state, this.derived, this.dragView(), dt);
-    }
+    // Hand first: a pinch picks against the parts where the player last saw them (last frame's
+    // pose), and then the view poses with this frame's hand, so a held part is never a frame
+    // behind the fingers.
     this.pointer.update(dt);
+    if (this.placed && f && this.view) {
+      this.view.update(this.state, this.derived, this.dragView(), dt);
+      // The parts just moved: handles read from here on are where they now are.
+      this.handleCacheValid = false;
+    }
     if (!this.placed || !f || !this.view) return;
     if (this.drag) this.drag.age += dt;
     this.grabPop = Math.max(0, this.grabPop - dt);
@@ -1543,7 +1643,7 @@ export class BtpBook {
     // A solve runs a bright line down the spine (storyboard), fading over about a second.
     const since = this.solvedAt >= 0 ? this.time - this.solvedAt : Infinity;
     const flare = since < 1.4 ? 0.7 * Math.exp(-2.2 * since) : 0;
-    for (const e of this.edges) setGlow(e.mat, dim(e.tint, e.spine ? breathe + 0.15 + flare : breathe));
+    for (const e of this.edges) setGlowK(e.mat, e.tint, e.spine ? breathe + 0.15 + flare : breathe);
   }
 
   /**
@@ -1621,7 +1721,7 @@ export class BtpBook {
       this.sparkTo = earned;
       this.sparkT = this.sparkFrom ? 0 : -1;
     }
-    this.spark.enabled = this.sparkT >= 0;
+    this.setOn(this.spark, this.sparkT >= 0);
     if (this.sparkT >= 0 && this.sparkFrom) {
       this.sparkT += dt;
       const u = Math.min(1, this.sparkT / SPARK_S);
@@ -1647,12 +1747,12 @@ export class BtpBook {
         if (u > 0 && u < 0.5) pop += 0.7 * Math.sin((u / 0.5) * Math.PI);
       }
       const size = Math.max(STUD_MIN_CM, 0.85 * S);
-      st.obj.enabled = on;
+      this.setOn(st.obj, on);
       if (on) st.obj.getTransform().setWorldScale(vec3.one().uniformScale(size * pop));
       const rr = size * (on ? 1.9 * pop : 1.25);
       st.ring.getTransform().setWorldScale(new vec3(rr, 1, rr));
-      setGlow(st.mat, dim(BRASS, 1.0));
-      setGlow(st.ringMat, dim(BRASS, on ? 0.75 + 0.15 * Math.sin(this.time * 3 + i) : 0.12));
+      setGlowK(st.mat, BRASS, 1.0);
+      setGlowK(st.ringMat, BRASS, on ? 0.75 + 0.15 * Math.sin(this.time * 3 + i) : 0.12);
     }
   }
 
@@ -1679,7 +1779,7 @@ export class BtpBook {
     for (let i = 0; i < this.dots.length; i++) {
       const dot = this.dots[i];
       const item = shown[i];
-      dot.enabled = !!item;
+      this.setOn(dot, !!item);
       if (!item) continue;
       const pop = this.grabPop > 0 && this.drag && this.drag.handle === item.h ? 1 + 2 * this.grabPop : 1;
       const size = Math.max(MIN_CUE_CM, 0.5 * S) * (item.level >= 1 ? 1.2 * pop : 0.85 + 0.25 * pulse);
@@ -1687,11 +1787,11 @@ export class BtpBook {
       tr.setWorldPosition(item.h.grab.add(f.normal.uniformScale(0.7 * S)));
       tr.setWorldScale(vec3.one().uniformScale(size));
     }
-    setGlow(this.dotMat, dim(CUE_LIGHT, 0.75 + 0.25 * pulse));
+    setGlowK(this.dotMat, CUE_LIGHT, 0.75 + 0.25 * pulse);
 
     // The crank circle of the dial being cued or turned.
     const dialH = this.drag && this.drag.handle.kind === "dial" ? this.drag.handle : cue ? hs.find((h) => h.key === cue[0] && h.kind === "dial") : undefined;
-    this.crank.enabled = !!dialH;
+    this.setOn(this.crank, !!dialH);
     if (dialH && dialH.kind === "dial") {
       const [a, u] = this.dialBasis(dialH);
       const ct = this.crank.getTransform();
@@ -1700,7 +1800,7 @@ export class BtpBook {
       ct.setWorldRotation(quat.lookAt(u, a));
       const d = 2 * this.crankCm(dialH);
       ct.setWorldScale(new vec3(d, 1, d));
-      setGlow(this.crankMat, dim(CUE_LIGHT, this.drag ? 0.55 : 0.3 + 0.15 * pulse));
+      setGlowK(this.crankMat, CUE_LIGHT, this.drag ? 0.55 : 0.3 + 0.15 * pulse);
     }
 
     // What to do with it: the path the cued object (or the one in hand) moves along, and for a
@@ -1728,9 +1828,9 @@ export class BtpBook {
     });
     if (rehearse && this.ghostFrom < 0) this.ghostFrom = this.time;
     if (!rehearse) this.ghostFrom = -1;
-    this.cueGhost.enabled = rehearse;
-    this.ghostPinch.enabled = rehearse;
-    this.cueRing.enabled = !!cueHandle || this.pageTab.enabled;
+    this.setOn(this.cueGhost, rehearse);
+    this.setOn(this.ghostPinch, rehearse);
+    this.setOn(this.cueRing, !!cueHandle || this.pageTab.enabled);
     if (cueHandle) {
       // Ripple at the object's own height (above the cage bases), lying flat.
       const at = f.toBook(cueHandle.grab);
@@ -1749,8 +1849,8 @@ export class BtpBook {
   private rehearse(f: BtpBookFrame, path: vec3[], lift: vec3, u: number): void {
     const S = f.propScale;
     const pose = rehearsalPose(u);
-    this.cueGhost.enabled = pose.visible;
-    this.ghostPinch.enabled = pose.visible;
+    this.setOn(this.cueGhost, pose.visible);
+    this.setOn(this.ghostPinch, pose.visible);
     if (!pose.visible) return;
     const p = this.along(path, pose.travel).add(lift);
     const tr = this.cueGhost.getTransform();
@@ -1761,7 +1861,7 @@ export class BtpBook {
     rt.setWorldPosition(p);
     rt.setWorldRotation(quat.lookAt(f.towardReader, f.normal));
     rt.setWorldScale(new vec3(r, 1, r));
-    setGlow(this.ghostPinchMat, dim(CUE_LIGHT, 0.35 + 0.5 * pose.close));
+    setGlowK(this.ghostPinchMat, CUE_LIGHT, 0.35 + 0.5 * pose.close);
   }
 
   /** A point a fraction t (0..1) of the way along a polyline. */
@@ -1916,7 +2016,7 @@ export class BtpBook {
       // The first point is the object itself.
       const k = i + 1;
       const dot = this.pathDots[i];
-      dot.enabled = on && k < path.length - (cap ? 1 : 0);
+      this.setOn(dot, on && k < path.length - (cap ? 1 : 0));
       if (!dot.enabled) continue;
       const t = k / (path.length - 1);
       const wave = 0.5 + 0.5 * Math.sin(this.time * 6 - t * 9);
@@ -1925,19 +2025,19 @@ export class BtpBook {
       tr.setWorldPosition(this.pathAt(f, h, path[k]));
       tr.setWorldScale(vec3.one().uniformScale(size));
     }
-    setGlow(this.pathMat, dim(CUE_LIGHT, held ? 0.32 : 0.55));
-    this.pathEnd.enabled = cap;
+    setGlowK(this.pathMat, CUE_LIGHT, held ? 0.32 : 0.55);
+    this.setOn(this.pathEnd, cap);
     if (cap) {
       const tr = this.pathEnd.getTransform();
       tr.setWorldPosition(this.pathAt(f, h, path[path.length - 1]));
       tr.setWorldRotation(quat.lookAt(f.towardReader, f.normal));
       const r = Math.max(1.4, 1.0 * S);
       tr.setWorldScale(new vec3(r, 1, r));
-      setGlow(this.pathEndMat, dim(CUE_LIGHT, held ? 0.5 : 0.8));
+      setGlowK(this.pathEndMat, CUE_LIGHT, held ? 0.5 : 0.8);
     }
     // A chevron two thirds of the way along, pointing on.
     const showArrow = on && !held;
-    for (const arm of this.pathArrow) arm.enabled = showArrow;
+    for (const arm of this.pathArrow) this.setOn(arm, showArrow);
     if (!showArrow) return;
     const [i, k] = alongIndex(path.length, 0.62);
     const a = this.pathAt(f, h, path[i]);
@@ -1945,7 +2045,7 @@ export class BtpBook {
     const tip = a.uniformScale(1 - k).add(b.uniformScale(k));
     const d = b.sub(a);
     if (d.length < 1e-4) {
-      for (const arm of this.pathArrow) arm.enabled = false;
+      for (const arm of this.pathArrow) this.setOn(arm, false);
       return;
     }
     const dir = d.normalize();
@@ -1990,7 +2090,7 @@ export class BtpBook {
    */
   private updateSocket(f: BtpBookFrame, h: BtpHandle | null): void {
     const carry = h && h.kind === "carry" ? h : null;
-    this.socket.enabled = !!carry;
+    this.setOn(this.socket, !!carry);
     if (!carry || !this.view) return;
     const S = f.propScale;
     const d = this.drag && this.drag.handle.key === carry.key ? this.drag : null;
@@ -2016,7 +2116,7 @@ export class BtpBook {
     const tag = this.stepTag;
     if (!tag) return;
     const text = h ? this.gestureWords(f, h, path) : "";
-    this.stepTagObj.enabled = text !== "";
+    this.setOn(this.stepTagObj, text !== "");
     if (!text) return;
     if (tag.text !== text) tag.text = text;
     const S = f.textScale;
@@ -2127,7 +2227,7 @@ export class BtpBook {
     const u = th ? th.t / HANDOFF_S : 0;
     if (!th || !toH || u > 1 + THREAD_TAIL) {
       this.thread = null;
-      for (const d of this.threadDots) d.enabled = false;
+      for (const d of this.threadDots) this.setOn(d, false);
       return;
     }
     const S = f.propScale;
@@ -2138,7 +2238,7 @@ export class BtpBook {
     for (let i = 0; i < n; i++) {
       const t = i / (n - 1);
       const dot = this.threadDots[i];
-      dot.enabled = Math.min(u, 1) - t >= 0 && u - t < THREAD_TAIL;
+      this.setOn(dot, Math.min(u, 1) - t >= 0 && u - t < THREAD_TAIL);
       if (!dot.enabled) continue;
       const tr = dot.getTransform();
       tr.setWorldPosition(new vec3(bezier1(from.x, mid.x, to.x, t), bezier1(from.y, mid.y, to.y, t), bezier1(from.z, mid.z, to.z, t)));
@@ -2160,7 +2260,7 @@ export class BtpBook {
     rt.setWorldRotation(quat.lookAt(f.towardReader, f.normal));
     const rr = radius * (0.75 + 0.75 * rip);
     rt.setWorldScale(new vec3(rr, 1, rr));
-    setGlow(this.cueRingMat, dim(CUE_LIGHT, 0.95 * (1 - rip * rip)));
+    setGlowK(this.cueRingMat, CUE_LIGHT, 0.95 * (1 - rip * rip));
   }
 
   /** On Specs: the handle nearest a hovering hand (within its grab radius x 1.5), if any. */
@@ -2172,13 +2272,17 @@ export class BtpBook {
     let bestScore = 1.5;
     for (const p of pts) {
       for (const h of this.handles()) {
-        const score = p.distance(h.grab) / Math.max(MIN_HAND_RADIUS_CM, h.radiusCm);
+        // The part already highlighted keeps it until another is clearly nearer (no flicker
+        // for a hand between two parts).
+        const keep = h.key === this.hoverKey ? HOVER_KEEP : 1;
+        const score = (keep * p.distance(h.grab)) / Math.max(MIN_HAND_RADIUS_CM, h.radiusCm);
         if (score < bestScore) {
           bestScore = score;
           best = h;
         }
       }
     }
+    this.hoverKey = best ? best.key : "";
     return best;
   }
 
@@ -2186,7 +2290,7 @@ export class BtpBook {
   private updateCursor(f: BtpBookFrame): void {
     const pts = this.hoverCache;
     const p = pts.length > 0 ? pts[0] : null;
-    this.cursor.enabled = !!p;
+    this.setOn(this.cursor, !!p);
     if (!p) return;
     const S = f.propScale;
     const tr = this.cursor.getTransform();
@@ -2198,7 +2302,7 @@ export class BtpBook {
 
   private updateFlash(f: BtpBookFrame, dt: number): void {
     const fl = this.flash;
-    fl.obj.enabled = fl.t >= 0;
+    this.setOn(fl.obj, fl.t >= 0);
     if (fl.t < 0) return;
     fl.t += dt;
     const u = Math.min(1, fl.t / fl.life);
@@ -2207,7 +2311,7 @@ export class BtpBook {
     tr.setWorldRotation(quat.lookAt(f.towardReader, f.normal));
     const r = Math.max(1.5, 1.2 * f.propScale) * (1 + 1.2 * u);
     tr.setWorldScale(new vec3(r, 1, r));
-    setGlow(fl.mat, dim(fl.color, 0.9 * (1 - u)));
+    setGlowK(fl.mat, fl.color, 0.9 * (1 - u));
     if (u >= 1) fl.t = -1;
   }
 
@@ -2223,7 +2327,7 @@ export class BtpBook {
       this.cueAt = this.time;
     }
     // While the page is in your hand the leaf itself is the corner.
-    this.pageTab.enabled = show && !this.turn;
+    this.setOn(this.pageTab, show && !this.turn);
     if (!this.pageTab.enabled) return;
     const S = f.propScale;
     const pulse = 0.5 + 0.5 * Math.sin(this.time * 3);
@@ -2242,9 +2346,9 @@ export class BtpBook {
       .sub(f.towardReader.uniformScale(0.33 * leg))
       .add(f.normal.uniformScale(0.2 * leg));
     this.pageTabAt = at;
-    setGlow(this.pageSheetMat, dim(IVORY, 0.62 + 0.1 * pulse));
+    setGlowK(this.pageSheetMat, IVORY, 0.62 + 0.1 * pulse);
     // The corner is a "try this" affordance: cue cyan, like every other cue.
-    setGlow(this.pageTabMat, dim(CUE_LIGHT, 0.7 + 0.25 * pulse));
+    setGlowK(this.pageTabMat, CUE_LIGHT, 0.7 + 0.25 * pulse);
     // The same "touch here" ripple as every other cue.
     if (!this.drag) this.showRipple(f, at, 3.2 * S, (this.time - this.cueAt) % 1.8);
     // Still not turned a while later: the ghost pinches the corner and swings it over the spine.
@@ -2267,8 +2371,8 @@ export class BtpBook {
   private updateGhost(f: BtpBookFrame): void {
     const d = this.drag;
     const show = !!d && d.moved;
-    this.ghost.enabled = show;
-    this.ghostSelf.enabled = show;
+    this.setOn(this.ghost, show);
+    this.setOn(this.ghostSelf, show);
     if (!show || !d) return;
     const S = f.propScale;
     const rot = quat.lookAt(f.towardReader, f.normal);
@@ -2352,7 +2456,11 @@ export class BtpBook {
     // The words are on the text's smaller stage (TEXT_SCALE), not the props' 2x one.
     const S = f.textScale;
     // Above the far edge, and clear of the spread's tallest prop (spread III's statues).
-    const propTop = this.view && this.view.propTopCm ? this.view.propTopCm() : 0;
+    const measured = this.view && this.view.propTopCm ? this.view.propTopCm() : 0;
+    // Measured in steps: rise quickly (never sit inside a prop for long), settle slowly.
+    if (measured <= 0 || this.labelTop <= 0) this.labelTop = measured;
+    else this.labelTop += (measured - this.labelTop) * (1 - Math.exp(-(measured > this.labelTop ? 12 : 2) * dt));
+    const propTop = this.labelTop;
     // Just past the far edge (not far beyond it), so a look down at the book keeps it in view.
     // The block is centred on pos and about two lines high, so it clears a tall prop by its own
     // half height plus a margin (spread IV's stovepipe arch otherwise runs through the goal).
@@ -2368,8 +2476,25 @@ export class BtpBook {
       this.label.worldSpaceRect = Rect.create(-halfW, halfW, -1.05, 1.05);
       if (this.titleLabel) this.titleLabel.worldSpaceRect = Rect.create(-halfW, halfW, -0.55, 0.55);
     }
+    // A line change: fade out, swap the text, fade in.
+    let a = 1;
+    if (this.labelSwap >= 0) {
+      this.labelSwap += dt;
+      if (this.labelSwap < LABEL_FADE_S) {
+        a = 1 - this.labelSwap / LABEL_FADE_S;
+      } else {
+        if (this.pendingBody !== null) {
+          this.label.text = this.pendingBody;
+          if (this.titleLabel) this.titleLabel.text = this.pendingHead;
+          this.pendingBody = null;
+        }
+        a = Math.min(1, (this.labelSwap - LABEL_FADE_S) / LABEL_FADE_S);
+        if (a >= 1) this.labelSwap = -1;
+      }
+      a = a * a * (3 - 2 * a);
+    }
     // Fresh messages are bright, then settle so the book stays the focus (written only on change).
-    const k = Math.round(Math.max(0.85, 1 - Math.max(0, this.labelAge - 5) * 0.05) * 50) / 50;
+    const k = Math.round(Math.max(0.85, 1 - Math.max(0, this.labelAge - 5) * 0.05) * a * 50) / 50;
     if (k !== this.labelK) {
       this.labelK = k;
       this.label.textFill.color = new vec4(1.0 * k, 0.94 * k, 0.8 * k, 1);

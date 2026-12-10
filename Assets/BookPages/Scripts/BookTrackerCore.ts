@@ -220,21 +220,24 @@ export function roiForQuad(q: Quad, growth: number): Quad {
 
 // ---------------------------------------------------------------- frame sampling
 
+/** Bilinear luma at uv over a w x h plane (clamped at the borders). Shared by every sampler. */
+function bilinear(g: Float32Array, w: number, h: number, u: number, v: number): number {
+  const mx = w - 1, my = h - 1;
+  let x = u * mx, y = v * my;
+  if (x < 0) x = 0; else if (x > mx) x = mx;
+  if (y < 0) y = 0; else if (y > my) y = my;
+  const x0 = Math.floor(x), y0 = Math.floor(y);
+  const x1 = x0 < mx ? x0 + 1 : x0, y1 = y0 < my ? y0 + 1 : y0;
+  const fx = x - x0, fy = y - y0;
+  const top = g[y0 * w + x0] * (1 - fx) + g[y0 * w + x1] * fx;
+  const bot = g[y1 * w + x0] * (1 - fx) + g[y1 * w + x1] * fx;
+  return top * (1 - fy) + bot * fy;
+}
+
 /** Bilinear luma sampler over the frame in uv (clamped at the borders). */
 export function frameSampler(frame: GrayFrame): (u: number, v: number) => number {
   const g = frame.gray, w = frame.width, h = frame.height;
-  const mx = w - 1, my = h - 1;
-  return (u: number, v: number) => {
-    let x = u * mx, y = v * my;
-    if (x < 0) x = 0; else if (x > mx) x = mx;
-    if (y < 0) y = 0; else if (y > my) y = my;
-    const x0 = Math.floor(x), y0 = Math.floor(y);
-    const x1 = x0 < mx ? x0 + 1 : x0, y1 = y0 < my ? y0 + 1 : y0;
-    const fx = x - x0, fy = y - y0;
-    const top = g[y0 * w + x0] * (1 - fx) + g[y0 * w + x1] * fx;
-    const bot = g[y1 * w + x0] * (1 - fx) + g[y1 * w + x1] * fx;
-    return top * (1 - fy) + bot * fy;
-  };
+  return (u: number, v: number) => bilinear(g, w, h, u, v);
 }
 
 /** Max side of the grid handed to estimatePageEdges (its bins are ~1% of the grid). */
@@ -255,12 +258,12 @@ export function extractRoi(frame: GrayFrame, roi: Quad, out: Float32Array, maxSi
   const ow = Math.max(ROI_MIN_PIXELS, Math.round(pw * s));
   const oh = Math.max(ROI_MIN_PIXELS, Math.round(ph * s));
   if (ow * oh > out.length) return null;
-  const sample = frameSampler(frame);
+  const g = frame.gray, fw = frame.width, fh = frame.height;
   const du = (u1 - u0) / (ow - 1), dv = (v1 - v0) / (oh - 1);
   if (s >= 0.999) {
     for (let y = 0; y < oh; y++) {
       const v = v0 + y * dv;
-      for (let x = 0; x < ow; x++) out[y * ow + x] = sample(u0 + x * du, v);
+      for (let x = 0; x < ow; x++) out[y * ow + x] = bilinear(g, fw, fh, u0 + x * du, v);
     }
   } else {
     const qu = du * 0.25, qv = dv * 0.25;
@@ -268,8 +271,8 @@ export function extractRoi(frame: GrayFrame, roi: Quad, out: Float32Array, maxSi
       const v = v0 + y * dv;
       for (let x = 0; x < ow; x++) {
         const u = u0 + x * du;
-        out[y * ow + x] = (sample(u - qu, v - qv) + sample(u + qu, v - qv) +
-          sample(u - qu, v + qv) + sample(u + qu, v + qv)) * 0.25;
+        out[y * ow + x] = (bilinear(g, fw, fh, u - qu, v - qv) + bilinear(g, fw, fh, u + qu, v - qv) +
+          bilinear(g, fw, fh, u - qu, v + qv) + bilinear(g, fw, fh, u + qu, v + qv)) * 0.25;
       }
     }
   }
@@ -474,13 +477,21 @@ export class BookTrackerCore {
     return this.result(false, this.lastConfidence, 0, false, q, frame.source);
   }
 
-  /** Feed one camera frame. */
-  step(frame: GrayFrame): TrackerStepResult {
+  /**
+   * Feed one camera frame. `lastSeenHere` (optional, image uv, TL TR BL BR): where the last
+   * accepted quad appears in THIS frame given camera motion only, e.g. the last measurement's
+   * world corners projected through this frame's camera pose. While LOCKED / TRACKING the
+   * prediction is shifted by (lastSeenHere - last measurement), so head motion moves the ROI and
+   * the jump gate with it. Omitted (or a still camera, where the shift is zero) = the old
+   * velocity-only prediction.
+   */
+  step(frame: GrayFrame, lastSeenHere?: Quad | null): TrackerStepResult {
     const dt = this.frameDt(frame.timestampSec);
     switch (this.state) {
       case "IDLE": return this.stepIdle(frame);
       case "LOCKED":
-      case "TRACKING": return this.stepTracking(frame, dt);
+      case "TRACKING": return this.stepTracking(frame, dt,
+        lastSeenHere && validQuad(lastSeenHere, this.config.minCrossProduct) ? lastSeenHere : null);
       default: return this.stepLost(frame, dt);
     }
   }
@@ -509,9 +520,15 @@ export class BookTrackerCore {
     return this.result(false, m.confidence, 0, false, m.quad, frame.source);
   }
 
-  private stepTracking(frame: GrayFrame, dt: number): TrackerStepResult {
+  private stepTracking(frame: GrayFrame, dt: number, lastSeenHere: Quad | null = null): TrackerStepResult {
     const last = this.lastMeas as Quad;
     const predicted = this.predict(last, dt);
+    if (lastSeenHere) {
+      for (let i = 0; i < 4; i++) {
+        predicted[i].x += lastSeenHere[i].x - last[i].x;
+        predicted[i].y += lastSeenHere[i].y - last[i].y;
+      }
+    }
     const roi = roiForQuad(predicted, this.config.roiGrowth);
     let m = this.measure(frame, roi, predicted, true, dt);
     if (!m) {

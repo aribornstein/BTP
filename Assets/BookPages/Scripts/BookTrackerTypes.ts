@@ -16,6 +16,8 @@ export type GrayFrame = {
   height: number;
   timestampSec: number;
   source: FrameSourceMode;
+  /** Full-scale luma of `gray`: 1 (0..1, the default when absent) or 255 (0..255). */
+  lumaMax?: number;
 };
 
 export type OneEuroParams = { minCutoff: number; beta: number; dCutoff: number };
@@ -81,6 +83,15 @@ export interface FrameSourceAdapter {
  * uv speeds are tiny: cutoff = minCutoff + beta*|speed|. dCutoff stays low so quantised detector noise does not read as speed.
  */
 export const UV_ONE_EURO: OneEuroParams = { minCutoff: 0.5, beta: 6, dCutoff: 0.5 };
+
+/**
+ * One-euro tuning for WORLD corners (cm, seconds): BookPagesEdgeSnap filters the tracked book
+ * after un-projecting each frame with that frame's camera pose, so a still book on a table is
+ * still whatever the head does. Same time constants as UV_ONE_EURO; beta rescaled from uv/s to
+ * cm/s (1 uv is about 50-100 cm of table at reading distance), so a book slid at 20 cm/s gets a
+ * ~2.5 Hz cutoff and ~0.5 cm detector jitter at rest is held at the 0.5 Hz floor.
+ */
+export const WORLD_ONE_EURO: OneEuroParams = { minCutoff: 0.5, beta: 0.08, dCutoff: 0.5 };
 
 export const DEFAULT_TRACKER_CONFIG: TrackerConfig = {
   roiGrowth: 1.25,

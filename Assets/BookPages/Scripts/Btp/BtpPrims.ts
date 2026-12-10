@@ -228,6 +228,22 @@ export function setGlow(mat: Material | null, color: vec4): void {
   ) {
     return;
   }
+  // A direct write: setGlowK's record of this material no longer describes it.
+  lastGlowK.delete(mat);
+  writeGlow(mat, color);
+}
+
+function writeGlow(mat: Material, color: vec4): void {
+  const prev = lastGlow.get(mat);
+  if (
+    prev &&
+    Math.abs(prev.x - color.x) < 0.004 &&
+    Math.abs(prev.y - color.y) < 0.004 &&
+    Math.abs(prev.z - color.z) < 0.004 &&
+    Math.abs(prev.w - color.w) < 0.004
+  ) {
+    return;
+  }
   lastGlow.set(mat, color);
   try {
     mat.mainPass.baseColor = color;
@@ -238,7 +254,29 @@ export function setGlow(mat: Material | null, color: vec4): void {
 
 /** Forget cached tints (call when materials are destroyed). */
 export function forgetGlow(mat: Material | null): void {
-  if (mat) lastGlow.delete(mat);
+  if (!mat) return;
+  lastGlow.delete(mat);
+  lastGlowK.delete(mat);
+}
+
+/** setGlowK's cache: the base color object and intensity last written per material. */
+const lastGlowK = new Map<Material, { base: vec4; k: number }>();
+
+/**
+ * setGlow(mat, dim(base, k)) without the per-frame allocation: compares the base color and the
+ * intensity with the last write first, and builds the color only when it changed.
+ */
+export function setGlowK(mat: Material | null, base: vec4, k: number): void {
+  if (!mat) return;
+  const prev = lastGlowK.get(mat);
+  if (prev && prev.base === base) {
+    const top = Math.max(base.x, base.y, base.z, base.w);
+    if (Math.abs(prev.k - k) * top < 0.004) return;
+    prev.k = k;
+  } else {
+    lastGlowK.set(mat, { base: base, k: k });
+  }
+  writeGlow(mat, dim(base, k));
 }
 
 /** Create a child object rendering `mesh` with `mat`. */
@@ -333,10 +371,16 @@ export function paintProp(obj: SceneObject, tint: vec4, glowFloor: number): Mate
   return out;
 }
 
+/** Plain white glow, for setGlowK(mat, WHITE_GLOW, k) = (k, k, k, 1). */
+export const WHITE_GLOW = new vec4(1, 1, 1, 1);
+
 /** Scale a glow color's intensity (additive: darker = fainter). */
 export function dim(c: vec4, k: number): vec4 {
   return new vec4(c.x * k, c.y * k, c.z * k, c.w);
 }
+
+/** PageCurl keyframe spacing (radians, 2.5 degrees). */
+const CURL_STEP = (2.5 * Math.PI) / 180;
 
 /**
  * A dog-eared page corner: the triangle cut off a page corner by a diagonal fold, rolled up
@@ -345,6 +389,10 @@ export function dim(c: vec4, k: number): vec4 {
  * -Z (length 1). `setCurl(angle)` rebuilds the sheet (radians the tip has rolled through:
  * 0 is flat, PI/2 stands it up, past that it leans back over the page). `rim` is a thin
  * ribbon along the two free edges, for a lit outline.
+ *
+ * `bind(sheetVisual, rimVisual)` switches it to keyframes: each CURL_STEP of curl is built once
+ * (lazily) into its own pair of meshes, and setCurl swaps the visuals' meshes instead of
+ * rebuilding and re-uploading, so a pulsing corner costs nothing per frame.
  */
 export class PageCurl {
   readonly sheet: RenderMesh;
@@ -360,14 +408,41 @@ export class PageCurl {
     this.cols = cols;
     this.sheetB = newBuilder();
     this.rimB = newBuilder();
-    this.build(0.9);
+    this.build(0.9, this.sheetB, this.rimB);
     this.sheet = this.sheetB.getMesh();
     this.rim = this.rimB.getMesh();
   }
 
+  private sheetV: RenderMeshVisual | null = null;
+  private rimV: RenderMeshVisual | null = null;
+  private frames = new Map<number, [RenderMesh, RenderMesh]>();
+  private shownFrame = NaN;
+
+  /** Drive these visuals from cached keyframe meshes (see the class comment). */
+  bind(sheet: RenderMeshVisual, rim: RenderMeshVisual): void {
+    this.sheetV = sheet;
+    this.rimV = rim;
+  }
+
   setCurl(angle: number): void {
+    if (this.sheetV && this.rimV) {
+      const q = Math.round(angle / CURL_STEP);
+      if (q === this.shownFrame) return;
+      this.shownFrame = q;
+      let fr = this.frames.get(q);
+      if (!fr) {
+        const sb = newBuilder();
+        const rb = newBuilder();
+        this.build(q * CURL_STEP, sb, rb);
+        fr = [sb.getMesh(), rb.getMesh()];
+        this.frames.set(q, fr);
+      }
+      this.sheetV.mesh = fr[0];
+      this.rimV.mesh = fr[1];
+      return;
+    }
     if (Math.abs(angle - this.lastCurl) < 0.01) return;
-    this.build(angle);
+    this.build(angle, this.sheetB, this.rimB);
   }
 
   /** Where a flat flap point (fold coordinate a, distance s from the fold) ends up. */
@@ -394,7 +469,7 @@ export class PageCurl {
     return { p, n };
   }
 
-  private build(curl: number): void {
+  private build(curl: number, sheetB: Builder, rimB: Builder): void {
     this.lastCurl = curl;
     const L = Math.SQRT2;
     const dmax = Math.SQRT1_2;
@@ -419,7 +494,7 @@ export class PageCurl {
         idx.push(k, k2, k + 1, k + 1, k2, k2 + 1);
       }
     }
-    this.rewrite(this.sheetB, v, idx);
+    this.rewrite(sheetB, v, idx);
     // Rim: a ribbon just inside each free edge (and along the fold, fainter by being thinner).
     const rv: number[] = [];
     const ri: number[] = [];
@@ -449,7 +524,7 @@ export class PageCurl {
       const half = (L * (1 - j / R)) / 2;
       return { outer: L / 2 + half, inner: L / 2 + Math.max(0, half - w) };
     });
-    this.rewrite(this.rimB, rv, ri);
+    this.rewrite(rimB, rv, ri);
   }
 
   private rewrite(b: Builder, verts: number[], idx: number[]): void {

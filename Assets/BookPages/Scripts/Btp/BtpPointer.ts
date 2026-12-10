@@ -27,6 +27,9 @@ const LOST_GRACE_S = 0.25;
 const SMOOTH_MIN_HZ = 2.5;
 const SMOOTH_SPEED_GAIN = 0.12;
 const SPEED_CUTOFF_HZ = 1.0;
+/** Tracking jitter reads as speed (0.5-1 cm a frame is 30-60 cm/s): speeds below this floor
+ *  (cm/s) count as still, so a held pinch keeps the at-rest smoothing. */
+const SPEED_NOISE_CMS = 12;
 /** On release, use the pinch point from this long before (s), from a ring of recent samples. */
 const RELEASE_LOOKBACK_S = 0.08;
 const RING = 12;
@@ -41,13 +44,23 @@ export interface BtpPointerSample {
   isMouse: boolean;
 }
 
+/** Hover smoothing: rate at rest (1/s), extra rate per cm/s of hand speed, and a jump that resets it. */
+const HOVER_REST_HZ = 9;
+const HOVER_SPEED_GAIN = 0.15;
+const HOVER_RESET_CM = 8;
+
 export class BtpPointer {
+  private lastDt = 1 / 60;
+  private hoverSmooth: (vec3 | null)[] = [null, null];
+  private hoverPrevRaw: (vec3 | null)[] = [null, null];
+  private hoverOut: vec3[] = [];
   private camera: Camera | null;
   private isEditor: boolean;
   private enabled = false;
 
   private hands: TrackedHand[] = [];
   private wasPinching: boolean[] = [false, false];
+  private pinchNow: boolean[] = [false, false];
   private owner = -1; // hand index, 2 = mouse, -1 = none
   private lostTime = 0;
 
@@ -132,7 +145,7 @@ export class BtpPointer {
     if (!this.smooth || !this.prevRaw) {
       this.smooth = raw;
     } else {
-      const v = raw.distance(this.prevRaw) / step;
+      const v = Math.max(0, raw.distance(this.prevRaw) / step - SPEED_NOISE_CMS);
       this.speed += (v - this.speed) * (1 - Math.exp(-2 * Math.PI * SPEED_CUTOFF_HZ * step));
       const cutoff = SMOOTH_MIN_HZ + SMOOTH_SPEED_GAIN * this.speed;
       this.smooth = vec3.lerp(this.smooth, raw, 1 - Math.exp(-2 * Math.PI * cutoff * step));
@@ -164,14 +177,18 @@ export class BtpPointer {
 
   update(dt: number): void {
     this.clock += dt;
+    this.lastDt = dt;
     if (!this.enabled || this.hands.length < 2) return;
-    const pinching = this.hands.map((h) => {
+    // Two reused arrays swapped each frame (no per-frame allocation).
+    const pinching = this.pinchNow;
+    pinching.length = this.hands.length;
+    for (let i = 0; i < this.hands.length; i++) {
       try {
-        return h.isTracked() && h.isPinching();
+        pinching[i] = this.hands[i].isTracked() && this.hands[i].isPinching();
       } catch (e) {
-        return false;
+        pinching[i] = false;
       }
-    });
+    }
     if (this.owner < 0) {
       // A two-hand pinch frames the book: never start a manipulation from it.
       const both = pinching[0] && pinching[1];
@@ -217,6 +234,7 @@ export class BtpPointer {
         }
       }
     }
+    this.pinchNow = this.wasPinching;
     this.wasPinching = pinching;
   }
 
@@ -225,13 +243,37 @@ export class BtpPointer {
    * with), for the hover cursor. Empty in the Preview.
    */
   hoverPoints(): vec3[] {
-    const out: vec3[] = [];
-    for (const h of this.hands) {
+    // Smoothed per hand (fingertip midpoints jitter 1-2 cm): heavily at rest, lightly while the
+    // hand moves, so the cursor is calm but does not lag a reach. One reused array.
+    const out = this.hoverOut;
+    out.length = 0;
+    const dt = Math.max(1e-3, this.lastDt);
+    for (let i = 0; i < this.hands.length && i < 2; i++) {
+      const h = this.hands[i];
+      let raw: vec3 | null = null;
       try {
-        if (h.isTracked()) out.push(h.indexTip.position.add(h.thumbTip.position).uniformScale(0.5));
+        if (h.isTracked()) raw = h.indexTip.position.add(h.thumbTip.position).uniformScale(0.5);
       } catch (e) {
-        // ignore
+        raw = null;
       }
+      if (!raw) {
+        this.hoverSmooth[i] = null;
+        this.hoverPrevRaw[i] = null;
+        continue;
+      }
+      const prev = this.hoverSmooth[i];
+      const prevRaw = this.hoverPrevRaw[i];
+      this.hoverPrevRaw[i] = raw;
+      if (!prev || !prevRaw || prev.distance(raw) > HOVER_RESET_CM) {
+        this.hoverSmooth[i] = raw;
+      } else {
+        // Hand speed raw-to-raw (not smoothed-to-raw, which counts the filter's own lag), less
+        // the jitter floor.
+        const speed = Math.max(0, prevRaw.distance(raw) / dt - SPEED_NOISE_CMS);
+        const k = 1 - Math.exp(-dt * (HOVER_REST_HZ + HOVER_SPEED_GAIN * speed));
+        this.hoverSmooth[i] = vec3.lerp(prev, raw, k);
+      }
+      out.push(this.hoverSmooth[i] as vec3);
     }
     return out;
   }

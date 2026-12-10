@@ -149,3 +149,34 @@ test("text: the book's words grow TEXT_SCALE (1.4), on their own smaller stage, 
   const bigger = new BtpBookFrame({ corners: big, normal: V.up(), hitCount: 4 }, tableView);
   near(bigger.textScale, 1.5 * stage.textScale);
 });
+
+test("scalar toWorld/toBook/distanceCm match the vector formulas on tilted, skewed frames", () => {
+  // The vector formulas these replaced (kept here as the reference).
+  const BW = 900, BH = 600;
+  const refWorld = (f: any, x: number, y: number, h: number) =>
+    f.center.add(f.across.uniformScale(x / BW - 0.5)).add(f.down.uniformScale(y / BH - 0.5)).add(f.normal.uniformScale(h));
+  let seed = 7;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647) * 2 - 1;
+  let checked = 0;
+  for (let k = 0; k < 40; k++) {
+    const tilt = new V(rnd() * 0.3, 1, rnd() * 0.3).normalize();
+    const sk = rnd() * 3;
+    const quad = {
+      corners: [new V(-15 + sk, rnd(), -10), new V(15 + sk, rnd(), -10), new V(15, rnd(), 10), new V(-15, rnd(), 10)],
+      normal: tilt,
+    };
+    const f = new BtpBookFrame(quad as any, tableView as any);
+    for (let j = 0; j < 10; j++) {
+      const x = (rnd() * 0.5 + 0.5) * BW, y = (rnd() * 0.5 + 0.5) * BH, h = rnd() * 5;
+      const w = f.toWorld(x, y, h);
+      const r = refWorld(f, x, y, h);
+      near(w.x, r.x, 1e-6); near(w.y, r.y, 1e-6); near(w.z, r.z, 1e-6);
+      const b = f.toBook(w);
+      near(b.x, x, 1e-6); near(b.y, y, 1e-6); near(b.z, h, 1e-6);
+      const x2 = (rnd() * 0.5 + 0.5) * BW, y2 = (rnd() * 0.5 + 0.5) * BH;
+      near(f.distanceCm(x, y, x2, y2), refWorld(f, x, y, 0).distance(refWorld(f, x2, y2, 0)), 1e-6);
+      checked++;
+    }
+  }
+  assert.equal(checked, 400);
+});

@@ -7,7 +7,8 @@
  */
 
 import type { BtpBookFrame } from "./BtpBookFrame";
-import { forgetGlow, glowMaterial, meshObject, paintProp, setGlow, unitQuad } from "./BtpPrims";
+import type { BtpDragView } from "./BtpSpreadTypes";
+import { forgetGlow, glowMaterial, meshObject, paintProp, setGlow, setGlowK, unitQuad, WHITE_GLOW } from "./BtpPrims";
 import { HOP_S, UNFOLD_S, carryTiltDeg, easeOutBack, hopPose, unfoldPose } from "./BtpMotion";
 
 /** Jo's spread II-IV props (Assets/BookPages/3D_assets_2-4) are authored for a page this wide (cm). */
@@ -62,9 +63,10 @@ function joTextureTint(name: string): vec3 {
   return new vec3(0.8, 0.78, 0.74);
 }
 
-/** Lit clones shared by every prop that uses the same source material at the same floor (the
- *  two apples, say): fewer materials, and the batcher can merge them. */
-const joLitCache = new Map<Material, Map<number, Material>>();
+/** Lit clones shared by every prop that uses the same source material at the same floor and
+ *  tint (the two apples, say), and reused when a spread is visited again: fewer materials, and
+ *  the batcher can merge them. Bounded by the props x their (floor, tint) pairs. */
+const joLitCache = new Map<Material, Map<string, Material>>();
 
 function readVec(pass: any, name: string): vec3 | null {
   try {
@@ -100,19 +102,19 @@ export function lightJoProp(obj: SceneObject, floor: number, tint?: vec3): void 
       for (let i = 0; i < n; i++) {
         const src = rmv.getMaterial(i);
         if (!src) continue;
-        // A per-prop tint (a texture's measured colour) bypasses the shared cache.
-        let byFloor = tint ? new Map<number, Material>() : joLitCache.get(src);
+        let byFloor = joLitCache.get(src);
         if (!byFloor) {
-          byFloor = new Map<number, Material>();
+          byFloor = new Map<string, Material>();
           joLitCache.set(src, byFloor);
         }
-        const cached = byFloor.get(floor);
+        const look = tint ? floor + "|" + tint.x.toFixed(3) + "," + tint.y.toFixed(3) + "," + tint.z.toFixed(3) : String(floor);
+        const cached = byFloor.get(look);
         if (cached) {
           clones.push(cached);
           continue;
         }
         const m = src.clone();
-        byFloor.set(floor, m);
+        byFloor.set(look, m);
         const pass = m.mainPass as any;
         let textured = false;
         try {
@@ -217,6 +219,8 @@ export abstract class BtpViewBase {
   private frameDt = 0;
   /** Per carried object: its last position and its smoothed lean (carry feel). */
   private carries: { [key: string]: { last: vec3 | null; lean: vec3 } } = {};
+  /** Any nudge still running (the per-frame countdown is skipped when none is). */
+  private shaking = false;
   private logPrefix: string;
 
   protected constructor(parent: SceneObject, glowBase: Material | null, name: string) {
@@ -303,7 +307,7 @@ export abstract class BtpViewBase {
     const xSign = flat.multiplyVec3(vec3.right()).dot(f.right) >= 0 ? 1 : -1;
     tr.setWorldScale(new vec3(xSign * (x1 - x0) * f.cmPerUnitX, 1, (y1 - y0) * f.cmPerUnitY));
     const k = Math.min(1, Math.max(0, this.reveal / 1.2)) * brightness;
-    setGlow(this.pageArtMat, new vec4(k, k, k, 1));
+    setGlowK(this.pageArtMat, WHITE_GLOW, k);
   }
 
   /** A glow material owned by this view (its cached tint is released on destroy). */
@@ -339,6 +343,13 @@ export abstract class BtpViewBase {
   /** 0 -> ~1 (with overshoot) as a piece pops in. */
   protected revealK(p: { delay: number }): number {
     return easeOutBack((this.reveal - p.delay) / 0.55);
+  }
+
+  /** The action id the hand is holding and moving right now, or null. A held value is shown
+   *  exactly where the hand puts it (no ease on top of the pointer filter); it glides again once
+   *  the drag ends (a detent or release). */
+  protected heldId(drag: BtpDragView | null): string | null {
+    return drag && drag.moved ? drag.id : null;
   }
 
   /** True while anything is still popping in, or right after a re-frame: static parts must be posed.
@@ -441,6 +452,7 @@ export abstract class BtpViewBase {
   /** A short shake on the keyed part (the engine refused, or a drop was refused). */
   nudge(key: string): void {
     this.shakes[key] = NUDGE_S;
+    this.shaking = true;
   }
 
   protected shake(key: string, amp: number): number {
@@ -454,7 +466,15 @@ export abstract class BtpViewBase {
     this.reveal += dt;
     this.frameDt = dt;
     for (const p of this.pieces) if (p.hop) p.hop = Math.max(0, p.hop - dt);
-    for (const k of Object.keys(this.shakes)) this.shakes[k] = Math.max(0, this.shakes[k] - dt);
+    if (this.shaking) {
+      let any = false;
+      for (const k in this.shakes) {
+        const left = Math.max(0, this.shakes[k] - dt);
+        this.shakes[k] = left;
+        if (left > 0) any = true;
+      }
+      this.shaking = any;
+    }
     const snap = this.snapNext;
     return snap;
   }

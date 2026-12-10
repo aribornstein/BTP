@@ -18,7 +18,10 @@ import type { FrameSourceAdapter, FrameSourceMode, GrayFrame } from "./BookTrack
 export type RawStreamFrame = {
   width: number;
   height: number;
-  data: Uint8Array | Uint8ClampedArray;
+  /** Test / legacy shape. */
+  data?: Uint8Array | Uint8ClampedArray | null;
+  /** CameraModule.Frame (SPECS): Y8 / Yuv420 bytes, luma plane first. */
+  imageData?: Uint8Array | null;
   format?: string;
 };
 
@@ -56,6 +59,11 @@ export type BookFrameSourceOptions = {
   readTexture?: TextureReadFn;
   /** Optional log sink. */
   log?: (msg: string) => void;
+  /**
+   * Full-scale value of the output luma: 1 (default, 0..1) or 255 (0..255, what LocalBookEdges
+   * is tuned for: saves the consumer a rescaling pass). Stamped on each frame as `lumaMax`.
+   */
+  lumaScale?: number;
 };
 
 const LOG_PREFIX = "[BookFrameSource] ";
@@ -68,11 +76,14 @@ export class BookFrameSource implements FrameSourceAdapter {
   private getCameraModule: () => CameraModuleLike | null | undefined;
   private readTexture: TextureReadFn;
   private log: (msg: string) => void;
+  private lumaScale: number;
 
   private running = false;
   private session: StreamingSessionLike | null = null;
   private latestRaw: RawStreamFrame | null = null;
   private streamStartSec = -1;
+  /** When the last readable streamed frame was handed out. */
+  private lastStreamSec = -Infinity;
   private lastEmitSec = -Infinity;
   private texturePixels: Uint8Array | null = null;
   private newFrame = false;
@@ -89,6 +100,8 @@ export class BookFrameSource implements FrameSourceAdapter {
     this.getCameraModule = o.getCameraModule || defaultGetCameraModule;
     this.readTexture = o.readTexture || defaultReadTexture;
     this.log = o.log || (() => {});
+    this.lumaScale = o.lumaScale === 255 ? 255 : 1;
+    this.frame.lumaMax = this.lumaScale;
   }
 
   setCameraTexture(tex: unknown): void {
@@ -108,11 +121,16 @@ export class BookFrameSource implements FrameSourceAdapter {
     if (fps > 0) this.maxFps = fps;
   }
 
+  getMaxFps(): number {
+    return this.maxFps;
+  }
+
   start(): void {
     if (this.running) return;
     this.running = true;
     this.latestRaw = null;
     this.streamStartSec = -1;
+    this.lastStreamSec = -Infinity;
     this.lastEmitSec = -Infinity;
     this.session = this.openStreaming();
   }
@@ -146,13 +164,15 @@ export class BookFrameSource implements FrameSourceAdapter {
         if (raw) {
           this.latestRaw = null;
           if (this.fromRaw(raw, nowSec)) {
+            this.lastStreamSec = nowSec;
             this.lastEmitSec = nowSec;
             return this.frame;
           }
-          return null;
         }
-        if (nowSec - this.streamStartSec <= this.streamGraceSec) return null;
-        this.log(LOG_PREFIX + "no streamed frames, falling back to texture");
+        // Frames that arrive but cannot be read count as no frames: fall back all the same.
+        // The grace runs from the first poll, then from the last readable frame.
+        if (nowSec - Math.max(this.streamStartSec, this.lastStreamSec) <= this.streamGraceSec) return null;
+        this.log(LOG_PREFIX + "no readable streamed frames, falling back to texture");
         this.closeSession();
       }
       if (this.fromTexture(nowSec)) {
@@ -212,11 +232,19 @@ export class BookFrameSource implements FrameSourceAdapter {
   private fromRaw(raw: RawStreamFrame, nowSec: number): boolean {
     const w = raw.width | 0;
     const h = raw.height | 0;
-    if (w <= 0 || h <= 0 || !raw.data) return false;
-    const rgba = raw.format ? /rgb/i.test(raw.format) : raw.data.length >= w * h * 4;
+    let data: Uint8Array | Uint8ClampedArray | null | undefined = raw.data;
+    if (!data) {
+      try {
+        data = raw.imageData; // CameraModule.Frame: created on first access, may be null
+      } catch (e) {
+        data = null;
+      }
+    }
+    if (w <= 0 || h <= 0 || !data) return false;
+    const rgba = raw.format ? /rgb/i.test(raw.format) : data.length >= w * h * 4;
     const bpp = rgba ? 4 : 1;
-    if (raw.data.length < w * h * bpp) return false;
-    this.downsample(raw.data, w, h, bpp, false);
+    if (data.length < w * h * bpp) return false;
+    this.downsample(data, w, h, bpp, false);
     this.finishFrame(nowSec, "streaming");
     return true;
   }
@@ -238,7 +266,7 @@ export class BookFrameSource implements FrameSourceAdapter {
 
   // ---------------------------------------------------------------- shared
 
-  /** Box-average `src` into the reused gray buffer, luma 0..1. */
+  /** Box-average `src` into the reused gray buffer, luma 0..lumaScale. */
   private downsample(src: ArrayLike<number>, w: number, h: number, bpp: number, flipY: boolean): void {
     const ow = Math.min(this.targetWidth, w);
     const oh = Math.max(1, Math.round((ow * h) / w));
@@ -247,6 +275,8 @@ export class BookFrameSource implements FrameSourceAdapter {
     this.frame.width = ow;
     this.frame.height = oh;
     const out = this.gray;
+    // One divide folds the box size, the byte range and the output scale together.
+    const norm = this.lumaScale === 255 ? 1 : 255;
     for (let j = 0; j < oh; j++) {
       const y0 = Math.floor((j * h) / oh);
       const y1 = Math.max(y0 + 1, Math.floor(((j + 1) * h) / oh));
@@ -261,7 +291,7 @@ export class BookFrameSource implements FrameSourceAdapter {
             sum += bpp === 1 ? src[o] : 0.2126 * src[o] + 0.7152 * src[o + 1] + 0.0722 * src[o + 2];
           }
         }
-        out[j * ow + i] = sum / ((y1 - y0) * (x1 - x0) * 255);
+        out[j * ow + i] = sum / ((y1 - y0) * (x1 - x0) * norm);
       }
     }
   }

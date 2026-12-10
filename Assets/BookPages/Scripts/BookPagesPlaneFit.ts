@@ -36,7 +36,34 @@ export const PLANE_AGREE_CM = 1.2;
 /** The level plane wins when it explains at least this share of what the best tilted one does. */
 export const LEVEL_PREFERENCE = 0.75;
 
+/** Samples closer than this are one reading (the same grid ray cast twice): averaged into one. */
+export const MERGE_CM = 0.5;
+
 const DEG = 180 / Math.PI;
+
+/** Averages samples within `cm` of an earlier one (a repeated pass over the same grid);
+ *  `counts` gets how many samples each merged reading stands for. */
+function mergeNear(ps: vec3[], cm: number, counts: number[]): vec3[] {
+  const out: vec3[] = [];
+  counts.length = 0;
+  for (const p of ps) {
+    let merged = false;
+    for (let i = 0; i < out.length; i++) {
+      if (out[i].distance(p) <= cm) {
+        const c = counts[i];
+        out[i] = out[i].uniformScale(c / (c + 1)).add(p.uniformScale(1 / (c + 1)));
+        counts[i] = c + 1;
+        merged = true;
+        break;
+      }
+    }
+    if (!merged) {
+      out.push(p);
+      counts.push(1);
+    }
+  }
+  return out;
+}
 
 /** Distance from `p` to the plane through `o` with unit normal `n`. */
 const distTo = (p: vec3, o: vec3, n: vec3): number => Math.abs(p.sub(o).dot(n));
@@ -72,8 +99,16 @@ function leastSquaresNormal(ps: vec3[], c: vec3): vec3 | null {
   return new vec3(-a, 1, -b).normalize();
 }
 
-export function fitPagePlane(hits: vec3[], snapDeg: number, agreeCm = PLANE_AGREE_CM): BookPagesPagePlane | null {
+export function fitPagePlane(samples: vec3[], snapDeg: number, agreeCm = PLANE_AGREE_CM): BookPagesPagePlane | null {
+  const weight: number[] = [];
+  const hits = mergeNear(samples, MERGE_CM, weight);
   const n = hits.length;
+  // Samples a set of merged readings stands for.
+  const samplesIn = (ps: vec3[]): number => {
+    let w = 0;
+    for (const p of ps) w += weight[hits.indexOf(p)];
+    return w;
+  };
   if (n === 0) return null;
   const up = vec3.up();
 
@@ -81,29 +116,40 @@ export function fitPagePlane(hits: vec3[], snapDeg: number, agreeCm = PLANE_AGRE
   if (n < 3) {
     const c = centroid(hits);
     const y = median(hits.map((h) => h.y));
-    return { point: new vec3(c.x, y, c.z), normal: up, tiltDeg: 0, levelled: true, used: n, spreadCm: 0 };
+    return { point: new vec3(c.x, y, c.z), normal: up, tiltDeg: 0, levelled: true, used: samples.length, spreadCm: 0 };
   }
 
   // 1. The plane most hits agree with. Ties go to the plane nearer level (a table is level).
-  let bestN = up;
-  let bestO = hits[0];
+  // Plain numbers in the search (no per-test allocation): n^3 / 6 candidate planes x n tests.
+  const xs = hits.map((h) => h.x);
+  const ys = hits.map((h) => h.y);
+  const zs = hits.map((h) => h.z);
+  let bnx = 0, bny = 1, bnz = 0, bo = 0;
   let bestCount = -1;
   let bestTilt = Infinity;
   for (let i = 0; i < n; i++) {
     for (let j = i + 1; j < n; j++) {
+      const ax = xs[j] - xs[i], ay = ys[j] - ys[i], az = zs[j] - zs[i];
       for (let k = j + 1; k < n; k++) {
-        const cr = hits[j].sub(hits[i]).cross(hits[k].sub(hits[i]));
-        if (cr.length < 1e-3) continue;
-        let nn = cr.normalize();
-        if (nn.dot(up) < 0) nn = nn.uniformScale(-1);
+        const bx = xs[k] - xs[i], by = ys[k] - ys[i], bz = zs[k] - zs[i];
+        let nx = ay * bz - az * by, ny = az * bx - ax * bz, nz = ax * by - ay * bx;
+        const len = Math.sqrt(nx * nx + ny * ny + nz * nz);
+        if (len < 1e-3) continue;
+        const sgn = ny < 0 ? -1 / len : 1 / len;
+        nx *= sgn;
+        ny *= sgn;
+        nz *= sgn;
+        const o = nx * xs[i] + ny * ys[i] + nz * zs[i];
         let count = 0;
-        for (const p of hits) if (distTo(p, hits[i], nn) <= agreeCm) count++;
-        const tilt = Math.acos(Math.min(1, nn.dot(up)));
+        for (let q = 0; q < n; q++) if (Math.abs(nx * xs[q] + ny * ys[q] + nz * zs[q] - o) <= agreeCm) count++;
+        const tilt = Math.acos(Math.min(1, ny));
         if (count > bestCount || (count === bestCount && tilt < bestTilt)) {
           bestCount = count;
           bestTilt = tilt;
-          bestN = nn;
-          bestO = hits[i];
+          bnx = nx;
+          bny = ny;
+          bnz = nz;
+          bo = o;
         }
       }
     }
@@ -111,12 +157,14 @@ export function fitPagePlane(hits: vec3[], snapDeg: number, agreeCm = PLANE_AGRE
   // All the hits on one line (or one point): nothing to tilt by, so level at the median height.
   if (bestCount < 3) {
     const c = centroid(hits);
-    const y = median(hits.map((h) => h.y));
-    return { point: new vec3(c.x, y, c.z), normal: up, tiltDeg: 0, levelled: true, used: n, spreadCm: 0 };
+    const y = median(ys);
+    return { point: new vec3(c.x, y, c.z), normal: up, tiltDeg: 0, levelled: true, used: samples.length, spreadCm: 0 };
   }
+  const bestN = new vec3(bnx, bny, bnz);
+  const agrees = (p: vec3): boolean => Math.abs(bnx * p.x + bny * p.y + bnz * p.z - bo) <= agreeCm;
 
   // 2. Refit through the hits that agree.
-  const inliers = hits.filter((p) => distTo(p, bestO, bestN) <= agreeCm);
+  const inliers = hits.filter(agrees);
   const c = centroid(inliers);
   let normal = bestN;
   // The y-on-x,z refit holds for anything short of a wall; a near-vertical page keeps its triple.
@@ -149,9 +197,9 @@ export function fitPagePlane(hits: vec3[], snapDeg: number, agreeCm = PLANE_AGRE
     const point = new vec3(pc.x, y, pc.z);
     let spread = 0;
     for (const p of page) spread = Math.max(spread, Math.abs(p.y - y));
-    return { point: point, normal: up, tiltDeg: tiltDeg, levelled: true, used: page.length, spreadCm: spread };
+    return { point: point, normal: up, tiltDeg: tiltDeg, levelled: true, used: samplesIn(page), spreadCm: spread };
   }
   let spread = 0;
   for (const p of inliers) spread = Math.max(spread, distTo(p, c, normal));
-  return { point: c, normal: normal, tiltDeg: tiltDeg, levelled: false, used: inliers.length, spreadCm: spread };
+  return { point: c, normal: normal, tiltDeg: tiltDeg, levelled: false, used: samplesIn(inliers), spreadCm: spread };
 }

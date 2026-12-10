@@ -27,6 +27,7 @@ export class PaintedBookFlow extends BaseScriptComponent {
   private depth:BookPagesDepthCache|null=null;
   private placement:Placement|null=null;
   private bookCorners:vec3[]=[];
+  private pending:{crop:Placement;world:vec3[]}|null=null;
   private deadline=0;
   private nextCapture=0;
   private editorDemo=false;
@@ -62,10 +63,10 @@ export class PaintedBookFlow extends BaseScriptComponent {
         this.show("Do you wish to detect a book?\nEdges are processed on this device.","Yes",true);
         return;
       case "consent":
-        this.beginScan();
+        this.beginCrop();
         return;
       case "crop":
-        this.confirmCrop();
+        this.scanCrop();
         return;
       case "reading":
         if(this.puzzle.solved)this.nextChapter();
@@ -79,7 +80,7 @@ export class PaintedBookFlow extends BaseScriptComponent {
       return;
     }
     if(this.phase==="reading") {
-      this.beginScan();
+      this.beginCrop(true);
       return;
     }
     this.depth?.stop();
@@ -88,19 +89,32 @@ export class PaintedBookFlow extends BaseScriptComponent {
     this.show("Detection is off","Try again",false);
   }
 
-  private beginScan():void {
+  private beginCrop(reuse=false):void {
     this.depth?.stop();
     this.depth=null;
+    this.pending=null;
     this.baseline=null;
     this.candidate=null;
     this.artworkRoot.enabled=false;
-    this.crop.hide();
-    this.phase="scanning";
+    const placement=reuse&&this.placement?this.placement:this.manualPlacement(manualQuad());
+    this.placement=placement;
+    this.phase="crop";
     this.menu.setCompact(true);
     this.menu.verticalOffsetCm=16.2;
-    this.show(this.editorDemo?"Preparing the editable crop…":"Finding page edges on-device…","",false);
+    this.crop.show(placement.position,placement.rotation,placement.corners);
+    this.show("Fit the four corners to the book.","OK",true,"Reset");
+    print("[Between Two Pages] Manual crop ready; camera scan has not started.");
+  }
+
+  private scanCrop():void {
+    if(!this.placement)return;
+    const crop={...this.placement,corners:this.crop.getCorners()};
+    this.pending={crop,world:this.crop.getWorldCorners()};
+    this.crop.setEditing(false);
+    this.phase="scanning";
+    this.show("Checking edges inside your crop…","",false);
     this.deadline=getTime()+(this.editorDemo ? .35 : SCAN_DEADLINE_SECONDS);
-    this.nextCapture=getTime()+.10;
+    this.nextCapture=getTime()+.1;
     if(!this.editorDemo){
       this.depth=new BookPagesDepthCache(this.camera.getComponent("Component.Camera"));
       this.depth.start();
@@ -127,21 +141,37 @@ export class PaintedBookFlow extends BaseScriptComponent {
   }
 
   private scan(now:number):void {
+    const pending=this.pending;
+    if(!pending)return;
     const cache=this.depth,id=cache?.snapshot()??null;
     if(id===null){
-      if(now>=this.deadline)this.openCrop(this.manualPlacement(manualQuad()),false);
+      if(now>=this.deadline)this.place(pending.crop,false);
       return;
     }
     try {
       const texture=cache!.getSnapshotTexture(id);
-      const measured=texture?new LocalFrame(texture).edges():null;
-      const selection=measured??manualQuad();
-      const depth=this.depthPlacement(cache!,id,selection);
+      const points=pending.world.map(p=>cache!.worldToColorUv(id,p));
+      if(!texture||points.some(p=>!p||p.x<.012||p.x>.988||p.y<.012||p.y>.988)) {
+        if(now>=this.deadline){
+          this.depth?.stop();
+          this.depth=null;
+          this.phase="crop";
+          this.crop.setEditing(true);
+          this.show("Keep all four crop corners in view.","OK",true,"Reset");
+        }
+        return;
+      }
+      const roi=points.map(p=>({x:p!.x,y:p!.y})) as Quad;
+      const detected=validQuad(roi,.009)?new LocalFrame(texture).edges(roi):null;
+      const refinedUV=detected?.map(p=>mapQuad(roi,p.x,p.y)) as Quad|undefined;
+      const depth=this.depthPlacement(cache!,id,refinedUV??roi);
       if(!depth && !global.deviceInfoSystem.isEditor() && now<this.deadline) return;
-      this.openCrop(depth??this.manualPlacement(selection),Boolean(measured));
+      const fallback=detected?{...pending.crop,
+        corners:detected.map(p=>mapQuad(pending.crop.corners,p.x,p.y)) as Quad}:pending.crop;
+      this.place(depth??fallback,Boolean(detected));
     } catch(error) {
-      print("[Between Two Pages] Local edge read failed; using an editable crop: "+error);
-      this.openCrop(this.manualPlacement(manualQuad()),false);
+      print("[Between Two Pages] Edge read unavailable; retaining the manual crop: "+error);
+      this.place(pending.crop,false);
     } finally {
       cache!.dispose(id);
     }
@@ -192,27 +222,19 @@ export class PaintedBookFlow extends BaseScriptComponent {
     return validQuad(corners,9)?{position,rotation,corners}:null;
   }
 
-  private openCrop(placement:Placement, foundEdges:boolean):void {
+  private place(placement:Placement, foundEdges:boolean):void {
     this.placement=placement;
-    this.phase="crop";
+    this.pending=null;
     this.depth?.stopDepthTracking();
-    this.crop.show(placement.position,placement.rotation,placement.corners);
-    const status=foundEdges?"Edges found. Adjust the corners.":"Drag the corners to fit the book.";
-    this.show(status,"OK",true,"Reset");
-    print("[Between Two Pages] Editable crop ready ("+(foundEdges?"edge proposal":"manual")+")");
-  }
-
-  private confirmCrop():void {
-    if(!this.placement)return;
-    const corners=this.crop.getCorners();
-    this.bookCorners=this.crop.getWorldCorners();
     this.crop.hide();
     const t=this.artworkRoot.getTransform();
-    const normal=this.placement.rotation.multiplyVec3(vec3.forward());
-    t.setWorldPosition(this.placement.position.add(normal.uniformScale(.22)));
-    t.setWorldRotation(this.placement.rotation);
+    const normal=placement.rotation.multiplyVec3(vec3.forward());
+    t.setWorldPosition(placement.position.add(normal.uniformScale(.22)));
+    t.setWorldRotation(placement.rotation);
     t.setLocalScale(new vec3(1,1,1));
-    this.puzzle.setCrop(corners);
+    this.bookCorners=placement.corners.map(p=>placement.position.add(
+      placement.rotation.multiplyVec3(new vec3(p.x,p.y,0))));
+    this.puzzle.setCrop(placement.corners);
     this.phase="reading";
     this.baseline=null;
     this.candidate=null;
@@ -221,7 +243,7 @@ export class PaintedBookFlow extends BaseScriptComponent {
     const spread=this.editorDemo?Math.max(0,Math.min(3,Math.round(this.previewStartSpread)-1)):this.puzzle.index;
     this.puzzle.openChapter(spread,this.editorDemo);
     this.menu.getSceneObject().enabled=false;
-    print("[Between Two Pages] Crop locked. Artwork follows the four fitted corners.");
+    print("[Between Two Pages] Artwork mapped to "+(foundEdges?"detected edges inside the crop.":"the confirmed manual crop."));
   }
 
   private checkPageTurn():void {

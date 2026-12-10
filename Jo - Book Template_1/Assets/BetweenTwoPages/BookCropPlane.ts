@@ -35,7 +35,13 @@ export class BookCropPlane {
     this.initial=quad.map(p=>({...p})) as Quad;
     this.quad=quad.map(p=>({...p})) as Quad;
     this.root.enabled=true;
+    this.setEditing(true);
     this.draw();
+  }
+
+  setEditing(enabled:boolean):void {
+    this.release();
+    this.handles.forEach(handle=>handle.enabled=enabled);
   }
 
   hide():void {
@@ -96,7 +102,7 @@ export class BookCropPlane {
     const shape=Shape.createBoxShape();
     shape.size=new vec3(3.2,3.2,1.8);
     collider.shape=shape;
-    collider.intangible=true;
+    collider.intangible=false;
     const target=host.createComponent(Interactable.getTypeName());
     target.allowMultipleInteractors=false;
     target.keepHoverOnTrigger=true;

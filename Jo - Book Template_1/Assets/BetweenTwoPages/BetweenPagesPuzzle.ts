@@ -21,6 +21,7 @@ type Guide = {
   span: number;
   sign: number;
   centre: Point;
+  planeZ: number;
 };
 type Handle = { object: SceneObject; shape: BoxShape; guide: Guide; cropRevision: number };
 type Grab = { key: string; guide: Guide; initial: Point; last: Point; start: number; angle: number };
@@ -52,6 +53,8 @@ export class BetweenPagesPuzzle extends BaseScriptComponent {
   private grab: Grab | null = null;
   private solvedAt = -1;
   private wasSolved = false;
+  private openedAt = -1;
+  private rise = 0;
 
   onAwake(): void {
     this.createEvent("OnStartEvent").bind(() => {
@@ -71,9 +74,14 @@ export class BetweenPagesPuzzle extends BaseScriptComponent {
         return mat;
       });
       this.createEvent("UpdateEvent").bind(() => {
-        if (this.pose.enabled && this.solvedAt >= 0) {
+        if (!this.pose.enabled) return;
+        const now=getTime();
+        const t=this.clamp((now-this.openedAt)/.82);
+        const rise=Math.round((1-Math.pow(1-t,3))*18)/18;
+        if(rise!==this.rise || this.solvedAt>=0){
+          this.rise=rise;
           this.paint();
-          if (getTime() - this.solvedAt > 2.4) this.solvedAt = -1;
+          if(this.solvedAt>=0 && now-this.solvedAt>2.4)this.solvedAt=-1;
         }
       });
     });
@@ -117,6 +125,8 @@ export class BetweenPagesPuzzle extends BaseScriptComponent {
     this.chapter = index;
     this.grab = null;
     this.solvedAt = -1;
+    this.openedAt = getTime();
+    this.rise = 0;
     this.wasSolved = this.solved;
     this.pose.enabled = true;
     this.paint();
@@ -291,9 +301,12 @@ export class BetweenPagesPuzzle extends BaseScriptComponent {
       part = {object,visual,builder,stamp:""};
       this.parts.set(key, part);
     }
-    const stamp=[this.cropRevision,this.chapter,sprite,x,y,order,angle,sx,sy].join(":");
+    const hold=this.grab?.guide.axis==="carry" && (
+      (sprite==="bird"&&this.grab.guide.id==="bird")||(sprite==="shard"&&this.grab.guide.id==="shard")||
+      (sprite==="wedge"&&this.grab.guide.id==="wedge")||(sprite==="ember"&&this.grab.guide.id==="ember"));
+    const stamp=[this.cropRevision,this.rise,this.chapter,sprite,x,y,order,angle,sx,sy,hold].join(":");
     if (part.stamp!==stamp) {
-      this.warp(part.builder,rect,x,y,order,angle,sx,sy);
+      this.warp(part.builder,rect,x,y,order,angle,sx,sy,sprite,hold);
       part.visual.mainMaterial = this.material[this.chapter];
       part.visual.setRenderOrder(order);
       part.stamp=stamp;
@@ -319,7 +332,7 @@ export class BetweenPagesPuzzle extends BaseScriptComponent {
   }
 
   private warp(builder:MeshBuilder, rect:SpriteRect,x:number,y:number,order:number,
-               angle:number,sx:number,sy:number):void {
+               angle:number,sx:number,sy:number,sprite:string,held:boolean):void {
     const [tx,ty,w,h,dx,dy]=rect;
     const theta=angle*Math.PI/180, cos=Math.cos(theta), sin=Math.sin(theta);
     for(let j=0;j<4;j++){
@@ -328,12 +341,23 @@ export class BetweenPagesPuzzle extends BaseScriptComponent {
         const bx=(dx+u*w)*sx,by=(dy+v*h)*sy;
         const p=mapQuad(this.crop,(x+cos*bx-sin*by)/900,(y+sin*bx+cos*by)/600);
         builder.setVertexInterleaved(j*4+i,[
-          p.x,p.y,order*.018,
+          p.x,p.y,this.paperDepth(sprite,order,u,v,held),
           (tx+.5+u*(w-1))/ATLAS, 1-(ty+.5+v*(h-1))/ATLAS,
         ]);
       }
     }
     builder.updateMesh();
+  }
+
+  private paperDepth(sprite:string,order:number,u:number,v:number,held:boolean):number {
+    if(sprite==="base")return 0;
+    const floor=order*.018;
+    const upright=/Door|Gate|mirror|lamp/.test(sprite);
+    const flying=sprite==="fly";
+    const low=sprite==="beam"||sprite==="fire"||sprite==="frost"||sprite==="wedgeSeat";
+    const lift=upright ? .28 : flying ? 4.7 : low ? .18 : 1.04+order*.105;
+    const fold=upright?3.7*(1-v):.39*Math.sin(Math.PI*u)*Math.sin(Math.PI*v);
+    return floor+this.rise*(lift+fold+(held?2.45:0));
   }
 
   private sourceHit(key: string, id: string, sprite: string, axis: Guide["axis"],
@@ -346,16 +370,18 @@ export class BetweenPagesPuzzle extends BaseScriptComponent {
               span: number, sign: number, r: number): void {
     if (this.solved) return;
     let handle = this.handles.get(key);
-    const guide = {id, axis, span, sign, centre:{x,y}};
+    const guide = {id, axis, span, sign, centre:{x,y},planeZ:1.75};
+    const point=mapQuad(this.crop,x/900,y/600);
     if (!handle) {
       const object = global.scene.createSceneObject(key);
       object.setParent(this.pose);
       object.layer = this.pose.layer;
+      object.getTransform().setLocalPosition(new vec3(point.x,point.y,guide.planeZ));
       const collider = object.createComponent("Physics.ColliderComponent");
       const shape = Shape.createBoxShape();
-      shape.size = new vec3(2*r*UNIT*this.hitScale, 2*r*UNIT*this.hitScale, 1.15);
+      shape.size = new vec3(2*r*UNIT*this.hitScale, 2*r*UNIT*this.hitScale, 3.4);
       collider.shape = shape;
-      collider.intangible = true;
+      collider.intangible = false;
       const ik = object.createComponent(Interactable.getTypeName());
       ik.keepHoverOnTrigger = true;
       ik.allowMultipleInteractors = false;
@@ -368,17 +394,16 @@ export class BetweenPagesPuzzle extends BaseScriptComponent {
       this.handles.set(key,handle);
     }
     handle.guide = guide;
-    const point=mapQuad(this.crop,x/900,y/600);
     if(handle.cropRevision!==this.cropRevision){
-      handle.shape.size=new vec3(2*r*UNIT*this.hitScale,2*r*UNIT*this.hitScale,1.15);
+      handle.shape.size=new vec3(2*r*UNIT*this.hitScale,2*r*UNIT*this.hitScale,3.4);
       handle.cropRevision=this.cropRevision;
     }
-    handle.object.getTransform().setLocalPosition(new vec3(point.x,point.y,.45));
+    handle.object.getTransform().setLocalPosition(new vec3(point.x,point.y,guide.planeZ));
     handle.object.enabled = true;
     this.visibleHandles.add(key);
   }
 
-  private point(event: InteractorEvent): Point | null {
+  private point(event: InteractorEvent, height: number): Point | null {
     const inv = this.pose.getTransform().getInvertedWorldTransform();
     const rayOrigin = event.interactor.startPoint;
     const rayDirection = event.interactor.direction;
@@ -386,7 +411,10 @@ export class BetweenPagesPuzzle extends BaseScriptComponent {
     if (rayOrigin && rayDirection) {
       const from = inv.multiplyPoint(rayOrigin);
       const ray = inv.multiplyDirection(rayDirection);
-      if (Math.abs(ray.z) > .0001) local = from.add(ray.uniformScale((.45 - from.z) / ray.z));
+      if (Math.abs(ray.z) > .0001) {
+        const distance=(height - from.z) / ray.z;
+        if(distance>=0)local=from.add(ray.uniformScale(distance));
+      }
     }
     if (!local && event.interactor.targetHitPosition) local = inv.multiplyPoint(event.interactor.targetHitPosition);
     if(!local)return null;
@@ -398,7 +426,7 @@ export class BetweenPagesPuzzle extends BaseScriptComponent {
     if (this.grab || this.solved || event.propagationPhase !== "Target") return;
     const guide = this.handles.get(key)?.guide;
     if (!guide) return;
-    const point = this.point(event) || guide.centre;
+    const point = this.point(event,guide.planeZ) || guide.centre;
     const state = this.states[this.chapter];
     const start = guide.id === "ice" ? state.icePull : state[guide.id];
     this.grab = { key, guide, initial:point, last:point, start:typeof start === "number" ? start : 0, angle:0 };
@@ -408,7 +436,7 @@ export class BetweenPagesPuzzle extends BaseScriptComponent {
   private moveGrab(key: string, event: InteractorEvent): void {
     const grab = this.grab;
     if (!grab || grab.key !== key || event.propagationPhase !== "Target") return;
-    const point = this.point(event);
+    const point = this.point(event,grab.guide.planeZ);
     if (!point) return;
     const {id,axis,span,sign,centre} = grab.guide;
     if (axis === "carry") {
@@ -433,7 +461,7 @@ export class BetweenPagesPuzzle extends BaseScriptComponent {
     if (!grab || grab.key !== key || event.propagationPhase !== "Target") return;
     this.grab = null;
     if (grab.guide.axis === "carry" && !canceled) {
-      const point = this.point(event) || grab.last;
+      const point = this.point(event,grab.guide.planeZ) || grab.last;
       this.apply({id:grab.guide.id,placed:this.inSeat(grab.guide.id,point),dropped:true});
     } else this.paint();
   }

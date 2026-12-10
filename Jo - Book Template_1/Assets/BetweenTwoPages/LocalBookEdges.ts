@@ -20,9 +20,10 @@ export function imageGrid(width: number, height: number, sample: (x: number, y: 
   return {gray,width:w,height:h};
 }
 
-export function estimatePageEdges(gray: Float32Array, width: number, height: number): Quad | null {
+export function estimatePageEdges(gray: Float32Array, width: number, height: number, scoped = false): Quad | null {
   const angles = [-.52,-.39,-.26,-.13,0,.13,.26,.39,.52];
   const bins = 100;
+  const border=scoped?3:8;
   const horizontal = new Float32Array(angles.length*bins);
   const vertical = new Float32Array(angles.length*bins);
   for (let y=2;y<height-2;y++) {
@@ -43,11 +44,11 @@ export function estimatePageEdges(gray: Float32Array, width: number, height: num
         const verticalAlignment=Math.abs(gx-gy*slope)/Math.hypot(1,slope)/magnitude;
         if (px>.12 && px<.88 && horizontalAlignment>.94) {
           const bucket=Math.round((py-rise*(px-.5))*bins);
-          if(bucket>8 && bucket<92) horizontal[step*bins+bucket]+=Math.min(260,magnitude);
+          if(bucket>border && bucket<100-border) horizontal[step*bins+bucket]+=Math.min(260,magnitude);
         }
         if (py>.12 && py<.88 && verticalAlignment>.94) {
           const bucket=Math.round((px-run*(py-.5))*bins);
-          if(bucket>8 && bucket<92) vertical[step*bins+bucket]+=Math.min(260,magnitude);
+          if(bucket>border && bucket<100-border) vertical[step*bins+bucket]+=Math.min(260,magnitude);
         }
       }
     }
@@ -65,10 +66,12 @@ export function estimatePageEdges(gray: Float32Array, width: number, height: num
     return line && line.score/length>=10 ? line : null;
   }
 
-  const top=best(horizontal,10,46,width/height,width);
-  const bottom=best(horizontal,54,90,width/height,width);
-  const left=best(vertical,10,45,height/width,height);
-  const right=best(vertical,55,90,height/width,height);
+  // A user crop is already a strong prior. Prefer edges close to its perimeter
+  // so lines of text near the spine do not replace the selected book outline.
+  const top=best(horizontal,scoped?4:10,scoped?27:46,width/height,width);
+  const bottom=best(horizontal,scoped?73:54,scoped?96:90,width/height,width);
+  const left=best(vertical,scoped?4:10,scoped?27:45,height/width,height);
+  const right=best(vertical,scoped?73:55,scoped?96:90,height/width,height);
   if (!top || !bottom || !left || !right) return null;
   if (bottom.intercept-top.intercept<.19 || right.intercept-left.intercept<.22) return null;
 
@@ -78,7 +81,16 @@ export function estimatePageEdges(gray: Float32Array, width: number, height: num
   }
   const quad:Quad=[cross(top,left),cross(top,right),cross(bottom,left),cross(bottom,right)];
   if (quad.some(p=>p.x<.025||p.x>.975||p.y<.025||p.y>.975) || !validQuad(quad,.015)) return null;
+  if(scoped&&quadArea(quad)<.48)return null;
   return quad;
+}
+
+function quadArea(q:Quad):number {
+  const ring=[q[0],q[1],q[3],q[2]];
+  return Math.abs(ring.reduce((area,p,i)=>{
+    const next=ring[(i+1)%ring.length];
+    return area+p.x*next.y-next.x*p.y;
+  },0))*.5;
 }
 
 export function mapQuad(q: Quad, u: number, v: number): Point2 {

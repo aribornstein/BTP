@@ -189,6 +189,19 @@ export class BookPagesDepthCache {
     }
   }
 
+  /** Project a world-space crop into the same captured color frame used for detection. */
+  worldToColorUv(id:number, world:vec3):vec2|null {
+    const snapshot=this.snapshots.get(id);
+    if(!snapshot)return null;
+    if(snapshot.pair&&this.colorDeviceCamera){
+      return this.colorDeviceCamera.project(snapshot.pair.depthPose.inverse().multiplyPoint(world));
+    }
+    if(!this.camera||!this.cameraTransform||!snapshot.cameraWorld)return null;
+    const before=snapshot.cameraWorld.inverse().multiplyPoint(world);
+    const now=this.cameraTransform.getWorldTransform().multiplyPoint(before);
+    return this.camera.worldSpaceToScreenSpace(now);
+  }
+
   dispose(id: number): void {
     try {
       this.snapshots.delete(id);

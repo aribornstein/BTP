@@ -75,6 +75,18 @@ const HINGE_Y = 562;
 // ------------------------------------------------------------------ pure helpers (exported for tests)
 
 export function clamp01(x: number): number { return x < 0 ? 0 : x > 1 ? 1 : x; }
+
+/** Just above the paper (base sprite z = 0) and below Jo's lowest sprite floor (order 1 = .018). */
+export const HOLLOW_H_CM = .012;
+/** Before Jo's base spread (order 0), after the Book3D shell (order -4). */
+export const HOLLOW_ORDER = -1;
+const HOLLOW_RGB = [.1, .07, .05];
+
+/** Opaque hollow colour: the painting itself at e = 0, a dark cut-out once the figures have unfolded. */
+export function hollowTint(unfold: number): number[] {
+  const k = clamp01(unfold);
+  return [1 + (HOLLOW_RGB[0] - 1) * k, 1 + (HOLLOW_RGB[1] - 1) * k, 1 + (HOLLOW_RGB[2] - 1) * k, 1];
+}
 export function smooth(x: number): number { const t = clamp01(x); return t * t * (3 - 2 * t); }
 /** Pop-up unfold: eases in with a ~5% overshoot snap, exactly 0 at 0 and 1 from 1 onward. */
 export function unfoldEase(t: number): number {
@@ -401,7 +413,9 @@ export class Women3D implements FF3DModule {
     this.root = this.child("Women 3D", ctx.parent);
     this.frame = this.makeFrame();
     this.glow = this.texture(glowPixels());
-    this.shadowMat = this.material(ctx.atlas, false, BlendMode.Normal);
+    // The hollow is opaque and writes depth: drawn before Jo's base spread (render order -1, just above the
+    // paper) it keeps the flat painted women from showing under the 3D figures. Jo's other sprites sit higher.
+    this.shadowMat = this.material(ctx.atlas, true, BlendMode.Normal);
     WOMEN.forEach(spec => this.figs.push(this.buildFigure(spec)));
     this.buildRime(this.figs[0]);
     this.ringMat = this.material(this.glow, false, BlendMode.Add);
@@ -510,8 +524,8 @@ export class Women3D implements FF3DModule {
       this.color(f.auraMat, [f.auraTint[0] * a, f.auraTint[1] * a, f.auraTint[2] * a, a]);
       f.aura.enabled = a > .004;
     });
-    // The hollow the figures were cut from: dims the painted women left on the page.
-    this.color(this.shadowMat, [.16, .11, .08, .58 * clamp01(e) * (1 - .2 * rise)]);
+    // The hollow the figures were cut from: as they unfold, the painted women on the page darken into it.
+    this.color(this.shadowMat, hollowTint(e));
     this.updateRime(frost, shatter, s, e);
     this.updateBloom(freed, fc, t);
   }
@@ -622,10 +636,10 @@ export class Women3D implements FF3DModule {
     this.visual(aura, auraMesh, auraMat, 11);
     const auraTris = auraMesh.indices.length / 3;
     this.staticTris += auraTris;
-    // A soft hollow on the page where the figure was cut from.
+    // The hollow on the page where the figure was cut from; it hides the flat painted figure underneath.
     const shadow = this.child(spec.name + " page shadow", this.root);
-    const shadowMesh = this.flatShape(pairs(spec.whole), .04);
-    this.visual(shadow, shadowMesh, this.shadowMat, 11);
+    const shadowMesh = this.flatShape(pairs(spec.whole), HOLLOW_H_CM);
+    this.visual(shadow, shadowMesh, this.shadowMat, HOLLOW_ORDER);
     const shadowTris = shadowMesh.indices.length / 3;
     this.staticTris += shadowTris;
 

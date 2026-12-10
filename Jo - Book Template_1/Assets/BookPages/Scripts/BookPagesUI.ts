@@ -125,6 +125,7 @@ export class BookPagesUI extends BaseScriptComponent {
     this.statusText = text ?? ""
     if (this.statusContent) {
       this.statusContent.text = this.statusText
+      this.applyBookFont(this.statusContent)
     }
   }
 
@@ -143,8 +144,14 @@ export class BookPagesUI extends BaseScriptComponent {
     this.showAccept = acceptLabel.length > 0
     this.showDecline = showDecline
     this.declineLabel = declineLabel
-    if (this.declineContent) this.declineContent.text = declineLabel
-    if (this.actionContent) this.actionContent.text = acceptLabel
+    if (this.declineContent) {
+      this.declineContent.text = declineLabel
+      this.applyBookFont(this.declineContent)
+    }
+    if (this.actionContent) {
+      this.actionContent.text = acceptLabel
+      this.applyBookFont(this.actionContent)
+    }
     if (this.acceptHost) this.acceptHost.enabled = this.showAccept
     if (this.declineHost) this.declineHost.enabled = showDecline
   }
@@ -206,6 +213,7 @@ export class BookPagesUI extends BaseScriptComponent {
       textSize: 40,
       sizeOverride: new vec2(INNER_W, 3.2)
     })
+    titleContent.onInitialized.add(() => this.applyBookFont(titleContent))
     if (this.titleIcon) {
       titleContent.leadingIconSize = 2.4
     }
@@ -219,6 +227,9 @@ export class BookPagesUI extends BaseScriptComponent {
       textSize: 30,
       sizeOverride: new vec2(INNER_W, 3)
     })
+
+    const statusContent = this.statusContent
+    statusContent.onInitialized.add(() => this.applyBookFont(statusContent))
 
     const actions = createChildSceneObjectWithParentLayer("BookActions", contentRoot)
     const actionsItem = actions.createComponent(FlexItem.getTypeName()) as FlexItem
@@ -255,6 +266,7 @@ export class BookPagesUI extends BaseScriptComponent {
     button.size = new vec3(8.5, 3.5, 1)
     button.initialize()
     const content = addContentToElement(host, {text: label, textSize: 36})
+    content.onInitialized.add(() => this.applyBookFont(content))
     if (primary) this.actionContent = content
     else this.declineContent = content
     button.onTriggerUp.add(() => {
@@ -265,6 +277,12 @@ export class BookPagesUI extends BaseScriptComponent {
       }
     })
     return button
+  }
+
+  private applyBookFont(content: ElementContent): void {
+    if (content.textComponent) {
+      content.textComponent.font = requireAsset("../../BetweenTwoPages/HandelsonThree.otf") as Font
+    }
   }
 
   private applyButtonState(): void {

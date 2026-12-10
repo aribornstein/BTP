@@ -766,6 +766,7 @@
     "":
       pose: !<reference.SceneObject> b90f8efa-4d99-47b9-b102-6ff339ca28e5
       artMaterial: !<reference.Material> e939c552-f5e6-4590-822a-512a4493dc3a
+      popupMaterial: !<reference.Material> 9d938a65-2931-4664-b4fb-c5561c27fcf2
   ScriptTypes:
     "":
       {}

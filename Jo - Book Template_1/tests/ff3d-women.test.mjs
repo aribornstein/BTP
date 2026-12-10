@@ -326,3 +326,29 @@ test("frost woman stands up out of the left page and the flame woman out of the 
   assert.ok(Math.abs(Math.hypot(...r) - 1) < 1e-9);
   void qAxis; void qMul;
 });
+
+test("the page hollow hides Jo's flat painted women under the 3D figures (spread III only)", () => {
+  const { hollowTint, HOLLOW_H_CM, HOLLOW_ORDER } = W;
+  // Seamless at the start (the painting itself), a dark opaque cut-out once unfolded.
+  assert.deepEqual(hollowTint(0), [1, 1, 1, 1]);
+  const done = hollowTint(1);
+  assert.equal(done[3], 1);
+  assert.ok(done.slice(0, 3).every(c => c <= .12), "dark hollow " + done);
+  // Above the base spread (z = 0), below Jo's lowest sprite floor (order 1 -> .018); before the base in draw order.
+  assert.ok(HOLLOW_H_CM > 0 && HOLLOW_H_CM < .018);
+  assert.ok(HOLLOW_ORDER < 0);
+  const ctx = context();
+  const w = new Women3D(ctx);
+  for (let t = 0; t <= 2; t += 1 / 30) w.update(state({ t }), 1 / 30);
+  const root = ctx.parent.children[0];
+  for (const name of ["Frost woman page shadow", "Flame woman page shadow"]) {
+    const visual = find(root, name).components[0];
+    assert.equal(visual.order, HOLLOW_ORDER, name + " draws before the base spread");
+    assert.equal(visual.mainMaterial.mainPass.depthWrite, true, name + " writes depth so the base cannot draw over it");
+    const c = visual.mainMaterial.mainPass.baseColor;
+    assert.equal(c.w, 1, name + " is opaque");
+    assert.ok(c.x < .15 && c.y < .15 && c.z < .15, name + " is dark once unfolded");
+    const v = visual.mesh.builder.verts;
+    for (let k = 2; k < v.length; k += 5) assert.ok(Math.abs(v[k] - HOLLOW_H_CM) < 1e-9);
+  }
+});

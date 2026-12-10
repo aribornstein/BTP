@@ -3,7 +3,7 @@
  *
  * Rules: the storyboard's (aribornstein/Between-Two-Pages engine.js): slide a collar to expose
  * the valve, open the valve (the baluster alone cracks the ice but cannot free it), carry the
- * mirror shard (spread II's keepsake) onto the top of the baluster, turn it until it throws the
+ * mirror shard (spread II's keepsake) onto the top of the baluster, slide it sideways (it turns) until it throws the
  * fire across the spine onto the ice, then pull the loosened casing left.
  *
  * The 3D is Ignas's FlameFrost3D (Scripts/FlameFrost: women, baluster with collar and valve,
@@ -22,6 +22,10 @@ import { FRAME_H, FRAME_W, FlameFrost3D, makeLayout } from "../FlameFrost/FlameF
 const ART_BRIGHTNESS = 0.4;
 /** Storyboard spans (book units) for a full 0..1. */
 const ICE_SPAN = 94;
+/** By hand, the collar lift and the ice pull take longer drags (cm for the whole 0..1) and click
+ *  home once past their thresholds (collar 0.7, ice 0.65), so jitter cannot flicker them. */
+const COLLAR_DRAG_CM = 5;
+const ICE_DRAG_CM = 7;
 const ICE_X = 404;
 const ICE_Y = 346;
 /** Ignas's baluster: collar height (cm, canonical frame). One full crank opens the valve. */
@@ -36,12 +40,13 @@ const FROST_TINT = new vec4(0.62, 0.82, 1, 1);
 /** Top of Ignas's column (cm, canonical frame): the shard sits here. */
 const COLUMN_TOP_Z = 8.6;
 /** The shard turns through 146 degrees for aim 0..1 (storyboard). */
-const AIM_TURNS = 146 / 360;
+/** Sideways drag (cm) that sweeps aim through its whole 0..1 range. */
+const AIM_SPAN_CM = 14;
 const AIM_TARGET = 0.8;
 const FIRE_X = 740;
 const FIRE_Y = 160;
 const FOLD = { x: 450, y: 545 };
-const SHARD_SEAT_CM = 3.2;
+const SHARD_SEAT_CM = 5;
 
 export class BtpElements extends BtpViewBase implements BtpSpreadView {
   private pose3d!: SceneObject;
@@ -260,7 +265,8 @@ export class BtpElements extends BtpViewBase implements BtpSpreadView {
       const rise = SLEEVE_RISE * this.zScale();
       out.push({
         key: "frost-collar", id: "collar", kind: "slide", grab: this.sleeveWorld(true, s.collar),
-        radiusCm: 2 * S, value: s.collar, axis: "z", span: rise, sign: 1,
+        radiusCm: 3 * S, value: s.collar, axis: "z", span: Math.max(rise, COLLAR_DRAG_CM), sign: 1,
+        snaps: [{ to: 1, within: 0.4 }, { to: 0, within: 0.1 }],
       });
       // The warm collar is not a second control: it follows the cold one down (storyboard),
       // and seen from above the two sleeves are too close to tell apart for a pinch.
@@ -284,15 +290,21 @@ export class BtpElements extends BtpViewBase implements BtpSpreadView {
     }
     if (!d.loose) {
       const seat = this.seatWorld();
+      // Aim by sliding the shard sideways (a crank around a small seat was too fiddly by hand).
+      // The direction follows the beam: dragging the way the beam swings toward the ice raises
+      // aim. Near true aim it snaps on and locks, so the release cannot knock the beam off.
+      const swing = this.beamDir(f, AIM_TARGET + 0.1).sub(this.beamDir(f, AIM_TARGET - 0.1)).dot(f.right);
       out.push({
-        key: "shard-aim", id: "aim", kind: "dial", grab: seat, radiusCm: 2.6 * J, value: s.aim,
-        center: seat, turnsPerUnit: AIM_TURNS, sign: 1,
+        key: "shard-aim", id: "aim", kind: "slide", grab: seat, radiusCm: 3 * J, value: s.aim,
+        axis: "x", span: AIM_SPAN_CM / f.cmPerUnitX, sign: swing >= 0 ? 1 : -1,
+        snaps: [{ to: AIM_TARGET, within: 0.15 }],
       });
       return out;
     }
     out.push({
       key: "ice", id: "ice", kind: "slide", grab: this.iceWorld(s.icePull),
-      radiusCm: 2.4 * S, value: s.icePull, axis: "x", span: ICE_SPAN, sign: -1,
+      radiusCm: 3 * S, value: s.icePull, axis: "x", span: Math.max(ICE_SPAN, ICE_DRAG_CM / f.cmPerUnitX), sign: -1,
+      snaps: [{ to: 1, within: 0.5 }],
     });
     return out;
   }

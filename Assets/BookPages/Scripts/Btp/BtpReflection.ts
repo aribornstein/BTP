@@ -28,7 +28,11 @@ const STOP_X = 133;
 const STOP_Y = 306;
 const MIRROR_X = 600;
 const MIRROR_Y = 300;
-const MIRROR_SPAN = 76;
+/** By hand the mirror's swing takes a longer drag (cm for the whole 0..1), and it clicks fully
+ *  open once past three quarters and fully shut near closed, so jitter cannot flicker it
+ *  across the open threshold (0.78). */
+const MIRROR_SPAN_CM = 9;
+const MIRROR_STOPS = [{ to: 1, within: 0.25 }, { to: 0, within: 0.12 }];
 const MIRROR_MAX_DEG = 50;
 const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
 const LATCH_SPAN = 39;
@@ -37,7 +41,7 @@ const SHARD_AT = { x: 450, y: 545 };
 const BOWLER = { x: 330, y: 480 };
 /** The mirror's oval centre, in Jo's prop units (cm at her 12 cm page). */
 const OVAL_LOCAL = new vec3(0.2, 2.7, 0.3);
-const SEAT_CM = 3.6;
+const SEAT_CM = 5;
 
 export class BtpReflection extends BtpViewBase implements BtpSpreadView {
   private applePrefab: ObjectPrefab | null = null;
@@ -184,12 +188,12 @@ export class BtpReflection extends BtpViewBase implements BtpSpreadView {
       // The mirror still turns (as in the storyboard), from its frame's foot, clear of the glass.
       out.push({
         key: "mirror", id: "mirror", kind: "slide", grab: this.mirror.tr.getWorldPosition().add(f.normal.uniformScale(0.6 * J)),
-        radiusCm: 1.8 * J, value: s.mirror, axis: "x", span: MIRROR_SPAN, sign: 1,
+        radiusCm: 2.6 * J, value: s.mirror, axis: "x", span: MIRROR_SPAN_CM / f.cmPerUnitX, sign: 1, snaps: MIRROR_STOPS,
       });
     } else {
       out.push({
-        key: "mirror", id: "mirror", kind: "slide", grab: oval, radiusCm: 2.2 * J, value: s.mirror,
-        axis: "x", span: MIRROR_SPAN, sign: 1,
+        key: "mirror", id: "mirror", kind: "slide", grab: oval, radiusCm: 3 * J, value: s.mirror,
+        axis: "x", span: MIRROR_SPAN_CM / f.cmPerUnitX, sign: 1, snaps: MIRROR_STOPS,
       });
       if (s.bird === "gutter") {
         out.push({

@@ -46,6 +46,10 @@ import { hasSpreadView, spreadView } from "./BtpSpreads";
 
 const LOG_PREFIX = "[BtpBook] ";
 const ROMAN = ["I", "II", "III", "IV"];
+/** Hints whose storyboard wording names a gesture the AR version does differently. */
+const AR_HINTS: { [key: string]: string } = {
+  "2:2": "Set the mirror shard on the baluster and slide it sideways until it throws the fire onto the ice. Then pull the casing left.",
+};
 /** The first hint comes quickly (a show floor), later ones are spaced out. */
 const FIRST_HINT_AFTER_S = 8;
 const HINT_AFTER_S = 10;
@@ -56,8 +60,12 @@ const HAND_MOVE_THRESHOLD_CM = 1.0;
 /** A dial ignores the hand closer than this to its axis (cm, at prop scale 1). */
 const DIAL_DEADZONE_CM = 1.2;
 const MOUSE_RADIUS_BONUS = 1.25;
-/** On device the pinch point jitters 1-2 cm: never ask for a smaller target than this. */
-const MIN_HAND_RADIUS_CM = 3;
+/** On device the pinch point jitters 1-2 cm and sits a little off the fingertips: never ask
+ *  for a smaller target than this, and give every hand target this much extra room. */
+const MIN_HAND_RADIUS_CM = 4.5;
+const HAND_RADIUS_BONUS = 1.5;
+/** A hand pinch that hits nothing takes the nearest handle within this distance (cm). */
+const HAND_FALLBACK_CM = 8;
 /** The cued handle wins a near-tie: its distance counts this much less when picking. */
 const CUE_PICK_BIAS = 0.7;
 /** The hover cursor shows while a hand is this close to the book (cm above the page / outside it). */
@@ -574,7 +582,7 @@ export class BtpBook {
   /** Distance from the pointer to a world point, and the radius that counts as a hit. */
   private reach(s: BtpPointerSample, p: vec3, radius: number): number {
     if (s.point) {
-      return s.point.distance(p) / Math.max(MIN_HAND_RADIUS_CM, radius);
+      return s.point.distance(p) / Math.max(MIN_HAND_RADIUS_CM, radius * HAND_RADIUS_BONUS);
     }
     const t = p.sub(s.rayOrigin).dot(s.rayDir);
     if (t <= 0) return Infinity;
@@ -594,6 +602,17 @@ export class BtpBook {
       if (score <= bestScore) {
         best = h;
         bestScore = score;
+      }
+    }
+    if (!best && s.point) {
+      // Missed every target: a pinch near the book still takes the closest thing in reach.
+      let bestCm = HAND_FALLBACK_CM;
+      for (const h of this.handles()) {
+        const cm = s.point.distance(h.kind === "dial" ? h.center : h.grab);
+        if (cm < bestCm) {
+          best = h;
+          bestCm = cm;
+        }
       }
     }
     return best;
@@ -749,7 +768,19 @@ export class BtpBook {
         if (out > along * h.sign) along = out * h.sign;
       }
       const delta = (along * h.sign) / h.span;
-      const value = d.startValue + delta;
+      let value = d.startValue + delta;
+      const stop = h.snaps ? h.snaps.find((p) => Math.abs(value - p.to) <= p.within && Math.abs(d.startValue - p.to) > p.within) : undefined;
+      if (stop) {
+        // Detent reached: set it exactly and end the drag so letting go cannot undo it.
+        value = stop.to;
+        this.apply({ id: h.id, value });
+        this.play("tick");
+        this.drag = null;
+        this.pointer.cancel();
+        this.cueAt = this.time + CUE_AFTER_MOVE_S;
+        this.logHandlesIn = 0.8;
+        return;
+      }
       d.transient = value;
       this.apply({ id: h.id, value });
     } else if (h.kind === "hinge") {
@@ -940,7 +971,7 @@ export class BtpBook {
         this.idle = 0;
         this.lastHint = i;
         this.hintsGiven++;
-        this.say("Hint: " + hints[i], true);
+        this.say("Hint: " + (AR_HINTS[this.level + ":" + i] || hints[i]), true);
       }
     }
   }

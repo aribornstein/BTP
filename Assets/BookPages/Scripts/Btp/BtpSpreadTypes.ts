@@ -31,6 +31,9 @@ export interface BtpSlideHandle extends HandleBase {
   axis: "x" | "y" | "z";
   span: number;
   sign: number;
+  /** Detents: once the value comes within `within` of a stop's `to` (from outside it), it snaps
+   *  there and the drag ends, so the hand letting go cannot knock it off again. */
+  snaps?: { to: number; within: number }[];
 }
 
 /** A door: a pull along the knob's swing around `hinge`, from `closedDir` toward `openDir`. */

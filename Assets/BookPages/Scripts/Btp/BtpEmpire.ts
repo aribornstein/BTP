@@ -44,9 +44,9 @@ const WEDGE_AT = {
   held: { x: 839, y: 514 },
   placed: { x: 755, y: 502 },
 };
-const WEDGE_SEAT_CM = 2.8;
+const WEDGE_SEAT_CM = 4.4;
 const EMBER_HOME = { x: 450, y: 545 };
-const EMBER_SEAT_CM = 3.2;
+const EMBER_SEAT_CM = 5;
 const TREE = { x: 545, y: 400 };
 const MONUMENT = { x: 450, y: 330 };
 /** The lamp's glass, in Jo's prop units (her "Removable lamp ember" sits here). */

@@ -102,10 +102,11 @@ export const SEARCH_AFTER_S = 3.0;
 export const SEARCH_HZ = 4;
 /**
  * A candidate's page width and height, un-projected onto the table in cm, must each stay within
- * this factor of the placed book's. Real size does not change as the book moves nearer, further
+ * this factor of the placed book's (as lenient as the old image-area gate: the placed size can come
+ * from a loose crop when no clear edges were found). Real size does not change as the book moves nearer, further
  * or turns (image size does), and a different object of another size is refused.
  */
-export const SIZE_TOLERANCE = 1.3;
+export const SIZE_TOLERANCE = 1.6;
 /**
  * Velocity lead: the glide toward the target trails a moving book by about its speed / followSpeed,
  * so a moving target is aimed that far ahead (book centre velocity, smoothed). None below
@@ -653,7 +654,8 @@ export class BookPagesEdgeSnap {
       this.searching = lostFor >= SEARCH_AFTER_S;
       if (!this.lostAnnounced && lostFor >= LOST_NOTICE_S) {
         this.lostAnnounced = true;
-        print(LOG_PREFIX + "book out of sight, searching");
+        print(LOG_PREFIX + "book out of sight, searching (last refusal: " +
+          (this.tracker ? this.tracker.getLastRejectReason() : "?") + ")");
         if (this.onTrackingLost) this.onTrackingLost();
       }
       return;

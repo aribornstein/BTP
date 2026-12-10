@@ -34,6 +34,9 @@ import {
 
 type BookPagesState = "idle" | "framing" | "locating" | "placed";
 
+/** Crop corners that must hit a real surface before the book locks in place. */
+const SURFACE_LOCK_HITS = 3;
+
 @component
 export class BookPagesMain extends BaseScriptComponent {
   // ---- References (wired by bootstrap) ----
@@ -102,8 +105,13 @@ export class BookPagesMain extends BaseScriptComponent {
   private touchOwner: "none" | "book" | "crop" = "none";
 
   private state: BookPagesState = "idle";
-  /** The spreads book was placed on a real surface (not an estimate): framing is then done. */
+  /**
+   * The spreads book sits on a real surface (3+ of the crop's corners hit it, not an estimate):
+   * framing is then done until Reset.
+   */
   private placedOnSurface = false;
+  /** placedOnSurface of a book lifted by Reset, restored with it if the reframe fails. */
+  private liftedOnSurface = false;
   private isEditor = false;
   private started = false;
   private refsValid = false;
@@ -207,7 +215,7 @@ export class BookPagesMain extends BaseScriptComponent {
 
   /**
    * The spreads book is framed once: once it sits on a real surface (World Query hits), hands
-   * only play with it. An estimated placement (no surface found) stays open to one more crop.
+   * only play with it until Reset frames it again. An estimated placement stays open to a crop.
    */
   private get bookLocked(): boolean {
     return this.useSpreads && !!this.book && this.book.isPlaced && this.placedOnSurface;
@@ -251,10 +259,25 @@ export class BookPagesMain extends BaseScriptComponent {
   }
 
   private onCropRejected(why: BookPagesCropRejection): void {
-    this.setState(
-      this.settledState(),
-      why === "tooSmall" ? BOOK_PAGES_STATUS.tooSmall : BOOK_PAGES_STATUS.lost
-    );
+    const status = why === "tooSmall" ? BOOK_PAGES_STATUS.tooSmall : BOOK_PAGES_STATUS.lost;
+    if (this.restoreLiftedBook(status)) {
+      this.selector.setEnabled(!this.bookLocked);
+      return;
+    }
+    this.setState(this.settledState(), status);
+  }
+
+  /**
+   * A reframe after Reset failed: put the lifted book back where it was, saying why the new
+   * frame did not take. False when no book is lifted.
+   */
+  private restoreLiftedBook(why: string): boolean {
+    if (!this.useSpreads || !this.book || !this.book.isLifted) return false;
+    this.book.unlift();
+    print("[BookPagesMain] reframe failed (" + why + "): book kept where it was");
+    this.placedOnSurface = this.liftedOnSurface;
+    this.setState("placed", why + ". " + BOOK_PAGES_STATUS.keptOld);
+    return true;
   }
 
   private onCropCompleted(rect: BookPagesCropRect): void {
@@ -266,7 +289,7 @@ export class BookPagesMain extends BaseScriptComponent {
     this.placeFromCrop(rect)
       .catch((e) => {
         print("[BookPagesMain] placement error: " + e);
-        this.setState(this.settledState(), BOOK_PAGES_STATUS.failed);
+        if (!this.restoreLiftedBook(BOOK_PAGES_STATUS.failed)) this.setState(this.settledState(), BOOK_PAGES_STATUS.failed);
       })
       .then(() => {
         this.lockedRect = null;
@@ -279,25 +302,25 @@ export class BookPagesMain extends BaseScriptComponent {
   private async placeFromCrop(rect: BookPagesCropRect): Promise<void> {
     const quad = await this.projector.project(rect);
     if (!quad) {
-      this.setState(this.settledState(), BOOK_PAGES_STATUS.failed);
+      if (!this.restoreLiftedBook(BOOK_PAGES_STATUS.failed)) this.setState(this.settledState(), BOOK_PAGES_STATUS.failed);
       return;
     }
     if (this.useSpreads && this.book) {
-      // An estimated placement is said first, so the spread's own goal line (said by place())
-      // is what stays on the panel.
-      if (quad.hitCount === 0 && !this.isEditor) this.pushStatus(BOOK_PAGES_STATUS.placedEstimate);
       if (!this.book.place(quad)) {
         const r = this.book.refusedReason;
         const why = r === "shape" ? BOOK_PAGES_STATUS.badShape : r === "noView" ? BOOK_PAGES_STATUS.failed : BOOK_PAGES_STATUS.tooSmall;
-        this.setState(this.settledState(), why);
+        if (!this.restoreLiftedBook(why)) this.setState(this.settledState(), why);
         return;
       }
-      this.placedOnSurface = quad.hitCount > 0;
+      // One or two hits fit a plane whose tilt is a guess: only 3+ hits lock the book.
+      this.placedOnSurface = quad.hitCount >= SURFACE_LOCK_HITS;
       this.placer.hideAll();
       // The book draws its own page outline and plays its own reveal.
       this.outline.hide();
       this.tableOutlineTimer = 0;
       this.setState("placed", null);
+      // Said after place(), whose goal line would otherwise replace it straight away.
+      if (!this.placedOnSurface && !this.isEditor) this.pushStatus(BOOK_PAGES_STATUS.placedEstimate);
       return;
     }
     const layout = BookPagesSurfaceProjector.computeBookLayout(quad);
@@ -329,10 +352,20 @@ export class BookPagesMain extends BaseScriptComponent {
   private reset(): void {
     if (!this.started || this.state === "locating") return;
     if (this.useSpreads) {
-      // Restart the spread in place. The book itself is framed once and stays where it is
-      // (an estimated placement can still be framed again with a new crop).
-      if (this.book && this.book.isPlaced) this.book.restart();
-      else this.pushStatus(this.idleStatus());
+      // Frame the book again and restart the current spread (its keepsake stays). The book is
+      // hidden meanwhile; if the new frame fails it comes back where it was.
+      if (this.book && this.book.isPlaced) {
+        this.book.restart();
+        this.book.lift();
+        this.liftedOnSurface = this.placedOnSurface;
+        this.placedOnSurface = false;
+        this.tableOutlineTimer = 0;
+        this.outline.hide();
+        this.selector.setEnabled(true);
+        this.setState("idle", this.isEditor ? BOOK_PAGES_STATUS.reframeEditor : BOOK_PAGES_STATUS.reframe);
+      } else {
+        this.pushStatus(this.idleStatus());
+      }
       return;
     }
     this.placer.hideAll();

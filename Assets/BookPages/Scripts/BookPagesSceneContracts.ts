@@ -30,18 +30,21 @@ export const BOOK_PAGES_ASSET_PATHS = {
 export const BOOK_PAGES_STATUS = {
   idle: "Pinch both hands to frame the book",
   idleEditor: "Drag a box around the book",
+  reframe: "Pinch both hands to frame the book again",
+  reframeEditor: "Drag a box around the book again",
   framing: "Release to lock the frame",
   locating: "Finding the pages...",
   placed: "Fire left, ice right. Frame again to move",
   placedSwapped: "Ice left, fire right. Frame again to move",
   placedEstimate: "Table not seen, placed at an estimate. Frame again to fit it",
+  keptOld: "Kept the old frame",
   tooSmall: "Frame too small, stretch it wider",
   badShape: "That frame is too skewed, frame the open book squarely",
   lost: "Lost your hands, try framing again",
   failed: "Could not place the effects, try again",
 };
 
-/** UI action button label with the spreads on: restarts the current spread in place. */
+/** UI action button label with the spreads on: frames the book again and restarts the current spread. */
 export const BOOK_PAGES_RESTART_LABEL = "Restart";
 /** UI action button label for the fire/ice proof of concept: resets the placement. */
 export const BOOK_PAGES_RESET_LABEL = "Reset";

@@ -144,6 +144,8 @@ export class BtpBook {
   private state: SpreadState = initial(0);
   private derived: Derived = derive(0, initial(0));
   private frame: BtpBookFrame | null = null;
+  /** Hidden by Reset while the book is framed again; the old frame is kept to put it back. */
+  private lifted = false;
   private view: BtpSpreadView | null = null;
   private placed = false;
   private handleCache: BtpHandle[] = [];
@@ -266,6 +268,11 @@ export class BtpBook {
     return this.placed;
   }
 
+  /** Lifted by Reset and not yet placed again (unlift() puts it back where it was). */
+  get isLifted(): boolean {
+    return this.lifted;
+  }
+
   get isDragging(): boolean {
     return this.drag !== null;
   }
@@ -298,6 +305,7 @@ export class BtpBook {
       return false;
     }
     this.frame = frame;
+    this.lifted = false;
     this.view.place(frame);
     this.view.setVisible(true);
     this.root.enabled = true;
@@ -328,6 +336,33 @@ export class BtpBook {
     this.resetProgress();
     if (this.view) this.view.reset();
     this.announceGoal();
+  }
+
+  /**
+   * Reset's reframe: hide the book and stop play until it is framed again. The spread and its
+   * keepsake stay, and the old frame is kept so a failed reframe can put the book back (unlift).
+   * The next successful place() counts as a first placement: goal line and reveal again.
+   */
+  lift(): void {
+    if (!this.placed) return;
+    this.cancelGesture();
+    this.placed = false;
+    this.lifted = true;
+    this.pointer.setEnabled(false);
+    if (this.view) this.view.setVisible(false);
+    this.root.enabled = false;
+  }
+
+  /** Put a lifted book back where it was (the reframe failed). */
+  unlift(): void {
+    if (!this.lifted || !this.frame) return;
+    this.lifted = false;
+    this.placed = true;
+    this.root.enabled = true;
+    if (this.view) this.view.setVisible(true);
+    this.pointer.setEnabled(true);
+    this.cueAt = this.time + CUE_AFTER_PLACE_S;
+    this.handleCacheValid = false;
   }
 
   /** Switch to another spread: the old view is destroyed, the new one built on the same book. */

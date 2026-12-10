@@ -36,7 +36,7 @@ export const BOOK_PAGES_STATUS = {
   locating: "Finding the pages...",
   placed: "Fire left, ice right. Frame again to move",
   placedSwapped: "Ice left, fire right. Frame again to move",
-  placedEstimate: "Table not seen, placed at an estimate. Frame again to fit it",
+  placedEstimate: "Table not seen, placed at an estimate. Press Restart to frame it again",
   keptOld: "Kept the old frame",
   tooSmall: "Frame too small, stretch it wider",
   badShape: "That frame is too skewed, frame the open book squarely",

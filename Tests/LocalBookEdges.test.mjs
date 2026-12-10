@@ -1,11 +1,11 @@
 // Pure-logic tests for the on-device page edge finder.
-// Run from the repo root: node --test Tests/ports/*.test.mjs
+// Run from the repo root: node --test Tests/LocalBookEdges.test.mjs
 import test from "node:test";
 import assert from "node:assert/strict";
 import { register } from "node:module";
 
-register("./lens-stub-loader.mjs", import.meta.url);
-const edges = await import("../../ports/book-edges/LocalBookEdges.ts");
+register("./ports/lens-stub-loader.mjs", import.meta.url);
+const edges = await import("../Assets/BookPages/Scripts/LocalBookEdges.ts");
 const { estimatePageEdges, edgeThreshold, EDGE_SLOPES, validQuad, mapQuad, unmapQuad } = edges;
 
 const W = 144, H = 108;

@@ -16,6 +16,7 @@ import { BookPagesEffectPlacer } from "./BookPagesEffectPlacer";
 import { BookPagesCropSelector, BookPagesCropRejection } from "./BookPagesCropSelector";
 import { BookPagesSurfaceProjector } from "./BookPagesSurfaceProjector";
 import { BookPagesOutline } from "./BookPagesOutline";
+import { BookPagesEdgeSnap } from "./BookPagesEdgeSnap";
 import { BtpBook } from "./Btp/BtpBook";
 import {
   BOOK_PAGES_RESET_LABEL,
@@ -99,6 +100,7 @@ export class BookPagesMain extends BaseScriptComponent {
   private camera: Camera | null = null;
   private selector: BookPagesCropSelector = null;
   private projector: BookPagesSurfaceProjector = null;
+  private edgeSnap: BookPagesEdgeSnap = null;
   private placer: BookPagesEffectPlacer = null;
   private outline: BookPagesOutline = null;
   private book: BtpBook = null;
@@ -164,6 +166,7 @@ export class BookPagesMain extends BaseScriptComponent {
 
     this.projector = new BookPagesSurfaceProjector(this.camera);
     this.projector.start();
+    this.edgeSnap = new BookPagesEdgeSnap(this.camera, this.isEditor);
 
     const glowBase = this.loadOutlineMaterial();
     this.outline = new BookPagesOutline(glowBase);
@@ -198,6 +201,7 @@ export class BookPagesMain extends BaseScriptComponent {
     if (this.book) this.selector.setStartBlocked(this.book.isDragging && this.book.dragAge > 0.25);
     this.selector.update(dt);
     this.projector.update(dt);
+    this.edgeSnap.update(dt);
     this.placer.update(dt);
     if (this.book) this.book.update(dt);
     this.updateOutline(dt);
@@ -214,11 +218,11 @@ export class BookPagesMain extends BaseScriptComponent {
   }
 
   /**
-   * The spreads book is framed once: once it sits on a real surface (World Query hits), hands
-   * only play with it until Reset frames it again. An estimated placement stays open to a crop.
+   * The spreads book is framed once: once placed (on a seen surface or at an estimate), hands
+   * only play with it; only the Reset button frames it again.
    */
   private get bookLocked(): boolean {
-    return this.useSpreads && !!this.book && this.book.isPlaced && this.placedOnSurface;
+    return this.useSpreads && !!this.book && this.book.isPlaced;
   }
 
   private onTouch(phase: "start" | "move" | "end", uv: vec2): void {
@@ -254,6 +258,8 @@ export class BookPagesMain extends BaseScriptComponent {
     if (this.state === "locating") return;
     // Two hands now frame the book: a one-hand grab that began a moment ago is undone.
     if (this.book) this.book.cancelGesture();
+    // Start the camera now so a frame is ready to find the book's edges when the crop ends.
+    if (this.useSpreads) this.edgeSnap.warmUp();
     this.tableOutlineTimer = 0;
     this.setState("framing", BOOK_PAGES_STATUS.framing);
   }
@@ -300,7 +306,9 @@ export class BookPagesMain extends BaseScriptComponent {
   }
 
   private async placeFromCrop(rect: BookPagesCropRect): Promise<void> {
-    const quad = await this.projector.project(rect);
+    let quad = await this.projector.project(rect);
+    // Snap the framed box to the real book's edges and spine seen by the camera.
+    if (quad && this.useSpreads) quad = await this.edgeSnap.refine(quad);
     if (!quad) {
       if (!this.restoreLiftedBook(BOOK_PAGES_STATUS.failed)) this.setState(this.settledState(), BOOK_PAGES_STATUS.failed);
       return;
@@ -312,7 +320,7 @@ export class BookPagesMain extends BaseScriptComponent {
         if (!this.restoreLiftedBook(why)) this.setState(this.settledState(), why);
         return;
       }
-      // One or two hits fit a plane whose tilt is a guess: only 3+ hits lock the book.
+      // One or two hits fit a plane whose tilt is a guess: the player is told so (it still locks).
       this.placedOnSurface = quad.hitCount >= SURFACE_LOCK_HITS;
       this.placer.hideAll();
       // The book draws its own page outline and plays its own reveal.

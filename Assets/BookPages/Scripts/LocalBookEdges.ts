@@ -197,3 +197,69 @@ export function signatureDistance(a:Float32Array,b:Float32Array):number {
   for(let i=0;i<a.length;i++) difference+=Math.abs(a[i]-b[i]);
   return difference/a.length;
 }
+
+// ---------------------------------------------------------------- spine (gutter)
+
+/** The spine as a line across a quad: u (0..1 across) where it meets the top and bottom edges. */
+export type Spine = { top: number; bottom: number; strength: number };
+
+/** How far either side of the middle the spine is searched for (u from .5-SPINE_REACH to .5+SPINE_REACH). */
+const SPINE_REACH = .22;
+/** Rows of the page read for the spine; the very top and bottom are skipped (edge shading). */
+const SPINE_ROWS = 28;
+/** A row counts toward a column when it is darker than both sides by at least this much luma. */
+const SPINE_MIN_DROP = 3;
+/** Share of rows that must agree before a line is called the spine. */
+const SPINE_MIN_SHARE = .55;
+
+/**
+ * Find the gutter of an open book inside `q` (TL, TR, BL, BR in image uv): the line near the
+ * middle where the pages curve down into shadow. Each candidate line, at a few tilts, is scored
+ * by the share of rows where it sits in a darker valley than the paper a little to either side;
+ * print and pictures agree in some rows, the gutter in nearly all of them. Null when no line
+ * is convincing (flat lighting, a dark page, a picture across the spine).
+ */
+export function findSpine(sample: (x: number, y: number) => number, q: Quad): Spine | null {
+  const columns = 45, tilts = [-.06, -.03, 0, .03, .06];
+  const gap = .035, side = .03; // in u: the valley's walls, and how wide each wall is read
+  let best: Spine | null = null;
+  for (let c = 0; c < columns; c++) {
+    const u0 = .5 - SPINE_REACH + 2 * SPINE_REACH * c / (columns - 1);
+    for (const tilt of tilts) {
+      let agree = 0, depth = 0;
+      for (let r = 0; r < SPINE_ROWS; r++) {
+        const v = .1 + .8 * (r + .5) / SPINE_ROWS;
+        const u = u0 + tilt * (v - .5);
+        const at = (du: number) => { const p = mapQuad(q, u + du, v); return sample(p.x, p.y); };
+        const centre = Math.min(at(0), at(-.006), at(.006));
+        const left = (at(-gap) + at(-gap - side)) * .5;
+        const right = (at(gap) + at(gap + side)) * .5;
+        const drop = Math.min(left, right) - centre;
+        if (drop >= SPINE_MIN_DROP) agree++;
+        depth += Math.max(0, drop);
+      }
+      const share = agree / SPINE_ROWS;
+      const strength = share + Math.min(.25, depth / SPINE_ROWS / 80);
+      if (share >= SPINE_MIN_SHARE && (!best || strength > best.strength)) {
+        best = { top: u0 - tilt * .5, bottom: u0 + tilt * .5, strength };
+      }
+    }
+  }
+  return best;
+}
+
+/**
+ * Trim `q` so the spine is its middle: an open book's pages are the same width, so the wider
+ * side of a loose crop is mostly table. Each of the top and bottom edges keeps the narrower
+ * side's width on both sides of the spine. Returns `q` unchanged when the spine is too close
+ * to an edge to trust (less than a third of the width on either side).
+ */
+export function centerOnSpine(q: Quad, spine: Spine): Quad {
+  const half = (u: number) => Math.min(u, 1 - u);
+  if (half(spine.top) < .33 || half(spine.bottom) < .33) return q;
+  const ht = half(spine.top), hb = half(spine.bottom);
+  return [
+    mapQuad(q, spine.top - ht, 0), mapQuad(q, spine.top + ht, 0),
+    mapQuad(q, spine.bottom - hb, 1), mapQuad(q, spine.bottom + hb, 1),
+  ];
+}

@@ -1,0 +1,113 @@
+// Unit tests for BtpBookFrame (book space <-> world), run with: node --test Tests/
+// The Lens runtime's vec3 is replaced by a small shim with the members the frame uses.
+import test from "node:test";
+import assert from "node:assert/strict";
+
+class V {
+  x: number;
+  y: number;
+  z: number;
+  constructor(x = 0, y = 0, z = 0) {
+    this.x = x;
+    this.y = y;
+    this.z = z;
+  }
+  add(o: V) { return new V(this.x + o.x, this.y + o.y, this.z + o.z); }
+  sub(o: V) { return new V(this.x - o.x, this.y - o.y, this.z - o.z); }
+  uniformScale(k: number) { return new V(this.x * k, this.y * k, this.z * k); }
+  dot(o: V) { return this.x * o.x + this.y * o.y + this.z * o.z; }
+  cross(o: V) { return new V(this.y * o.z - this.z * o.y, this.z * o.x - this.x * o.z, this.x * o.y - this.y * o.x); }
+  get length() { return Math.sqrt(this.dot(this)); }
+  normalize() { const l = this.length || 1; return this.uniformScale(1 / l); }
+  distance(o: V) { return this.sub(o).length; }
+  static up() { return new V(0, 1, 0); }
+  static right() { return new V(1, 0, 0); }
+  static zero() { return new V(0, 0, 0); }
+}
+(globalThis as any).vec3 = V;
+
+const { BtpBookFrame } = await import("../Assets/BookPages/Scripts/Btp/BtpBookFrame.ts");
+
+const near = (a: number, b: number, eps = 1e-3) => assert.ok(Math.abs(a - b) < eps, a + " vs " + b);
+
+// A 30 x 20 cm spread lying on a level table, the reader at +z looking toward -z and down.
+// Reader-correct corner order: far-left, far-right, near-right, near-left.
+const FL = new V(-15, 0, -10);
+const FR = new V(15, 0, -10);
+const NR = new V(15, 0, 10);
+const NL = new V(-15, 0, 10);
+// The camera's screen axes for a reader at +z looking down at the table.
+const tableView = { right: new V(1, 0, 0), up: new V(0, 0.7071, -0.7071) };
+
+function checkReaderFrame(f: any) {
+  // Book (0,0) is far-left, (900,600) near-right, whatever order the corners came in.
+  const farLeft = f.toWorld(0, 0);
+  const nearRight = f.toWorld(900, 600);
+  near(farLeft.x, -15);
+  near(farLeft.z, -10);
+  near(nearRight.x, 15);
+  near(nearRight.z, 10);
+  near(f.towardReader.z, 1);
+  near(f.right.x, 1);
+}
+
+test("every corner order (4 rotations x 2 mirrors) gives the same reader frame", () => {
+  const ring = [FL, FR, NR, NL];
+  for (let r = 0; r < 4; r++) {
+    for (const mirror of [false, true]) {
+      let c = [0, 1, 2, 3].map((i) => ring[(i + r) % 4]);
+      if (mirror) c = [c[1], c[0], c[3], c[2]];
+      const f = new BtpBookFrame({ corners: c, normal: V.up(), hitCount: 4 }, tableView);
+      assert.ok(f.valid, "rotation " + r + " mirror " + mirror);
+      checkReaderFrame(f);
+    }
+  }
+});
+
+test("seen straight down, the screen's up still names the far edge", () => {
+  const down = { right: new V(1, 0, 0), up: new V(0, 0, -1) };
+  const f = new BtpBookFrame({ corners: [NR, NL, FL, FR], normal: V.up(), hitCount: 4 }, down);
+  checkReaderFrame(f);
+});
+
+test("a page facing the viewer (the projector's fallback) stands upright, far edge on top", () => {
+  // Vertical plane at z = -45 facing +z; the projector returns the viewer-facing normal.
+  const c = [new V(15, -10, -45), new V(-15, -10, -45), new V(-15, 10, -45), new V(15, 10, -45)];
+  const f = new BtpBookFrame({ corners: c, normal: new V(0, 0, 1), hitCount: 0 }, { right: new V(1, 0, 0), up: new V(0, 1, 0) });
+  assert.ok(f.valid);
+  near(f.normal.z, 1);
+  near(f.toWorld(0, 0).y, 10); // far edge = top
+  near(f.toWorld(0, 0).x, -15); // left = viewer's left
+  near(f.tiltDeg, 90);
+});
+
+test("toBook inverts toWorld, heights included", () => {
+  const f = new BtpBookFrame({ corners: [FL, FR, NR, NL], normal: V.up(), hitCount: 4 }, tableView);
+  for (const [x, y, h] of [[0, 0, 0], [450, 300, 2], [811, 77, 5.5]]) {
+    const b = f.toBook(f.toWorld(x, y, h));
+    near(b.x, x);
+    near(b.y, y);
+    near(b.z, h);
+  }
+});
+
+test("small tilts snap to level, steep ones are kept", () => {
+  const tilt = (deg: number) => {
+    const r = (deg * Math.PI) / 180;
+    return new V(0, Math.cos(r), Math.sin(r));
+  };
+  near(new BtpBookFrame({ corners: [FL, FR, NR, NL], normal: tilt(20), hitCount: 4 }).normal.y, 1);
+  const steep = new BtpBookFrame({ corners: [FL, FR, NR, NL], normal: tilt(60), hitCount: 4 });
+  near(steep.normal.y, Math.cos(Math.PI / 3));
+});
+
+test("degenerate, tiny and lopsided quads are refused with a reason", () => {
+  const collinear = new BtpBookFrame({ corners: [FL, FR, new V(30, 0, -10), new V(0, 0, -10)], normal: V.up(), hitCount: 4 });
+  assert.equal(collinear.valid, false);
+  const tiny = new BtpBookFrame({ corners: [new V(-3, 0, -2), new V(3, 0, -2), new V(3, 0, 2), new V(-3, 0, 2)], normal: V.up(), hitCount: 4 });
+  assert.equal(tiny.invalidReason, "small");
+  const sliver = new BtpBookFrame({ corners: [new V(-40, 0, -3), new V(40, 0, -3), new V(40, 0, 3), new V(-40, 0, 3)], normal: V.up(), hitCount: 4 });
+  assert.equal(sliver.invalidReason, "shape");
+  const ok = new BtpBookFrame({ corners: [FL, FR, NR, NL], normal: V.up(), hitCount: 4 });
+  assert.equal(ok.invalidReason, "");
+});

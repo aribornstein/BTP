@@ -114,9 +114,10 @@ export class BookPagesSurfaceProjector {
         }
       }
 
-      if (!allOnPlane && found.length === 0) {
-        // Even the assumed table is out of reach (looking up / straight ahead):
-        // use a plane facing the viewer at the fallback distance, effects stay upright.
+      if (!allOnPlane) {
+        // Some corner never reaches the surface within range (looking up, straight ahead, or
+        // past the table edge). Mixing plane hits with fallback points gives a warped,
+        // non-planar quad, so put ALL corners on one plane facing the viewer instead.
         const fwd = dirs[0].add(dirs[1]).add(dirs[2]).add(dirs[3]).normalize();
         const point = camPos.add(fwd.uniformScale(BOOK_PAGES_FALLBACK_DISTANCE_CM));
         const viewNormal = fwd.uniformScale(-1);
@@ -124,7 +125,9 @@ export class BookPagesSurfaceProjector {
           const p = BookPagesSurfaceProjector.rayPlane(camPos, dirs[i], point, viewNormal);
           corners[i] = p ? p : camPos.add(dirs[i].uniformScale(BOOK_PAGES_FALLBACK_DISTANCE_CM));
         }
-        return { corners: corners, normal: vec3.up(), hitCount: 0 };
+        // The corners lie on the viewer-facing plane, so the normal must say so; claiming
+        // "up" here would hand downstream frames a quad that is edge-on to its own normal.
+        return { corners: corners, normal: viewNormal, hitCount: 0 };
       }
 
       print(LOG_PREFIX + "corner hits " + found.length + "/4");

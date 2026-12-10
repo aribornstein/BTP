@@ -1,0 +1,110 @@
+/**
+ * BtpSpreadTypes — shared contracts between the book controller (BtpBook) and a spread's
+ * 3D view (e.g. BtpAffinities). Types only.
+ */
+
+import type { BtpBookFrame } from "./BtpBookFrame";
+import type { BtpActionId, Derived, SpreadState } from "./BtpEngine";
+
+interface HandleBase {
+  /** Unique per handle (two handles may drive the same engine id, e.g. nest and perch). */
+  key: string;
+  /** Engine action id. */
+  id: BtpActionId;
+  /** Where the player grabs it (world). */
+  grab: vec3;
+  /** Grab radius (cm, world). */
+  radiusCm: number;
+  /** Current engine value the drag starts from. */
+  value: number;
+  /**
+   * Picking weight: the pointer's distance is multiplied by this (default 1). Above 1 yields
+   * to nearby handles, e.g. a perch knob while the catch hanging from it is the live step.
+   */
+  pickWeight?: number;
+}
+
+/** Motion along book x or y: `span` book units for a full 0..1, `sign` its direction. */
+export interface BtpSlideHandle extends HandleBase {
+  kind: "slide";
+  axis: "x" | "y";
+  span: number;
+  sign: number;
+}
+
+/** A door: a pull along the knob's swing around `hinge`, from `closedDir` toward `openDir`. */
+export interface BtpHingeHandle extends HandleBase {
+  kind: "hinge";
+  hinge: vec3;
+  closedDir: vec3;
+  openDir: vec3;
+  maxAngleRad: number;
+  /** Handle openness 0..1 -> engine value, and back. */
+  toEngine: (openness: number) => number;
+  fromEngine: (value: number) => number;
+}
+
+/** An object carried by hand and dropped into a seat; `target` is the seat (world). */
+export interface BtpCarryHandle extends HandleBase {
+  kind: "carry";
+  target: vec3;
+}
+
+/**
+ * A dial turned around `center` (an axis along the page normal): spreads III-IV (the valve,
+ * the time dial). `turnsPerUnit` full turns move the value by 1; `sign` +1 = clockwise seen
+ * from above the page.
+ */
+export interface BtpDialHandle extends HandleBase {
+  kind: "dial";
+  center: vec3;
+  turnsPerUnit: number;
+  sign: number;
+}
+
+export type BtpHandle = BtpSlideHandle | BtpHingeHandle | BtpCarryHandle | BtpDialHandle;
+export type BtpHandleKind = BtpHandle["kind"];
+
+/** What the controller tells the view about the live gesture. */
+export interface BtpDragView {
+  key: string;
+  id: BtpActionId;
+  moved: boolean;
+  /** Pointer on the page (book x, y; z = height cm). */
+  book: vec3;
+  /** Carried object position (world), for carry handles. */
+  carryWorld: vec3 | null;
+  /** Live, unclamped value while sliding (for transient motion such as the catch pull). */
+  transient: number;
+}
+
+export interface BtpSpreadView {
+  /** Build (once) and pose for this frame; called again after the book is re-framed. */
+  place(frame: BtpBookFrame): void;
+  /** Interactive handles this frame (only those the player may grab). */
+  handles(state: SpreadState, derived: Derived): BtpHandle[];
+  /** Is a carried object dropped at this book point accepted? */
+  inSeat(id: BtpActionId, book: vec3): boolean;
+  /** Pose everything from state; dt in seconds. */
+  update(state: SpreadState, derived: Derived, drag: BtpDragView | null, dt: number): void;
+  /** Visible refusal (the engine said no, or a drop was refused). */
+  nudge(key: string): void;
+  /** Start the solve celebration. */
+  celebrate(): void;
+  /** Which of the spread's text hints fits the current step (index into meta[level].hint). */
+  hintIndex(state: SpreadState, derived: Derived): number;
+  /**
+   * A tap that grabbed nothing, near a part that exists but cannot move yet (e.g. a locked
+   * door): the action to try, so the engine can say why not. Null when nothing is near.
+   */
+  probe(point: vec3, state: SpreadState, derived: Derived): { key: string; action: { id: BtpActionId; value?: number } } | null;
+  /** The prop that earned beat i (world), so the controller can send a spark to its stud. */
+  beatSource(i: number): vec3 | null;
+  /** Back to the opening pose, keeping the built scene (used by Restart). */
+  reset(): void;
+  setVisible(on: boolean): void;
+  destroy(): void;
+}
+
+/** Builds a spread's view under `parent`. One per spread in BtpSpreads.ts. */
+export type BtpSpreadViewFactory = (parent: SceneObject, glowBase: Material | null) => BtpSpreadView;

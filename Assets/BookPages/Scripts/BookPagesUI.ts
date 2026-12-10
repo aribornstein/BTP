@@ -6,10 +6,12 @@
  * Flex column under the Frame's generated content:
  *   - title row: menu_book icon + "Book Pages"
  *   - status line (setStatus)
- *   - Detect Book capsule button (scan icon) -> onDetectRequested
+ *   - action capsule button (scan icon) -> onDetectRequested. Main relabels it "Reset"
+ *     via setActionLabel; the event name is kept for compatibility.
  *
- * Public API (contract with the scripts step):
+ * Public API (contract with Main):
  *   setStatus(text: string): void
+ *   setActionLabel(text: string): void
  *   setDetectEnabled(enabled: boolean): void
  *   setBusy(busy: boolean): void
  *   onDetectRequested: PublicApi<void>
@@ -30,7 +32,7 @@ import {createChildSceneObjectWithParentLayer} from "UIKit.lspkg/Scripts/Utility
 
 const INNER_W = 21
 const INNER_H = 11
-const DEFAULT_STATUS = "Point at an open book, then tap Detect"
+const DEFAULT_STATUS = "Pinch both hands to frame the book"
 
 @component
 export class BookPagesUI extends BaseScriptComponent {
@@ -83,6 +85,8 @@ export class BookPagesUI extends BaseScriptComponent {
   private canvas: CanvasController | null = null
   private statusContent: ElementContent | null = null
   private detectButton: Button | null = null
+  private detectContent: ElementContent | null = null
+  private actionLabel: string | null = null
   private built: boolean = false
 
   // ---- follow ----
@@ -114,6 +118,14 @@ export class BookPagesUI extends BaseScriptComponent {
     this.statusText = text ?? ""
     if (this.statusContent) {
       this.statusContent.text = this.statusText
+    }
+  }
+
+  /** Replace the action button's text (cached until the button exists). */
+  public setActionLabel(text: string): void {
+    this.actionLabel = text ?? ""
+    if (this.detectContent) {
+      this.detectContent.text = this.actionLabel
     }
   }
 
@@ -205,7 +217,7 @@ export class BookPagesUI extends BaseScriptComponent {
     button.size = new vec3(14, 3.6, 1)
     button.initialize()
     const buttonContent = addContentToElement(buttonObj, {
-      text: this.detectLabel,
+      text: this.actionLabel ?? this.detectLabel,
       leadingIcon: this.detectIcon ?? undefined,
       textSize: 36
     })
@@ -219,6 +231,7 @@ export class BookPagesUI extends BaseScriptComponent {
       this.detectEvent.invoke()
     })
     this.detectButton = button
+    this.detectContent = buttonContent
 
     col.refreshChildren()
 

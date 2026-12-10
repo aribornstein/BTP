@@ -94,6 +94,19 @@ export class BookPagesEffectPlacer {
     this.step(this.ice, t);
   }
 
+  /** Uniform scale for both effects (1 = authored size). Applied immediately. */
+  setEffectScale(scale: number): void {
+    if (typeof scale !== "number" || !isFinite(scale) || scale <= 0) {
+      return;
+    }
+    const s = vec3.one().uniformScale(scale);
+    for (const e of [this.fire, this.ice]) {
+      if (e.isValid()) {
+        (e.transform as Transform).setWorldScale(s);
+      }
+    }
+  }
+
   hideAll(): void {
     this.hide(this.fire);
     this.hide(this.ice);

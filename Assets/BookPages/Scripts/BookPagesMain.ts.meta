@@ -31,12 +31,10 @@
   ScriptInputsHidden:
     cameraObject: false
     detectChimeAudio: false
-    detectionPrompt: false
     fireEffect: false
     fireLoopAudio: false
     fireOnLeftPage: false
     followSmoothing: false
-    geminiModel: false
     iceEffect: false
     iceShimmerAudio: false
     sfxVolume: false
@@ -58,8 +56,6 @@
       fireLoopAudio: !<reference.AudioComponent> 00000000-0000-0000-0000-000000000000
       iceShimmerAudio: !<reference.AudioComponent> 00000000-0000-0000-0000-000000000000
       detectChimeAudio: !<reference.AudioComponent> 00000000-0000-0000-0000-000000000000
-      detectionPrompt: ""
-      geminiModel: ""
       fireOnLeftPage: true
       surfaceOffsetCm: 0.500000
       followSmoothing: !<float> 6.000000
@@ -69,15 +65,13 @@
       {}
   InputLines:
     - '// @input AssignableType_1 uiModule {"hint":"BookPagesUI ScriptComponent on BookPagesUIRoot"}'
-    - '// @input SceneObject fireEffect {"hint":"FirePageEffect SceneObject (disabled until the first detection)"}'
-    - '// @input SceneObject iceEffect {"hint":"IcePageEffect SceneObject (disabled until the first detection)"}'
+    - '// @input SceneObject fireEffect {"hint":"FirePageEffect SceneObject (hidden until the book is framed)"}'
+    - '// @input SceneObject iceEffect {"hint":"IcePageEffect SceneObject (hidden until the book is framed)"}'
     - '// @input SceneObject cameraObject {"hint":"Scene Camera object; auto-found when empty"}'
     - '// @input Component.AudioComponent fireLoopAudio {"hint":"Looping fire crackle (optional)"}'
     - '// @input Component.AudioComponent iceShimmerAudio {"hint":"Ice shimmer one-shot (optional)"}'
-    - '// @input Component.AudioComponent detectChimeAudio {"hint":"Detect confirmation chime (optional)"}'
-    - "// @input string detectionPrompt {\"hint\":\"Gemini prompt for the open book's left and right page centers\", \"widget\":\"text_area\"}"
-    - '// @input string geminiModel {"hint":"Gemini model used through Remote Service Gateway", "widget":"combobox", "values":[{"label":"gemini-2.5-flash", "value":"gemini-2.5-flash"}]}'
+    - '// @input Component.AudioComponent detectChimeAudio {"hint":"Placement confirmation chime (optional)"}'
     - '// @input bool fireOnLeftPage = true {"hint":"Fire on the left page and ice on the right (off swaps them)"}'
     - '// @input float surfaceOffsetCm = 0.5 {"hint":"Lift above the page surface (cm)", "widget":"slider", "min":0, "max":5, "step":0.1}'
-    - '// @input float followSmoothing = 6 {"hint":"Effect lerp speed when re-detecting", "widget":"slider", "min":1, "max":20, "step":0.5}'
+    - '// @input float followSmoothing = 6 {"hint":"Effect glide speed when the book is framed again", "widget":"slider", "min":1, "max":20, "step":0.5}'
     - '// @input float sfxVolume = 0.7 {"hint":"Volume applied to all SFX", "widget":"slider", "min":0, "max":1, "step":0.05}'

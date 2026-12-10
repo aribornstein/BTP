@@ -1,27 +1,36 @@
 /**
  * BookPagesMain — entry @component on BookPagesMainRoot (top of the hierarchy).
  *
- * Owns: lifecycle, the detection state machine (idle / detecting / found / notFound),
- * the RSG token guard, SFX playback, and the UI wiring (subscribes onDetectRequested and
- * pushes status / button state). Coordinates DepthCache -> Detector -> EffectPlacer.
+ * Owns: lifecycle, the state machine (idle / framing / locating / placed), SFX playback,
+ * the crop outline visual, and the UI wiring. Coordinates
+ *   CropSelector (user frames the book) -> SurfaceProjector (crop onto the table)
+ *   -> computeBookLayout (split into two pages) -> EffectPlacer (fire + ice).
+ * Fully on-device: no network, no AI service.
  * Expects @inputs: uiModule (BookPagesUI), fireEffect / iceEffect (SceneObjects),
  * cameraObject (scene Camera, optional: auto-found), three optional AudioComponents.
  * Must not: build UI (no Text / UIKit here), call sibling components from onAwake, or throw
- * out of the detection flow.
+ * out of the placement flow.
  */
 import { BookPagesUI } from "./BookPagesUI";
-import { BookPagesDepthCache } from "./BookPagesDepthCache";
-import { BookPagesDetector } from "./BookPagesDetector";
 import { BookPagesEffectPlacer } from "./BookPagesEffectPlacer";
+import { BookPagesCropSelector, BookPagesCropRejection } from "./BookPagesCropSelector";
+import { BookPagesSurfaceProjector } from "./BookPagesSurfaceProjector";
+import { BookPagesOutline } from "./BookPagesOutline";
 import {
-  BOOK_PAGES_DEFAULT_MODEL,
-  BOOK_PAGES_DEFAULT_PROMPT,
+  BOOK_PAGES_RESET_LABEL,
   BOOK_PAGES_STATUS,
-  BookPagesDetection,
+  BookPagesCropRect,
   BookPagesWorldHit,
+  EFFECT_SCALE_MAX,
+  EFFECT_SCALE_MIN,
+  OUTLINE_SCREEN_DEPTH_CM,
+  OUTLINE_SCREEN_THICKNESS_CM,
+  OUTLINE_TABLE_SECONDS,
+  OUTLINE_TABLE_THICKNESS_CM,
+  REFERENCE_PAGE_CM,
 } from "./BookPagesSceneContracts";
 
-type BookPagesState = "idle" | "detecting" | "found" | "notFound";
+type BookPagesState = "idle" | "framing" | "locating" | "placed";
 
 @component
 export class BookPagesMain extends BaseScriptComponent {
@@ -31,11 +40,11 @@ export class BookPagesMain extends BaseScriptComponent {
   uiModule: BookPagesUI;
 
   @input
-  @hint("FirePageEffect SceneObject (disabled until the first detection)")
+  @hint("FirePageEffect SceneObject (hidden until the book is framed)")
   fireEffect: SceneObject;
 
   @input
-  @hint("IcePageEffect SceneObject (disabled until the first detection)")
+  @hint("IcePageEffect SceneObject (hidden until the book is framed)")
   iceEffect: SceneObject;
 
   @input
@@ -55,20 +64,10 @@ export class BookPagesMain extends BaseScriptComponent {
 
   @input
   @allowUndefined
-  @hint("Detect confirmation chime (optional)")
+  @hint("Placement confirmation chime (optional)")
   detectChimeAudio: AudioComponent;
 
   // ---- Settings ----
-  @input
-  @widget(new TextAreaWidget())
-  @hint("Gemini prompt for the open book's left and right page centers")
-  detectionPrompt: string = BOOK_PAGES_DEFAULT_PROMPT;
-
-  @input
-  @widget(new ComboBoxWidget([new ComboBoxItem("gemini-2.5-flash", "gemini-2.5-flash")]))
-  @hint("Gemini model used through Remote Service Gateway")
-  geminiModel: string = BOOK_PAGES_DEFAULT_MODEL;
-
   @input
   @hint("Fire on the left page and ice on the right (off swaps them)")
   fireOnLeftPage: boolean = true;
@@ -80,7 +79,7 @@ export class BookPagesMain extends BaseScriptComponent {
 
   @input
   @widget(new SliderWidget(1, 20, 0.5))
-  @hint("Effect lerp speed when re-detecting")
+  @hint("Effect glide speed when the book is framed again")
   followSmoothing: number = 6;
 
   @input
@@ -88,12 +87,20 @@ export class BookPagesMain extends BaseScriptComponent {
   @hint("Volume applied to all SFX")
   sfxVolume: number = 0.7;
 
-  private depthCache: BookPagesDepthCache = null;
-  private detector: BookPagesDetector = null;
+  private camera: Camera | null = null;
+  private selector: BookPagesCropSelector = null;
+  private projector: BookPagesSurfaceProjector = null;
   private placer: BookPagesEffectPlacer = null;
+  private outline: BookPagesOutline = null;
+
   private state: BookPagesState = "idle";
+  private isEditor = false;
   private started = false;
   private refsValid = false;
+
+  private lockedRect: BookPagesCropRect | null = null;
+  private screenOutlineShown = false;
+  private tableOutlineTimer = 0;
 
   onAwake(): void {
     // Own-field work only: validate wiring and bind lifecycle events.
@@ -101,6 +108,10 @@ export class BookPagesMain extends BaseScriptComponent {
     this.createEvent("OnStartEvent").bind(() => this.onStart());
     this.createEvent("UpdateEvent").bind(() => this.onUpdate());
     this.createEvent("OnDestroyEvent").bind(() => this.onDestroy());
+    // Preview stand-in for the two-hand pinch: drag a box with the mouse.
+    this.createEvent("TouchStartEvent").bind((e) => this.onTouch("start", e.getTouchPosition()));
+    this.createEvent("TouchMoveEvent").bind((e) => this.onTouch("move", e.getTouchPosition()));
+    this.createEvent("TouchEndEvent").bind((e) => this.onTouch("end", e.getTouchPosition()));
   }
 
   private validateRefs(): boolean {
@@ -117,114 +128,174 @@ export class BookPagesMain extends BaseScriptComponent {
 
   private onStart(): void {
     if (!this.refsValid) return;
-    const camera = this.findCamera();
-    const camTransform = camera ? camera.getSceneObject().getTransform() : null;
+    try {
+      this.isEditor = global.deviceInfoSystem.isEditor();
+    } catch (e) {
+      this.isEditor = false;
+    }
+    this.camera = this.findCamera();
+    const camTransform = this.camera ? this.camera.getSceneObject().getTransform() : null;
 
-    this.depthCache = new BookPagesDepthCache(camera);
-    this.depthCache.start();
-    this.detector = new BookPagesDetector(this.geminiModel, this.detectionPrompt);
     this.placer = new BookPagesEffectPlacer(this.fireEffect, this.iceEffect, camTransform, {
-      onFireShown: () => this.playLoop(this.fireLoopAudio),
+      onFireShown: () => {},
       onIceShown: () => this.playOnce(this.iceShimmerAudio),
     });
     this.placer.setSmoothing(this.followSmoothing);
+    // Never show the effects before a book is framed, whatever the scene's saved state.
+    this.placer.hideAll();
+
+    this.projector = new BookPagesSurfaceProjector(this.camera);
+    this.projector.start();
+
+    this.outline = new BookPagesOutline(this.loadOutlineMaterial());
+
+    this.selector = new BookPagesCropSelector(this.camera, this.isEditor);
+    this.selector.onCropStarted.add(() => this.onCropStarted());
+    this.selector.onCropCompleted.add((rect) => this.onCropCompleted(rect));
+    this.selector.onCropRejected.add((why) => this.onCropRejected(why));
 
     this.applySfxSettings();
 
-    this.uiModule.onDetectRequested.add(() => this.onDetectRequested());
+    this.uiModule.setActionLabel(BOOK_PAGES_RESET_LABEL);
+    this.uiModule.onDetectRequested.add(() => this.reset());
     this.started = true;
-    this.setState("idle", BOOK_PAGES_STATUS.idle);
-    if (!BookPagesDetector.hasGoogleToken()) {
-      print("[BookPagesMain] Google RSG token is missing or a placeholder; detection will be refused until it is set.");
-      this.pushStatus(BOOK_PAGES_STATUS.tokenMissing);
-    }
+    this.pushBusy(false);
+    this.setState("idle", this.idleStatus());
   }
 
   private onUpdate(): void {
-    if (!this.started || !this.placer) return;
-    this.placer.update(getDeltaTime());
+    if (!this.started) return;
+    const dt = getDeltaTime();
+    this.selector.update(dt);
+    this.projector.update(dt);
+    this.placer.update(dt);
+    this.updateOutline(dt);
   }
 
   private onDestroy(): void {
-    if (this.depthCache) this.depthCache.stop();
+    if (this.projector) this.projector.stop();
   }
 
-  // ---- Detection flow ----
-
-  private onDetectRequested(): void {
-    if (!this.started || this.state === "detecting") return;
-    if (!BookPagesDetector.hasGoogleToken()) {
-      print("[BookPagesMain] Detect refused: Google RSG token missing on RemoteServiceGatewayCredentials.");
-      this.pushStatus(BOOK_PAGES_STATUS.tokenMissing);
-      return;
-    }
-    this.runDetection().catch((e) => {
-      print("[BookPagesMain] detection flow error: " + e);
-      this.finishDetection("notFound", BOOK_PAGES_STATUS.requestFailed);
-    });
+  private onTouch(phase: "start" | "move" | "end", uv: vec2): void {
+    if (!this.started || !this.isEditor) return;
+    if (phase === "start") this.selector.touchStart(uv);
+    else if (phase === "move") this.selector.touchMove(uv);
+    else this.selector.touchEnd(uv);
   }
 
-  private async runDetection(): Promise<void> {
-    this.setState("detecting", BOOK_PAGES_STATUS.detecting);
+  // ---- Crop flow ----
+
+  private onCropStarted(): void {
+    if (this.state === "locating") return;
+    this.tableOutlineTimer = 0;
+    this.setState("framing", BOOK_PAGES_STATUS.framing);
+  }
+
+  private onCropRejected(why: BookPagesCropRejection): void {
+    this.setState(
+      this.placer.hasPlacement() ? "placed" : "idle",
+      why === "tooSmall" ? BOOK_PAGES_STATUS.tooSmall : BOOK_PAGES_STATUS.lost
+    );
+  }
+
+  private onCropCompleted(rect: BookPagesCropRect): void {
+    if (this.state === "locating") return;
+    this.lockedRect = rect;
+    this.setState("locating", BOOK_PAGES_STATUS.locating);
+    this.selector.setEnabled(false);
     this.pushBusy(true);
+    this.placeFromCrop(rect)
+      .catch((e) => {
+        print("[BookPagesMain] placement error: " + e);
+        this.setState(this.placer.hasPlacement() ? "placed" : "idle", BOOK_PAGES_STATUS.failed);
+      })
+      .then(() => {
+        this.lockedRect = null;
+        this.selector.setEnabled(true);
+        this.pushBusy(false);
+      });
+  }
 
-    const id = this.depthCache.snapshot();
-    if (id === null) {
-      this.finishDetection("notFound", BOOK_PAGES_STATUS.cameraNotReady);
+  private async placeFromCrop(rect: BookPagesCropRect): Promise<void> {
+    const quad = await this.projector.project(rect);
+    if (!quad) {
+      this.setState(this.placer.hasPlacement() ? "placed" : "idle", BOOK_PAGES_STATUS.failed);
       return;
     }
-    try {
-      const texture = this.depthCache.getSnapshotTexture(id);
-      if (!texture) {
-        this.finishDetection("notFound", BOOK_PAGES_STATUS.cameraNotReady);
-        return;
-      }
-      this.detector.setModel(this.geminiModel);
-      this.detector.setPrompt(this.detectionPrompt);
-      const result: BookPagesDetection = await this.detector.detect(texture);
+    const layout = BookPagesSurfaceProjector.computeBookLayout(quad);
+    const fireHit: BookPagesWorldHit = this.fireOnLeftPage ? layout.left : layout.right;
+    const iceHit: BookPagesWorldHit = this.fireOnLeftPage ? layout.right : layout.left;
+    const scale = Math.min(EFFECT_SCALE_MAX, Math.max(EFFECT_SCALE_MIN, layout.pageWidthCm / REFERENCE_PAGE_CM));
+    print(
+      "[BookPagesMain] book framed: page " + layout.pageWidthCm.toFixed(1) + " x " +
+        layout.pageHeightCm.toFixed(1) + " cm, effect scale " + scale.toFixed(2) +
+        ", surface hits " + quad.hitCount + "/4"
+    );
 
-      if (result.outcome === "error") {
-        const status = result.message === "token missing" ? BOOK_PAGES_STATUS.tokenMissing : BOOK_PAGES_STATUS.requestFailed;
-        print("[BookPagesMain] detection error: " + result.message);
-        this.finishDetection("notFound", status);
-        return;
-      }
-      if (result.outcome !== "found" || !result.leftUv || !result.rightUv) {
-        this.finishDetection("notFound", BOOK_PAGES_STATUS.notFound);
-        return;
-      }
+    this.placer.setSmoothing(this.followSmoothing);
+    this.placer.setEffectScale(scale);
+    this.placer.setTargets(fireHit, iceHit, this.surfaceOffsetCm);
 
-      const leftHit = this.depthCache.backProject(id, result.leftUv);
-      const rightHit = this.depthCache.backProject(id, result.rightUv);
-      if (!leftHit || !rightHit) {
-        this.finishDetection("notFound", BOOK_PAGES_STATUS.placementFailed);
-        return;
-      }
-      const fireHit: BookPagesWorldHit = this.fireOnLeftPage ? leftHit : rightHit;
-      const iceHit: BookPagesWorldHit = this.fireOnLeftPage ? rightHit : leftHit;
-      if (!leftHit.fromDepth) {
-        print("[BookPagesMain] depth unavailable, placed effects at the fallback distance along the camera ray.");
-      }
-      this.placer.setSmoothing(this.followSmoothing);
-      this.placer.setTargets(fireHit, iceHit, this.surfaceOffsetCm);
-      this.playOnce(this.detectChimeAudio);
-      this.finishDetection("found", this.fireOnLeftPage ? BOOK_PAGES_STATUS.found : BOOK_PAGES_STATUS.foundSwapped);
-    } finally {
-      this.depthCache.dispose(id);
+    if (this.camera) {
+      this.outline.showQuad(quad.corners, this.camera.getTransform().getWorldPosition(), OUTLINE_TABLE_THICKNESS_CM);
+      this.tableOutlineTimer = OUTLINE_TABLE_SECONDS;
+    }
+    this.playOnce(this.detectChimeAudio);
+    this.playLoop(this.fireLoopAudio);
+
+    let status = this.fireOnLeftPage ? BOOK_PAGES_STATUS.placed : BOOK_PAGES_STATUS.placedSwapped;
+    if (quad.hitCount === 0 && !this.isEditor) status = BOOK_PAGES_STATUS.placedEstimate;
+    this.setState("placed", status);
+  }
+
+  private reset(): void {
+    if (!this.started || this.state === "locating") return;
+    this.placer.hideAll();
+    this.stopAudio(this.fireLoopAudio);
+    this.tableOutlineTimer = 0;
+    this.outline.hide();
+    this.setState("idle", this.idleStatus());
+  }
+
+  // ---- Outline ----
+
+  private updateOutline(dt: number): void {
+    const rect = this.selector.getActiveRect() || (this.state === "locating" ? this.lockedRect : null);
+    if (rect && this.camera) {
+      this.outline.showScreenRect(this.camera, rect, OUTLINE_SCREEN_DEPTH_CM, OUTLINE_SCREEN_THICKNESS_CM);
+      this.screenOutlineShown = true;
+      return;
+    }
+    if (this.screenOutlineShown) {
+      this.screenOutlineShown = false;
+      if (this.tableOutlineTimer <= 0) this.outline.hide();
+    }
+    if (this.tableOutlineTimer > 0) {
+      this.tableOutlineTimer -= dt;
+      if (this.tableOutlineTimer <= 0) this.outline.hide();
     }
   }
 
-  private finishDetection(next: BookPagesState, status: string): void {
-    this.setState(next, status);
-    this.pushBusy(false);
+  private loadOutlineMaterial(): Material | null {
+    try {
+      return requireAsset("../Materials/BookPagesIceAdditive.mat") as Material;
+    } catch (e) {
+      print("[BookPagesMain] outline material not found: " + e);
+      return null;
+    }
+  }
+
+  // ---- State + UI push (guarded: never paints before OnStart) ----
+
+  private idleStatus(): string {
+    return this.isEditor ? BOOK_PAGES_STATUS.idleEditor : BOOK_PAGES_STATUS.idle;
   }
 
   private setState(next: BookPagesState, status: string): void {
     this.state = next;
     this.pushStatus(status);
+    this.pushResetEnabled();
   }
-
-  // ---- UI push (guarded: never paints before OnStart) ----
 
   private pushStatus(text: string): void {
     if (!this.started) return;
@@ -235,17 +306,25 @@ export class BookPagesMain extends BaseScriptComponent {
     }
   }
 
+  private pushResetEnabled(): void {
+    if (!this.started) return;
+    try {
+      this.uiModule.setDetectEnabled(this.state === "placed");
+    } catch (e) {
+      print("[BookPagesMain] reset button update failed: " + e);
+    }
+  }
+
   private pushBusy(busy: boolean): void {
     if (!this.started) return;
     try {
       this.uiModule.setBusy(busy);
-      this.uiModule.setDetectEnabled(!busy);
     } catch (e) {
       print("[BookPagesMain] UI busy update failed: " + e);
     }
   }
 
-  // ---- Audio (all optional; no SFX were rendered for this build) ----
+  // ---- Audio (all optional) ----
 
   private applySfxSettings(): void {
     const all = [this.fireLoopAudio, this.iceShimmerAudio, this.detectChimeAudio];
@@ -279,6 +358,15 @@ export class BookPagesMain extends BaseScriptComponent {
     }
   }
 
+  private stopAudio(audio: AudioComponent): void {
+    if (!audio || isNull(audio)) return;
+    try {
+      if (audio.isPlaying()) audio.stop(false);
+    } catch (e) {
+      print("[BookPagesMain] SFX stop failed: " + e);
+    }
+  }
+
   // ---- Camera lookup ----
 
   private findCamera(): Camera | null {
@@ -290,7 +378,7 @@ export class BookPagesMain extends BaseScriptComponent {
       const found = this.searchCamera(global.scene.getRootObject(i));
       if (found) return found;
     }
-    print("[BookPagesMain] no Camera found; preview fallback placement disabled.");
+    print("[BookPagesMain] no Camera found; framing disabled.");
     return null;
   }
 

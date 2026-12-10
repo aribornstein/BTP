@@ -380,7 +380,9 @@ export class BtpBook {
     if (!frame.valid) return false;
     this.frame = frame;
     this.poseCorners = quad.corners.map((c) => c);
-    this.view.place(frame);
+    // repose() (every BtpViewBase spread, I-IV) follows the frame without snapping in-flight eases.
+    if (this.view.repose) this.view.repose(frame);
+    else this.view.place(frame);
     this.layoutStatic(frame);
     this.handleCacheValid = false;
     return true;

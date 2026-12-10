@@ -365,6 +365,51 @@ test("BtpBook.updatePose deadband ignores sub-millimetre jitter, and refuses unp
   assert.equal(b.frame, before);
 });
 
+test("BtpBook.updatePose prefers view.repose (spreads I-IV) so in-flight eases are not snapped", async () => {
+  const { BtpBookFrame } = await import("../Assets/BookPages/Scripts/Btp/BtpBookFrame.ts");
+  const { b, spy } = placedBook();
+  let reposed = 0, lastFrame = null;
+  b.view = { place: () => spy.viewPlace++, repose: (f) => { reposed++; lastFrame = f; } };
+  const q0 = tableQuad();
+  b.frame = new BtpBookFrame(q0, null);
+  b.poseCorners = q0.corners;
+  for (let k = 1; k <= 10; k++) assert.equal(b.updatePose(tableQuad(1.2 * k)), true);
+  assert.equal(reposed, 10, "repose follows every real move");
+  assert.equal(spy.viewPlace, 0, "place() (which snaps every ease) is not used while tracking");
+  assert.equal(lastFrame, b.frame);
+  assert.equal(spy.cancel + spy.say + spy.status + spy.revert, 0);
+});
+
+test("BtpViewBase.repose re-poses static parts without snapping eases or touching visibility", async () => {
+  const { BtpViewBase } = await import("../Assets/BookPages/Scripts/Btp/BtpViewBase.ts");
+  const { BtpBookFrame } = await import("../Assets/BookPages/Scripts/Btp/BtpBookFrame.ts");
+  class Probe extends BtpViewBase {
+    build() { this.builds = (this.builds || 0) + 1; }
+    step(dt) { const snap = this.tick(dt); const dirty = this.layoutDirty; this.tock(); return { snap, dirty }; }
+  }
+  const v = Object.create(Probe.prototype); // constructor bypassed (it creates scene objects)
+  Object.assign(v, { root: { enabled: false }, frame: null, built: false, reveal: 0, time: 0, snapNext: true, relayoutNext: false, shakes: {}, mats: [] });
+  const f0 = new BtpBookFrame(tableQuad(), null), f1 = new BtpBookFrame(tableQuad(3), null);
+  // Unbuilt view: repose falls back to place (build once, snap, show).
+  v.repose(f0);
+  assert.equal(v.builds, 1);
+  assert.equal(v.frame, f0);
+  assert.equal(v.root.enabled, true);
+  assert.deepEqual(v.step(2), { snap: true, dirty: true });
+  assert.deepEqual(v.step(0.1), { snap: false, dirty: false }, "settled: static parts left alone");
+  // Tracking nudge: frame follows, static parts re-posed once, eases NOT snapped, visibility untouched.
+  v.root.enabled = false;
+  v.repose(f1);
+  assert.equal(v.builds, 1, "no rebuild");
+  assert.equal(v.frame, f1);
+  assert.equal(v.root.enabled, false, "repose never shows a hidden view");
+  assert.deepEqual(v.step(0.1), { snap: false, dirty: true });
+  assert.deepEqual(v.step(0.1), { snap: false, dirty: false });
+  // place() (re-frame / Restart) still snaps as before.
+  v.place(f0);
+  assert.deepEqual(v.step(0.1), { snap: true, dirty: true });
+});
+
 test("tracker one-euro is tuned for uv: a moving book tracks with low lag, a stationary one stays steady", () => {
   assert.deepEqual(DEFAULT_TRACKER_CONFIG.oneEuro, UV_ONE_EURO);
   assert.ok(UV_ONE_EURO.beta >= 4, "beta scaled for uv speeds (0.1-1 uv/s), not the 0.02 default");

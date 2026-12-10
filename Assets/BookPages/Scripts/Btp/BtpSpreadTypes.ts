@@ -87,6 +87,8 @@ export interface BtpDragView {
 export interface BtpSpreadView {
   /** Build (once) and pose for this frame; called again after the book is re-framed. */
   place(frame: BtpBookFrame): void;
+  /** Optional: follow a tracking-nudged frame without snapping eases (BtpBook falls back to place()). */
+  repose?(frame: BtpBookFrame): void;
   /** Interactive handles this frame (only those the player may grab). */
   handles(state: SpreadState, derived: Derived): BtpHandle[];
   /** Is a carried object dropped at this book point accepted? */

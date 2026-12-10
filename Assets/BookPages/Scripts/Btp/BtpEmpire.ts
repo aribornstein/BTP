@@ -1,5 +1,5 @@
 /**
- * BtpEmpire — spread IV, The Empire of Time, and the book's ending (plain TS, not a @component).
+ * BtpEmpire — spread V, The Empire of Time, and the book's ending (plain TS, not a @component).
  *
  * Jo's props on the framed book, laid out as in the storyboard (scene.js empire()):
  *   - the day gate (left page) and the night gate (right page), whose leaves swing on Jo's

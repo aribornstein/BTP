@@ -7,8 +7,9 @@
  * actions through reduce(); nothing here knows about meshes, hands or the camera.
  * Tested outside Lens Studio by Tests/BtpEngine.test.ts (node --test).
  *
- * Spread V, "The Weight of Smoke" (level 4), is new to the Lens (not in the storyboard's
- * engine.js): it comes after The Empire of Time. Levels 0-3 match the storyboard one to one.
+ * Spread IV, "The Weight of Smoke", is new to the Lens (not in the storyboard's engine.js): it
+ * sits between Flame and Frost and The Empire of Time, which becomes V (level 4). The parity
+ * test maps the storyboard's levels 0-3 onto 0, 1, 2 and 4.
  */
 
 export type Level = 0 | 1 | 2 | 3 | 4;
@@ -34,7 +35,7 @@ export interface ElementsState {
   icePull: number;
 }
 /**
- * V. The Weight of Smoke. `gravity` is the gilded mirror's stop: 0 normal (upright),
+ * IV. The Weight of Smoke. `gravity` is the gilded mirror's stop: 0 normal (upright),
  * 0.5 weightless (on its side), 1 reversed (upside down). `trainX` is where the floating train
  * has been pushed along the room (0 = resting on the hearth). The coal travels
  * wagon -> stovepipe -> grate.
@@ -114,17 +115,6 @@ export const meta: SpreadMeta[] = [
     keepsake: "ember",
   },
   {
-    title: "The Empire of Time",
-    goal: "Open both gates. Then bring night into the day.",
-    hint: [
-      "One gate opens later. The other needs an earlier hour. Look low on the night path.",
-      "Set the wedge at the right gate’s brass outline, then bring the sun back to the left.",
-      "Carry the ember to the lamp on the day page.",
-    ],
-    finish: "Night under a daylight sky. The bird leaves the book.",
-    keepsake: null,
-  },
-  {
     title: "The Weight of Smoke",
     goal: "Let the train arrive. Hold it level in both rooms.",
     hint: [
@@ -134,6 +124,17 @@ export const meta: SpreadMeta[] = [
     ],
     finish: "The train hangs still and the clock ticks again. The ember rides the smoke into the next page.",
     keepsake: "ember",
+  },
+  {
+    title: "The Empire of Time",
+    goal: "Open both gates. Then bring night into the day.",
+    hint: [
+      "One gate opens later. The other needs an earlier hour. Look low on the night path.",
+      "Set the wedge at the right gate’s brass outline, then bring the sun back to the left.",
+      "Carry the ember to the lamp on the day page.",
+    ],
+    finish: "Night under a daylight sky. The bird leaves the book.",
+    keepsake: null,
   },
 ];
 
@@ -175,7 +176,7 @@ export function initial(level: Level): SpreadState {
       return { apple: 0, mirror: 0, stop: false, bird: "gutter" } as ReflectionState;
     case 2:
       return { collar: 0, valve: 0, shard: "gutter", aim: 0.3, ice: false, icePull: 0 } as ElementsState;
-    case 4:
+    case 3:
       return { gravity: GRAVITY_NORMAL, trainX: 0, hatch: false, coal: "wagon", lit: false } as SmokeState;
     default:
       return { time: 0.5, wedge: "hidden", lamp: false } as TimeState;
@@ -281,7 +282,7 @@ export function derive(level: Level, state: SpreadState): Derived {
       };
       return d;
     }
-    case 4: {
+    case 3: {
       const s = state as SmokeState;
       const weightless = s.gravity === GRAVITY_WEIGHTLESS;
       const d: SmokeDerived = {
@@ -488,14 +489,14 @@ function changeTime(state: TimeState, derived: TimeDerived, action: BtpAction, v
     if (state.lamp) return "";
     if (!action.placed) return action.dropped ? "The ember sinks back into the fold." : "The ember is warm in your hand.";
     state.lamp = true;
-    return (derive(3, state) as TimeDerived).empire
+    return (derive(4, state) as TimeDerived).empire
       ? "The lamp lights under a daylight sky. Night pools around it."
       : "The lamp lights. At night, that seems ordinary.";
   }
   if (action.id === "time") {
     state.time = v;
     if (state.wedge === "held" && v < nightHour) return "The wedge has traveled with you. The night gate has closed.";
-    if (state.wedge === "placed" && (derive(3, state) as TimeDerived).gatesOpen && !state.lamp) {
+    if (state.wedge === "placed" && (derive(4, state) as TimeDerived).gatesOpen && !state.lamp) {
       return "Both gates stand open, but each garden still keeps its own hour.";
     }
     if (state.wedge === "placed") return "The wedge keeps the night gate open through time.";
@@ -544,7 +545,7 @@ export function reduce(level: Level, previous: SpreadState, action: BtpAction): 
           ? moveShard(state as ElementsState, derived as ElementsDerived, action)
           : changeElements(state as ElementsState, derived as ElementsDerived, action.id, v);
       break;
-    case 4: {
+    case 3: {
       const ss = state as SmokeState;
       const sd = derived as SmokeDerived;
       if (action.id === "bird") message = moveEmber(ss, action);
@@ -581,7 +582,7 @@ export function carried(level: Level): SpreadMeta["keepsake"] {
 
 /** game.js `blocked`: the push is refused by the mechanism (shake + dull rattle). */
 export function blocked(level: Level, state: SpreadState, derived: Derived, action: BtpAction): boolean {
-  if (level === 4) return blockedSmoke(state as SmokeState, derived as SmokeDerived, action);
+  if (level === 3) return blockedSmoke(state as SmokeState, derived as SmokeDerived, action);
   if (action.value === undefined || action.value < 0.02 || derived.solved) return false;
   const s = state as any;
   const d = derived as any;
@@ -601,7 +602,7 @@ export function blocked(level: Level, state: SpreadState, derived: Derived, acti
   }
 }
 
-/** V: taps (mirror, hatch) and pushes the mechanism refuses. */
+/** IV: taps (mirror, hatch) and pushes the mechanism refuses. */
 function blockedSmoke(s: SmokeState, d: SmokeDerived, action: BtpAction): boolean {
   if (d.solved) return false;
   switch (action.id) {
@@ -656,7 +657,7 @@ export function nextCue(level: Level, state: SpreadState, derived: Derived): [st
       if (!d.placed) return ["shard", "up"];
       if (!d.loose) return ["shard-aim", "clockwise"];
       return ["ice", "left"];
-    case 4:
+    case 3:
       if (s.coal === "grate") return ["bird", "place"];
       if (s.hatch) return ["mirror", "tap"];
       if (d.weightless && d.aligned) return ["wagon", "tap"];

@@ -43,7 +43,7 @@ import {
   unitRing,
   unitSphere,
 } from "./BtpPrims";
-import { turnPage } from "./BtpProgress";
+import { SPREAD_COUNT, turnPage } from "./BtpProgress";
 import type { BtpDialHandle, BtpDragView, BtpHandle, BtpHingeHandle, BtpSpreadView } from "./BtpSpreadTypes";
 import { hasSpreadView, spreadView } from "./BtpSpreads";
 
@@ -53,11 +53,6 @@ const ROMAN = ["I", "II", "III", "IV", "V"];
 const AR_HINTS: { [key: string]: string } = {
   "2:2": "Set the mirror shard on the baluster and slide it sideways until it throws the fire onto the ice. Then pull the casing left.",
 };
-/**
- * TEMPORARY (remove before merging): the page turned after spread I opens this spread instead,
- * so a spread in progress can be played without solving II-IV first. null = the real order.
- */
-const DEV_PAGE_AFTER_I: Level | null = 4;
 /** The first hint comes quickly (a show floor), later ones are spaced out. */
 const FIRST_HINT_AFTER_S = 8;
 const HINT_AFTER_S = 10;
@@ -393,7 +388,7 @@ export class BtpBook {
     if (!frame.valid) return false;
     this.frame = frame;
     this.poseCorners = quad.corners.map((c) => c);
-    // repose() (every BtpViewBase spread, I-IV) follows the frame without snapping in-flight eases.
+    // repose() (every BtpViewBase spread, I-V) follows the frame without snapping in-flight eases.
     if (this.view.repose) this.view.repose(frame);
     else this.view.place(frame);
     this.layoutStatic(frame);
@@ -730,7 +725,6 @@ export class BtpBook {
 
   private turnThePage(): void {
     this.play("reveal");
-    if (DEV_PAGE_AFTER_I !== null && this.level === 0 && hasSpreadView(DEV_PAGE_AFTER_I) && this.setLevel(DEV_PAGE_AFTER_I)) return;
     const turn = turnPage(this.level, hasSpreadView);
     if (turn.kind === "next" && this.setLevel(turn.level)) return;
     this.restart();
@@ -1290,7 +1284,7 @@ export class BtpBook {
     if (show && !this.pageTab.enabled) {
       // The finish line has had its moment; now one short instruction that fits the line.
       // After the last spread, the book is complete and the corner begins it again.
-      this.say(this.level === ROMAN.length - 1 ? "Book complete.\nPinch the glowing corner to read again." : "Pinch the glowing corner\nto turn the page.", true);
+      this.say(this.level === SPREAD_COUNT - 1 ? "Book complete.\nPinch the glowing corner to read again." : "Pinch the glowing corner\nto turn the page.", true);
       this.logHandlesIn = 0.2;
       this.cueAt = this.time;
     }

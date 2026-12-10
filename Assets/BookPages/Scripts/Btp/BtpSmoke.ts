@@ -1,5 +1,5 @@
 /**
- * BtpSmoke — the 3D view of spread V, "The Weight of Smoke" (plain TS, not a @component).
+ * BtpSmoke — the 3D view of spread IV, "The Weight of Smoke" (plain TS, not a @component).
  *
  * Story (Magritte, Time Transfixed): the dove flies in with the ember lit inside the shard.
  * A train comes through the wall between the two rooms and its nose drops onto the hearth;

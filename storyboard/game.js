@@ -55,6 +55,21 @@
   const reached = new Set([0]);
   const canOpen = i => devUnlock || reached.has(i) || engine.unlocked(states, i);
 
+  // Adaptive score (audio.js): every call is guarded so a missing/failed audio.js never throws.
+  const BA = () => window.BTPAudio || null;
+  const safeAudio = fn => { const a = BA(); if (!a) return; try { fn(a); } catch (e) { /* audio is optional */ } };
+  const scoreLive = () => { const a = BA(); try { return !!a && !muted && a.getState().unlocked; } catch (e) { return false; } };
+  const dangerNow = () => (failStates[level].failed ? 1 : failStates[level].danger);
+  function syncAudio() {
+    safeAudio(a => a.syncState(level, a.deriveProgress(level, derived, state), derived.solved, engine.carried(level), dangerNow()));
+  }
+  // The score starts on the first user gesture, alongside the SFX context (and follows the Mute toggle).
+  function startScore() {
+    if (muted) return;
+    safeAudio(a => { if (a.unlock()) { a.setMuted(false); a.start(); syncAudio(); } });
+  }
+  for (const type of ['pointerdown', 'keydown']) document.addEventListener(type, startScore, { passive: true });
+
   // Audio: one context, created and resumed on the first user gesture; every voice disconnects when it ends.
   function ensureAudio() {
     const Ctx = window.AudioContext || window.webkitAudioContext;
@@ -83,6 +98,8 @@
   };
 
   function sound(name) {
+    // 'solved' is voiced by the adaptive score (BTPAudio.syncState); playing it here would double the chime.
+    if (name === 'solved' && scoreLive()) return;
     if (muted || !audio || audio.state !== 'running' || !notes[name]) return;
     for (const [frequency, delay, duration, waveform, volume, end, cutoff] of notes[name]) {
       const t = audio.currentTime + delay;
@@ -117,6 +134,8 @@
     byId('sound').setAttribute('aria-label', muted ? 'Unmute sound' : 'Mute sound');
     byId('sound').querySelector('span').textContent = muted ? 'Unmute' : 'Mute';
     if (!muted) setTimeout(() => sound('click'), 30);
+    safeAudio(a => a.setMuted(muted));
+    startScore();
   });
 
   function notice(message, announce = false) {
@@ -219,6 +238,7 @@
     state = result.state;
     states[level] = state;
     derived = engine.derive(level, state);
+    syncAudio(); // fires the solve cue itself on the unsolved -> solved edge
     const changed = Object.keys(state).some(key => before[key] !== state[key]);
     if (result.message && !derived.solved) notice(result.message);
     const heard = engine.soundFor(before, state, previous, derived);
@@ -273,6 +293,7 @@
     meter.style.setProperty('--danger', String(f.danger));
     meter.setAttribute('aria-valuenow', f.danger.toFixed(2));
     spread.classList.toggle('shiver', f.danger >= .6 && !derived.solved);
+    safeAudio(a => a.setDanger(dangerNow()));
   }
 
   const beatCount = d => (d.beats || []).filter(Boolean).length;
@@ -340,6 +361,7 @@
     notice(derived.solved ? meta.finish : startCopy);
     byId('tilt-note').hidden = level !== 2;
     spread.classList.toggle('tilting', level === 2);
+    syncAudio();
     syncChapterList();
     syncDanger();
     hideWhisper();
@@ -496,8 +518,14 @@
     sound('turn');
     load(Number(target.dataset.level));
   });
-  byId('reset').addEventListener('click', () => load(level, true));
-  byId('fail-retry').addEventListener('click', () => load(level, true));
+  byId('reset').addEventListener('click', () => {
+    safeAudio(a => { if (!muted) a.playFailReset(); });
+    load(level, true);
+  });
+  byId('fail-retry').addEventListener('click', () => {
+    safeAudio(a => { if (!muted) a.playFailReset(); });
+    load(level, true);
+  });
   byId('next').addEventListener('click', () => {
     if (!derived.solved) return;
     sound('turn');
@@ -506,9 +534,11 @@
       load(level + 1, false, true);
       // The keepsake the engine says the new spread arrives with rides the turning leaf.
       turn = { from, to: level, start: performance.now(), keepsake: engine.carried(level) };
+      safeAudio(a => { if (!muted) a.onPageTurn(from, level, engine.carried(level)); });
       queuePaint();
       return;
     }
+    safeAudio(a => { if (!muted) a.pageSting(); });
     const unfinished = states.findIndex((_, i) => !isComplete(i));
     if (unfinished >= 0) load(unfinished, false, true);
     else {

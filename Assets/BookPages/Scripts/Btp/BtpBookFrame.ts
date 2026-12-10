@@ -1,0 +1,206 @@
+/**
+ * BtpBookFrame — plain TS helper (not a @component).
+ *
+ * Owns: the mapping between the storyboard's book-local space and the world.
+ *   Book space is the browser storyboard's SVG viewBox: x 0..900 across the open spread
+ *   (spine at x = 450), y 0..600 from the far (top) edge of the pages to the near edge,
+ *   plus a height h in cm along the page normal. Every storyboard coordinate (cage at
+ *   x 239, nest rail at 91..273, studs on the spine ...) is reused unchanged.
+ * Built from the cropped book quad (corners TL, TR, BR, BL as seen in the crop, i.e. TL is
+ *   the far-left corner of the spread). The quad is treated as a parallelogram so the
+ *   mapping is affine and exactly invertible.
+ * Must not: read input, create scene objects, or keep references to them.
+ */
+
+import type { BookPagesSurfaceQuad } from "../BookPagesSceneContracts";
+
+/** The viewer's screen axes in world space (camera transform right / up). */
+export interface BtpViewBasis {
+  right: vec3;
+  up: vec3;
+}
+
+export const BOOK_W = 900;
+export const BOOK_H = 600;
+export const SPINE_X = 450;
+/** Prop GLBs are authored for a page this wide (cm); see Assets/GeneratedMeshes/Btp*.glb. */
+export const PROP_REFERENCE_PAGE_CM = 15;
+/** Smallest believable spread: the props shrink to half size at most (a 7.5 cm page), so a
+ * spread narrower than two such pages would overflow. Depth and shape limits besides. */
+const MIN_SPREAD_W_CM = 2 * PROP_REFERENCE_PAGE_CM * 0.5;
+const MIN_SIDE_CM = 6;
+const MAX_ASPECT = 5;
+/** A measured page plane tilted less than this from level is depth noise: treat it as level.
+ * Beyond it the measured tilt is real (a stand, a lap) and props stand on the page itself.
+ * Measured on Specs (2026-12-10, a flat table): fits of 0, 9, 18 and 24 deg, even with 4/4
+ * corner hits, and one 40 deg outlier. So 35 deg; a genuinely propped book is steeper. */
+export const LEVEL_SNAP_DEG = 35;
+
+export class BtpBookFrame {
+  /** Center of the spread on the page surface. */
+  readonly center: vec3;
+  /** Full spread width vector (book x 0 -> 900), in the page plane. */
+  readonly across: vec3;
+  /** Full spread depth vector (book y 0 -> 600, far edge -> near edge), in the page plane. */
+  readonly down: vec3;
+  /** Unit page normal (away from the table, toward the viewer's side). */
+  readonly normal: vec3;
+  /** Unit vectors of the orthonormal page basis. */
+  readonly right: vec3;
+  readonly towardReader: vec3;
+  /** Angle between the measured page normal and world up (degrees), before any snap. */
+  readonly tiltDeg: number;
+  /** Prop scale: measured page width / the width the props were authored for. */
+  readonly propScale: number;
+  /**
+   * False when the quad cannot carry a book: narrower than MIN_SPREAD_W_CM or shallower than
+   * MIN_SIDE_CM, a spread more
+   * than MAX_ASPECT times wider than deep (or the reverse), or corners that are (nearly)
+   * collinear in the page plane. Callers must not place a spread on an invalid frame.
+   */
+  readonly valid: boolean;
+  /** Why the frame is not valid (for the status line), or "" when it is. */
+  readonly invalidReason: "" | "small" | "shape";
+
+  private readonly uu: number;
+  private readonly uv: number;
+  private readonly vv: number;
+  private readonly det: number;
+
+  /**
+   * `view` (the camera's right/up axes) makes the frame reader-relative whatever order the
+   * corners arrive in: the screen's "up", laid onto the page, points at the far edge (book y 0)
+   * and the screen's "right" at book x 900. This holds for a table seen at an angle, a table
+   * seen straight down and a page facing the viewer alike. Without it (or when the screen
+   * axes lie edge-on to the page) the corner order is trusted.
+   */
+  constructor(quad: BookPagesSurfaceQuad, view: BtpViewBasis | null = null, minScale = 0.5, maxScale = 2.0) {
+    let n = quad.normal.normalize();
+    // A fitted plane within LEVEL_SNAP_DEG of level is noise from the depth hits (page curl,
+    // a soft tablecloth), so stand the props on true vertical instead.
+    this.tiltDeg = (Math.acos(Math.max(-1, Math.min(1, n.dot(vec3.up())))) * 180) / Math.PI;
+    if (this.tiltDeg < LEVEL_SNAP_DEG) n = vec3.up();
+    const flat = (v: vec3): vec3 => v.sub(n.uniformScale(v.dot(n)));
+
+    let [tl, tr, br, bl] = quad.corners;
+    if (view) {
+      const towardFar = flat(view.up);
+      const towardRight = flat(view.right);
+      if (towardFar.length > 0.2 || towardRight.length > 0.2) {
+        // Of the 8 ways to read the quad (4 rotations x mirror), keep the one whose left->right
+        // follows the screen's right and whose far edge lies toward the screen's up.
+        const ring = [tl, tr, br, bl];
+        let best = -Infinity;
+        for (let r = 0; r < 4; r++) {
+          for (let m = 0; m < 2; m++) {
+            let c = [0, 1, 2, 3].map((i) => ring[(i + r) % 4]);
+            if (m === 1) c = [c[1], c[0], c[3], c[2]];
+            const across = c[1].add(c[2]).sub(c[0].add(c[3]));
+            const down = c[3].add(c[2]).sub(c[0].add(c[1]));
+            const score = across.dot(towardRight) - down.dot(towardFar);
+            if (score > best) {
+              best = score;
+              [tl, tr, br, bl] = c;
+            }
+          }
+        }
+      }
+    }
+    this.normal = n;
+    this.center = tl.add(tr).add(br).add(bl).uniformScale(0.25);
+    this.across = flat(tr.sub(tl).add(br.sub(bl)).uniformScale(0.5));
+    this.down = flat(bl.sub(tl).add(br.sub(tr)).uniformScale(0.5));
+
+    this.right = this.across.length > 1e-4 ? this.across.normalize() : vec3.right();
+    // Orthonormal "toward reader" so rotations are clean even if the crop was skewed.
+    let tow = this.down.sub(this.right.uniformScale(this.down.dot(this.right)));
+    if (tow.length < 1e-4) tow = n.cross(this.right);
+    this.towardReader = tow.normalize();
+
+    this.uu = this.across.dot(this.across);
+    this.uv = this.across.dot(this.down);
+    this.vv = this.down.dot(this.down);
+    this.det = this.uu * this.vv - this.uv * this.uv;
+
+    const w = this.across.length;
+    const h = this.down.length;
+    // det = |across|^2 |down|^2 sin^2(angle): compare in that normalized form.
+    const sin2 = w > 1e-4 && h > 1e-4 ? this.det / (w * w * h * h) : 0;
+    const bigEnough = w >= MIN_SPREAD_W_CM && h >= MIN_SIDE_CM;
+    const shapely = w / h <= MAX_ASPECT && h / w <= MAX_ASPECT && sin2 > 0.25;
+    this.invalidReason = !bigEnough ? "small" : !shapely ? "shape" : "";
+    this.valid = this.invalidReason === "";
+
+    const pageWidthCm = this.across.length * 0.5;
+    this.propScale = Math.min(maxScale, Math.max(minScale, pageWidthCm / PROP_REFERENCE_PAGE_CM));
+  }
+
+  /** Page width in cm (half the spread). */
+  get pageWidthCm(): number {
+    return this.across.length * 0.5;
+  }
+
+  /** cm per book unit along x and along y. */
+  get cmPerUnitX(): number {
+    return this.across.length / BOOK_W;
+  }
+  get cmPerUnitY(): number {
+    return this.down.length / BOOK_H;
+  }
+
+  /** Book point (x, y) plus height h (cm, already in world units) -> world position. */
+  toWorld(x: number, y: number, h = 0): vec3 {
+    return this.center
+      .add(this.across.uniformScale(x / BOOK_W - 0.5))
+      .add(this.down.uniformScale(y / BOOK_H - 0.5))
+      .add(this.normal.uniformScale(h));
+  }
+
+  /** World position -> book point; z is the height above the page in cm. */
+  toBook(p: vec3): vec3 {
+    const d = p.sub(this.center);
+    const h = d.dot(this.normal);
+    const flatD = d.sub(this.normal.uniformScale(h));
+    const du = flatD.dot(this.across);
+    const dv = flatD.dot(this.down);
+    let a = 0;
+    let b = 0;
+    if (Math.abs(this.det) > 1e-8) {
+      a = (du * this.vv - dv * this.uv) / this.det;
+      b = (dv * this.uu - du * this.uv) / this.det;
+    }
+    return new vec3((a + 0.5) * BOOK_W, (b + 0.5) * BOOK_H, h);
+  }
+
+  /** Distance in cm between two book points, measured on the page. */
+  distanceCm(ax: number, ay: number, bx: number, by: number): number {
+    return this.toWorld(ax, ay).distance(this.toWorld(bx, by));
+  }
+
+  /**
+   * Rotation for a prop standing on the page. `facing` is the direction its front (-Z,
+   * the canonical GLB forward) should look, as a page-plane vector.
+   */
+  standingRotation(facing: vec3): quat {
+    let f = facing.sub(this.normal.uniformScale(facing.dot(this.normal)));
+    if (f.length < 1e-4) f = this.towardReader;
+    // quat.lookAt aligns local +Z with the given forward, so +Z = -facing.
+    return quat.lookAt(f.normalize().uniformScale(-1), this.normal);
+  }
+
+  /** Unit vector of v projected into the page plane (falls back to `right`). */
+  flatten(v: vec3): vec3 {
+    const f = v.sub(this.normal.uniformScale(v.dot(this.normal)));
+    return f.length > 1e-5 ? f.normalize() : this.right;
+  }
+
+  /** Ray (origin, unit dir) -> intersection with the plane lying h cm above the page. */
+  intersectRay(origin: vec3, dir: vec3, h = 0): vec3 | null {
+    const denom = dir.dot(this.normal);
+    if (Math.abs(denom) < 1e-5) return null;
+    const planePoint = this.center.add(this.normal.uniformScale(h));
+    const t = planePoint.sub(origin).dot(this.normal) / denom;
+    if (t <= 0) return null;
+    return origin.add(dir.uniformScale(t));
+  }
+}

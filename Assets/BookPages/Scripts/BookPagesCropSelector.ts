@@ -29,6 +29,7 @@ export class BookPagesCropSelector {
   private camera: Camera | null;
   private isEditor: boolean;
   private enabled = true;
+  private startBlocked = false;
 
   private leftHand: TrackedHand | null = null;
   private rightHand: TrackedHand | null = null;
@@ -67,6 +68,15 @@ export class BookPagesCropSelector {
     }
   }
 
+  /**
+   * While blocked, a NEW two-hand crop cannot start (one in progress continues). Main blocks it
+   * while a one-hand manipulation is well under way, so a steadying second hand does not
+   * reframe the book mid-move.
+   */
+  setStartBlocked(blocked: boolean): void {
+    this.startBlocked = blocked;
+  }
+
   /** The rectangle being drawn right now, or null when no crop is in progress. */
   getActiveRect(): BookPagesCropRect | null {
     return this.active ? BookPagesCropSelector.toRect(this.cornerA, this.cornerB) : null;
@@ -84,7 +94,7 @@ export class BookPagesCropSelector {
       const bothTracked = l.isTracked() && r.isTracked();
 
       if (!this.active) {
-        if (bothTracked && l.isPinching() && r.isPinching()) {
+        if (!this.startBlocked && bothTracked && l.isPinching() && r.isPinching()) {
           this.cornerA = this.pinchUv(l);
           this.cornerB = this.pinchUv(r);
           this.active = true;

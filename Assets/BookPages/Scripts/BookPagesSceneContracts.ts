@@ -34,13 +34,16 @@ export const BOOK_PAGES_STATUS = {
   locating: "Finding the pages...",
   placed: "Fire left, ice right. Frame again to move",
   placedSwapped: "Ice left, fire right. Frame again to move",
-  placedEstimate: "Table not seen, placed at an estimate",
+  placedEstimate: "Table not seen, placed at an estimate. Frame again to fit it",
   tooSmall: "Frame too small, stretch it wider",
+  badShape: "That frame is too skewed, frame the open book squarely",
   lost: "Lost your hands, try framing again",
   failed: "Could not place the effects, try again",
 };
 
-/** Label for the UI action button (it resets the placement). */
+/** UI action button label with the spreads on: restarts the current spread in place. */
+export const BOOK_PAGES_RESTART_LABEL = "Restart";
+/** UI action button label for the fire/ice proof of concept: resets the placement. */
 export const BOOK_PAGES_RESET_LABEL = "Reset";
 
 // ---------------------------------------------------------------- crop

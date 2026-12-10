@@ -1,0 +1,180 @@
+// Run: node --test Tests/BtpEngine.test.ts   (Node 22.6+ strips the TypeScript types)
+// 1) The storyboard's own engine tests, against the Lens Studio port.
+// 2) A parity test: thousands of random action sequences through the original engine.js
+//    (Tests/reference/engine.cjs, copied from the storyboard repo) and the port must agree.
+import test from "node:test";
+import assert from "node:assert/strict";
+import { createRequire } from "node:module";
+import * as E from "../Assets/BookPages/Scripts/Btp/BtpEngine.ts";
+import { turnPage } from "../Assets/BookPages/Scripts/Btp/BtpProgress.ts";
+
+const require = createRequire(import.meta.url);
+const R = require("./reference/engine.cjs");
+
+type Act = E.BtpAction;
+function play(level: E.Level, actions: Act[]) {
+  let s = E.initial(level);
+  let message = "";
+  for (const action of actions) ({ state: s, message } = E.reduce(level, s, action));
+  return { s: s as any, d: E.derive(level, s) as any, message };
+}
+const a = (id: string, value = 1): Act => ({ id, value });
+const place = (id: string): Act => ({ id, placed: true });
+
+test("I. Elective Affinities: the doors need the nest and the catch", () => {
+  assert.equal(play(0, [a("door")]).s.door, 0);
+  assert.equal(play(0, [a("catch"), a("door")]).s.door, 0);
+  const open = play(0, [a("nest"), a("catch"), a("door")]);
+  assert.equal(open.d.birdFree, true);
+  assert.equal(open.d.solved, false, "opening the doors is no longer the end");
+});
+
+test("I. Elective Affinities: the bird must be carried across the spine", () => {
+  assert.equal(play(0, [place("bird")]).s.bird, "caged");
+  assert.equal(play(0, [a("nest"), a("catch"), a("door"), { id: "bird", dropped: true }]).s.bird, "caged");
+  const done = play(0, [a("nest"), a("catch"), a("door"), place("bird")]);
+  assert.equal(done.s.bird, "perched");
+  assert.equal(done.d.solved, true);
+  assert.deepEqual(done.d.beats, [true, true, true, true]);
+});
+
+test("I. Elective Affinities: the door pins the nest; the nest caps the door", () => {
+  const pinned = play(0, [a("nest"), a("catch"), a("door", 0.5), a("nest", 0.2)]);
+  assert.equal(pinned.s.nest, 1);
+  assert.match(pinned.message, /door holds the nest/);
+  const capped = play(0, [a("nest", 0.5), a("catch"), a("door")]);
+  assert.equal(capped.s.door, 0, "the catch stays hidden until the nest is inside");
+});
+
+test("II. Reflection: the stop holds and the hand cannot reach into the glass", () => {
+  assert.equal(play(1, [a("apple")]).s.apple, 0.35);
+  const glass = play(1, [a("apple"), a("mirror"), a("latch")]);
+  assert.equal(glass.s.stop, false);
+  assert.match(glass.message, /glass/);
+});
+
+test("II. Reflection: the bird reaches the reflected stop", () => {
+  assert.equal(play(1, [place("bird")]).s.bird, "gutter", "mirror closed");
+  assert.equal(play(1, [a("mirror"), place("bird")]).s.bird, "gutter", "apple not at the stop");
+  const freed = play(1, [a("apple"), a("mirror"), place("bird")]);
+  assert.equal(freed.s.stop, true);
+  assert.equal(freed.s.bird, "mirror");
+  assert.equal(freed.d.solved, false);
+  assert.equal(play(1, [a("apple"), a("mirror"), place("bird"), a("mirror", 0), a("apple")]).d.solved, true, "the stop stays clear");
+});
+
+test("III. Flame and Frost: the baluster alone cannot free the ice", () => {
+  assert.equal(play(2, [a("valve"), a("ice")]).d.solved, false);
+  const pipe = play(2, [a("collar"), a("valve")]);
+  assert(pipe.d.crack > 0 && pipe.d.crack < 1);
+  assert.equal(pipe.d.loose, false);
+  assert.equal(play(2, [a("collar"), a("valve"), a("ice")]).d.solved, false);
+});
+
+test("III. Flame and Frost: the shard must be aimed at the ice", () => {
+  assert.equal(play(2, [a("aim", 0.8)]).s.aim, 0.3, "cannot aim an unplaced shard");
+  const off = play(2, [a("collar"), a("valve"), place("shard"), a("aim", 0.3)]);
+  assert.equal(off.d.loose, false);
+  const on = play(2, [a("collar"), a("valve"), place("shard"), a("aim", 0.8)]);
+  assert.equal(on.d.loose, true);
+  assert.equal(play(2, [place("shard"), a("aim", 0.8)]).d.loose, false, "the beam alone is not enough");
+  const pulled = play(2, [a("collar"), a("valve"), place("shard"), a("aim", 0.8), a("ice", 0.3)]);
+  assert.equal(pulled.s.icePull, 0.3);
+  assert.equal(play(2, [a("collar"), a("valve"), place("shard"), a("aim", 0.8), a("ice", 0.3), a("aim", 0.2)]).s.icePull, 0);
+  assert.equal(play(2, [a("collar"), a("valve"), place("shard"), a("aim", 0.8), a("ice")]).d.solved, true);
+});
+
+test("IV. Empire of Time: gates, wedge and the lamp", () => {
+  assert.equal(play(3, [a("time", 0)]).d.solved, false);
+  const held = play(3, [a("time"), a("wedge"), a("time", 0)]);
+  assert.equal(held.s.wedge, "held");
+  const gates = play(3, [a("time"), a("wedge"), place("wedge"), a("time", 0)]);
+  assert.equal(gates.d.gatesOpen, true);
+  assert.equal(gates.d.solved, false, "open gates alone no longer finish the book");
+  assert.match(gates.message, /own hour/);
+  const book = play(3, [a("time"), a("wedge"), place("wedge"), a("time", 0), place("ember")]);
+  assert.equal(book.d.empire, true);
+  assert.equal(book.d.solved, true);
+  const lampFirst = play(3, [place("ember"), a("time"), a("wedge"), place("wedge"), a("time", 0)]);
+  assert.equal(lampFirst.d.solved, true, "the lamp can be lit in either order");
+});
+
+test("Book: spreads unlock in order and carry the last keepsake", () => {
+  const states = E.meta.map((_, i) => E.initial(i as E.Level));
+  assert.equal(E.unlocked(states, 0), true);
+  assert.equal(E.unlocked(states, 1), false);
+  states[0] = play(0, [a("nest"), a("catch"), a("door"), place("bird")]).s;
+  assert.equal(E.unlocked(states, 1), true);
+  assert.equal(E.unlocked(states, 2), false);
+  assert.deepEqual(([0, 1, 2, 3] as E.Level[]).map(E.carried), [null, "bird", "shard", "ember"]);
+});
+
+test("Solved spreads ignore further input", () => {
+  const done = play(0, [a("nest"), a("catch"), a("door"), place("bird")]).s;
+  assert.deepEqual(E.reduce(0, done, a("door", 0)).state, done);
+});
+
+test("Parity: the port matches the storyboard engine on random play", () => {
+  const ids: Record<number, string[]> = {
+    0: ["nest", "catch", "door", "bird"],
+    1: ["apple", "mirror", "latch", "bird"],
+    2: ["collar", "valve", "shard", "aim", "ice"],
+    3: ["time", "wedge", "ember"],
+  };
+  let seed = 12345;
+  const rnd = () => ((seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff);
+  const values = [0, 0.1, 0.2, 0.3, 0.32, 0.35, 0.5, 0.65, 0.7, 0.78, 0.8, 0.82, 0.9, 0.95, 1, 1.3, -0.2];
+  for (let level = 0; level < 4; level++) {
+    for (let run = 0; run < 2000; run++) {
+      let mine: any = E.initial(level as E.Level);
+      let theirs: any = R.initial(level);
+      for (let step = 0; step < 14; step++) {
+        const id = ids[level][Math.floor(rnd() * ids[level].length)];
+        const action: any = { id, value: values[Math.floor(rnd() * values.length)] };
+        const roll = rnd();
+        if (roll < 0.25) action.placed = true;
+        else if (roll < 0.4) action.dropped = true;
+        const m = E.reduce(level as E.Level, mine, action);
+        const t = R.reduce(level, theirs, action);
+        assert.deepEqual(m.state, t.state, `state differs at level ${level}, run ${run}, step ${step}`);
+        assert.equal(m.message, t.message, `message differs at level ${level}, run ${run}, step ${step}`);
+        assert.deepEqual(E.derive(level as E.Level, m.state), R.derive(level, t.state));
+        mine = m.state;
+        theirs = t.state;
+      }
+    }
+  }
+});
+
+test("meta, progression and keepsakes match the storyboard exactly", () => {
+  assert.deepEqual(E.meta, R.meta);
+  const states = ([0, 1, 2, 3] as E.Level[]).map((l) => E.initial(l));
+  for (const l of [0, 1, 2, 3] as E.Level[]) {
+    assert.equal(E.unlocked(states, l), R.unlocked(states, l));
+    assert.deepEqual(E.carried(l), R.carried(l));
+  }
+});
+
+test("feedback rules follow game.js", () => {
+  const s0 = E.initial(0);
+  const d0 = E.derive(0, s0);
+  assert.equal(E.blocked(0, s0, d0, a("door", 0.5)), true);
+  assert.equal(E.blocked(0, s0, d0, a("nest", 0.5)), false);
+  assert.deepEqual(E.nextCue(0, s0, d0), ["nest", "right"]);
+  const s1 = E.reduce(0, s0, a("nest", 1)).state;
+  const d1 = E.derive(0, s1);
+  assert.equal(E.soundFor(s0, s1, d0, d1), "click");
+  assert.deepEqual(E.nextCue(0, s1, d1), ["catch", "down"]);
+  const s2 = E.reduce(0, s1, a("catch", 1)).state;
+  assert.equal(E.blocked(0, s2, E.derive(0, s2), a("door", 0.5)), false);
+});
+
+test("turning the page goes I -> II -> III -> IV -> I, and replays when the next spread has no view", () => {
+  const all = () => true;
+  assert.deepEqual(turnPage(0, all), { kind: "next", level: 1 });
+  assert.deepEqual(turnPage(3, all), { kind: "next", level: 0 });
+  const onlyI = (l: number) => l === 0;
+  assert.deepEqual(turnPage(0, onlyI), { kind: "replay", level: 0, missing: 1 });
+  // From the last spread the book wraps to I, which exists.
+  assert.deepEqual(turnPage(3, onlyI), { kind: "next", level: 0 });
+});

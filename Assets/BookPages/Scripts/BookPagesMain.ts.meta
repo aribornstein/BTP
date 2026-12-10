@@ -40,6 +40,7 @@
     sfxVolume: false
     surfaceOffsetCm: false
     uiModule: false
+    useSpreads: false
   ScriptTypesHidden:
     {}
   ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
@@ -56,6 +57,7 @@
       fireLoopAudio: !<reference.AudioComponent> 00000000-0000-0000-0000-000000000000
       iceShimmerAudio: !<reference.AudioComponent> 00000000-0000-0000-0000-000000000000
       detectChimeAudio: !<reference.AudioComponent> 00000000-0000-0000-0000-000000000000
+      useSpreads: true
       fireOnLeftPage: true
       surfaceOffsetCm: 0.500000
       followSmoothing: !<float> 6.000000
@@ -71,6 +73,7 @@
     - '// @input Component.AudioComponent fireLoopAudio {"hint":"Looping fire crackle (optional)"}'
     - '// @input Component.AudioComponent iceShimmerAudio {"hint":"Ice shimmer one-shot (optional)"}'
     - '// @input Component.AudioComponent detectChimeAudio {"hint":"Placement confirmation chime (optional)"}'
+    - '// @input bool useSpreads = true {"hint":"Map the Between Two Pages spreads onto the framed book (off: the fire/ice proof of concept)"}'
     - '// @input bool fireOnLeftPage = true {"hint":"Fire on the left page and ice on the right (off swaps them)"}'
     - '// @input float surfaceOffsetCm = 0.5 {"hint":"Lift above the page surface (cm)", "widget":"slider", "min":0, "max":5, "step":0.1}'
     - '// @input float followSmoothing = 6 {"hint":"Effect glide speed when the book is framed again", "widget":"slider", "min":1, "max":20, "step":0.5}'

@@ -16,8 +16,10 @@ import { BookPagesEffectPlacer } from "./BookPagesEffectPlacer";
 import { BookPagesCropSelector, BookPagesCropRejection } from "./BookPagesCropSelector";
 import { BookPagesSurfaceProjector } from "./BookPagesSurfaceProjector";
 import { BookPagesOutline } from "./BookPagesOutline";
+import { BtpBook } from "./Btp/BtpBook";
 import {
   BOOK_PAGES_RESET_LABEL,
+  BOOK_PAGES_RESTART_LABEL,
   BOOK_PAGES_STATUS,
   BookPagesCropRect,
   BookPagesWorldHit,
@@ -69,6 +71,10 @@ export class BookPagesMain extends BaseScriptComponent {
 
   // ---- Settings ----
   @input
+  @hint("Map the Between Two Pages spreads onto the framed book (off: the fire/ice proof of concept)")
+  useSpreads: boolean = true;
+
+  @input
   @hint("Fire on the left page and ice on the right (off swaps them)")
   fireOnLeftPage: boolean = true;
 
@@ -92,8 +98,12 @@ export class BookPagesMain extends BaseScriptComponent {
   private projector: BookPagesSurfaceProjector = null;
   private placer: BookPagesEffectPlacer = null;
   private outline: BookPagesOutline = null;
+  private book: BtpBook = null;
+  private touchOwner: "none" | "book" | "crop" = "none";
 
   private state: BookPagesState = "idle";
+  /** The spreads book was placed on a real surface (not an estimate): framing is then done. */
+  private placedOnSurface = false;
   private isEditor = false;
   private started = false;
   private refsValid = false;
@@ -147,7 +157,15 @@ export class BookPagesMain extends BaseScriptComponent {
     this.projector = new BookPagesSurfaceProjector(this.camera);
     this.projector.start();
 
-    this.outline = new BookPagesOutline(this.loadOutlineMaterial());
+    const glowBase = this.loadOutlineMaterial();
+    this.outline = new BookPagesOutline(glowBase);
+
+    // The spreads (about 60 objects and six sounds) exist only when they are in use.
+    if (this.useSpreads) {
+      this.book = new BtpBook(this.camera, this.isEditor, glowBase, this.sfxVolume, {
+        onStatus: (text) => this.pushStatus(text),
+      });
+    }
 
     this.selector = new BookPagesCropSelector(this.camera, this.isEditor);
     this.selector.onCropStarted.add(() => this.onCropStarted());
@@ -156,7 +174,7 @@ export class BookPagesMain extends BaseScriptComponent {
 
     this.applySfxSettings();
 
-    this.uiModule.setActionLabel(BOOK_PAGES_RESET_LABEL);
+    this.uiModule.setActionLabel(this.useSpreads ? BOOK_PAGES_RESTART_LABEL : BOOK_PAGES_RESET_LABEL);
     this.uiModule.onDetectRequested.add(() => this.reset());
     this.started = true;
     this.pushBusy(false);
@@ -166,34 +184,75 @@ export class BookPagesMain extends BaseScriptComponent {
   private onUpdate(): void {
     if (!this.started) return;
     const dt = getDeltaTime();
+    // Only while the book can still be framed (before placement, or after an estimate): a
+    // one-hand grab that a second hand joins within 0.25 s becomes a crop (onCropStarted
+    // cancels the grab); after that the grab owns the hands until it is released.
+    if (this.book) this.selector.setStartBlocked(this.book.isDragging && this.book.dragAge > 0.25);
     this.selector.update(dt);
     this.projector.update(dt);
     this.placer.update(dt);
+    if (this.book) this.book.update(dt);
     this.updateOutline(dt);
   }
 
   private onDestroy(): void {
     if (this.projector) this.projector.stop();
+    if (this.book) this.book.destroy();
+  }
+
+  /** "placed" once anything is on the table, otherwise "idle". */
+  private settledState(): BookPagesState {
+    return this.placer.hasPlacement() || (this.book && this.book.isPlaced) ? "placed" : "idle";
+  }
+
+  /**
+   * The spreads book is framed once: once it sits on a real surface (World Query hits), hands
+   * only play with it. An estimated placement (no surface found) stays open to one more crop.
+   */
+  private get bookLocked(): boolean {
+    return this.useSpreads && !!this.book && this.book.isPlaced && this.placedOnSurface;
   }
 
   private onTouch(phase: "start" | "move" | "end", uv: vec2): void {
     if (!this.started || !this.isEditor) return;
-    if (phase === "start") this.selector.touchStart(uv);
-    else if (phase === "move") this.selector.touchMove(uv);
-    else this.selector.touchEnd(uv);
+    // A drag that starts on a book object manipulates it; before the book is placed it frames it.
+    if (phase === "start") {
+      if (this.book && this.state === "placed" && this.book.touchStart(uv)) {
+        this.touchOwner = "book";
+        return;
+      }
+      if (this.bookLocked) {
+        this.touchOwner = "none";
+        return;
+      }
+      this.touchOwner = "crop";
+      this.selector.touchStart(uv);
+      return;
+    }
+    if (this.touchOwner === "book") {
+      if (!this.book) return;
+      if (phase === "move") this.book.touchMove(uv);
+      else this.book.touchEnd(uv);
+    } else if (this.touchOwner === "crop") {
+      if (phase === "move") this.selector.touchMove(uv);
+      else this.selector.touchEnd(uv);
+    }
+    if (phase === "end") this.touchOwner = "none";
   }
 
   // ---- Crop flow ----
 
   private onCropStarted(): void {
     if (this.state === "locating") return;
+    // Two hands now frame the book: a one-hand grab that began a moment ago is undone.
+    if (this.book) this.book.cancelGesture();
     this.tableOutlineTimer = 0;
     this.setState("framing", BOOK_PAGES_STATUS.framing);
   }
 
   private onCropRejected(why: BookPagesCropRejection): void {
     this.setState(
-      this.placer.hasPlacement() ? "placed" : "idle",
+      this.settledState(),
       why === "tooSmall" ? BOOK_PAGES_STATUS.tooSmall : BOOK_PAGES_STATUS.lost
     );
   }
@@ -207,11 +266,12 @@ export class BookPagesMain extends BaseScriptComponent {
     this.placeFromCrop(rect)
       .catch((e) => {
         print("[BookPagesMain] placement error: " + e);
-        this.setState(this.placer.hasPlacement() ? "placed" : "idle", BOOK_PAGES_STATUS.failed);
+        this.setState(this.settledState(), BOOK_PAGES_STATUS.failed);
       })
       .then(() => {
         this.lockedRect = null;
-        this.selector.setEnabled(true);
+        // Once the spreads book is placed it stays: no further crops (two hands are free to play).
+        this.selector.setEnabled(!this.bookLocked);
         this.pushBusy(false);
       });
   }
@@ -219,7 +279,25 @@ export class BookPagesMain extends BaseScriptComponent {
   private async placeFromCrop(rect: BookPagesCropRect): Promise<void> {
     const quad = await this.projector.project(rect);
     if (!quad) {
-      this.setState(this.placer.hasPlacement() ? "placed" : "idle", BOOK_PAGES_STATUS.failed);
+      this.setState(this.settledState(), BOOK_PAGES_STATUS.failed);
+      return;
+    }
+    if (this.useSpreads && this.book) {
+      // An estimated placement is said first, so the spread's own goal line (said by place())
+      // is what stays on the panel.
+      if (quad.hitCount === 0 && !this.isEditor) this.pushStatus(BOOK_PAGES_STATUS.placedEstimate);
+      if (!this.book.place(quad)) {
+        const r = this.book.refusedReason;
+        const why = r === "shape" ? BOOK_PAGES_STATUS.badShape : r === "noView" ? BOOK_PAGES_STATUS.failed : BOOK_PAGES_STATUS.tooSmall;
+        this.setState(this.settledState(), why);
+        return;
+      }
+      this.placedOnSurface = quad.hitCount > 0;
+      this.placer.hideAll();
+      // The book draws its own page outline and plays its own reveal.
+      this.outline.hide();
+      this.tableOutlineTimer = 0;
+      this.setState("placed", null);
       return;
     }
     const layout = BookPagesSurfaceProjector.computeBookLayout(quad);
@@ -250,6 +328,13 @@ export class BookPagesMain extends BaseScriptComponent {
 
   private reset(): void {
     if (!this.started || this.state === "locating") return;
+    if (this.useSpreads) {
+      // Restart the spread in place. The book itself is framed once and stays where it is
+      // (an estimated placement can still be framed again with a new crop).
+      if (this.book && this.book.isPlaced) this.book.restart();
+      else this.pushStatus(this.idleStatus());
+      return;
+    }
     this.placer.hideAll();
     this.stopAudio(this.fireLoopAudio);
     this.tableOutlineTimer = 0;
@@ -291,9 +376,9 @@ export class BookPagesMain extends BaseScriptComponent {
     return this.isEditor ? BOOK_PAGES_STATUS.idleEditor : BOOK_PAGES_STATUS.idle;
   }
 
-  private setState(next: BookPagesState, status: string): void {
+  private setState(next: BookPagesState, status: string | null): void {
     this.state = next;
-    this.pushStatus(status);
+    if (status !== null) this.pushStatus(status);
     this.pushResetEnabled();
   }
 

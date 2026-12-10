@@ -24,11 +24,73 @@ type Guide = {
   planeZ: number;
 };
 type Handle = { object: SceneObject; shape: BoxShape; guide: Guide; cropRevision: number };
-type Grab = { key: string; guide: Guide; initial: Point; last: Point; start: number; angle: number };
+type Grab = {
+  key: string; guide: Guide; initial: Point; last: Point; start: number; angle: number; heading: number | null;
+};
+type Ease = { value: number; time: number };
 
 const rules: Rules = require("./engine");
 const UNIT = 24 / 900;
 const ATLAS = 2048;
+// Page units around a turn centre where hand jitter would swing the angle wildly.
+const TURN_DEAD_ZONE = 20;
+const POP_SECONDS = .38;
+const CAPTION_SECONDS = 3.6;
+// The beam sprite is a bright 268 x 14 stroke whose anchor sits 4 units in from its left end.
+const BEAM_LENGTH = 264;
+const HEAT_PATH = bezier({x:528,y:415},{x:479,y:457},{x:437,y:382},6).concat([{x:407,y:348}]);
+// Fracture lines on the ice casing, relative to its centre, as drawn in scene.js casing().
+const CRACKS: { points: number[][]; gain: number; offset: number; width: number }[] = [
+  {points:[[13,-42],[0,-27],[4,-13],[-14,3],[-8,17],[-18,40]],gain:1,offset:0,width:.26},
+  {points:[[4,-13],[23,-3],[40,14]],gain:1.53,offset:.35,width:.18},
+  {points:[[-14,3],[-32,4],[-42,-10]],gain:1.67,offset:.61,width:.17},
+  {points:[[-8,17],[10,22],[17,38]],gain:2,offset:.83,width:.17},
+];
+
+function bezier(a: Point, c: Point, b: Point, steps: number): Point[] {
+  const out: Point[] = [];
+  for (let i = 0; i <= steps; i++) {
+    const t = i / steps, u = 1 - t;
+    out.push({x:u*u*a.x+2*u*t*c.x+t*t*b.x, y:u*u*a.y+2*u*t*c.y+t*t*b.y});
+  }
+  return out;
+}
+
+/** Optional sound cues. Every call is a no-op until a track is supplied with setCueTrack. */
+class PuzzleCues {
+  private sources = new Map<string, AudioComponent>();
+  private lastPlayed = new Map<string, number>();
+
+  setTrack(host: SceneObject | null, cue: string, track: AudioTrackAsset | null): void {
+    try {
+      let audio = this.sources.get(cue);
+      if (!audio) {
+        if (!host || !track) return;
+        const object = global.scene.createSceneObject("Cue: " + cue);
+        object.setParent(host);
+        audio = object.createComponent("Component.AudioComponent");
+        this.sources.set(cue, audio);
+      }
+      audio.audioTrack = track;
+    } catch (error) {
+      print("[Between Two Pages] Sound cue unavailable: " + error);
+    }
+  }
+
+  play(cue: string, spacing = .08): void {
+    const audio = this.sources.get(cue);
+    if (!audio || !audio.audioTrack) return;
+    const now = getTime();
+    if (now - (this.lastPlayed.get(cue) ?? -1) < spacing) return;
+    this.lastPlayed.set(cue, now);
+    try {
+      if (audio.isPlaying()) audio.stop(false);
+      audio.play(1);
+    } catch (error) {
+      print("[Between Two Pages] Sound cue failed: " + error);
+    }
+  }
+}
 const NAMES = ["Affinities", "Reflection", "FlameFrost", "Empire"];
 const SPREADS = [
   "Elective Affinities", "The Treachery of Reflection", "Flame and Frost", "The Empire of Time",
@@ -55,9 +117,23 @@ export class BetweenPagesPuzzle extends BaseScriptComponent {
   private wasSolved = false;
   private openedAt = -1;
   private rise = 0;
+  private eased = new Map<string, Ease>();
+  private pops = new Map<string, number>();
+  private animating = false;
+  private cues = new PuzzleCues();
+  private caption: Text | null = null;
+  private captionFailed = false;
+  private captionRevision = -1;
+  private captionAt = -1;
+  private lastMessage = "";
+  private messageListeners: ((message: string) => void)[] = [];
 
   onAwake(): void {
     this.createEvent("OnStartEvent").bind(() => {
+      if (!this.pose || !this.artMaterial) {
+        print("[Between Two Pages] Puzzle needs a pose object and an art material.");
+        return;
+      }
       this.texture = [
         requireAsset("./AffinitiesAtlas.png") as Texture,
         requireAsset("./ReflectionAtlas.png") as Texture,
@@ -74,17 +150,34 @@ export class BetweenPagesPuzzle extends BaseScriptComponent {
         return mat;
       });
       this.createEvent("UpdateEvent").bind(() => {
-        if (!this.pose.enabled) return;
+        if (!this.pose || !this.pose.enabled) return;
+        // Jo's opening rise pops the art off the page; Book3D lifts the whole shell separately.
         const now=getTime();
         const t=this.clamp((now-this.openedAt)/.82);
         const rise=Math.round((1-Math.pow(1-t,3))*18)/18;
-        if(rise!==this.rise || this.solvedAt>=0){
+        if(rise!==this.rise || this.solvedAt>=0 || this.animating){
           this.rise=rise;
           this.paint();
-          if(this.solvedAt>=0 && now-this.solvedAt>2.4)this.solvedAt=-1;
         }
+        if(this.solvedAt>=0 && now-this.solvedAt>2.4)this.solvedAt=-1;
+        this.updateCaption();
       });
     });
+  }
+
+  /** The latest explanation from the rules, e.g. why a move is blocked. */
+  get message(): string {
+    return this.lastMessage;
+  }
+
+  /** Lets a menu or status line mirror the diegetic caption. */
+  addMessageListener(listener: (message: string) => void): void {
+    if (listener) this.messageListeners.push(listener);
+  }
+
+  /** Optional sounds: latch, click, crack, seat, release, blocked, solve. */
+  setCueTrack(cue: string, track: AudioTrackAsset | null): void {
+    this.cues.setTrack(this.pose, cue, track);
   }
 
   setCrop(corners:Quad):void {
@@ -93,7 +186,7 @@ export class BetweenPagesPuzzle extends BaseScriptComponent {
     this.hitScale=Math.max(.56,Math.min(1.7,Math.hypot(
       corners[1].x-corners[0].x,corners[1].y-corners[0].y
     )/24));
-    if(this.pose.enabled)this.paint();
+    if(this.pose?.enabled)this.paint();
   }
 
   get title(): string {
@@ -122,14 +215,18 @@ export class BetweenPagesPuzzle extends BaseScriptComponent {
 
   openChapter(index: number, previewOverride = false): boolean {
     if (index < 0 || index >= SPREADS.length || (!previewOverride && !rules.unlocked(this.states, index))) return false;
+    if (!this.pose) return false;
     this.chapter = index;
     this.grab = null;
     this.solvedAt = -1;
     this.openedAt = getTime();
     this.rise = 0;
     this.wasSolved = this.solved;
+    this.eased.clear();
+    this.pops.clear();
     this.pose.enabled = true;
     this.paint();
+    this.say(this.solved ? this.finish : this.goal);
     print("[Between Two Pages] " + this.title + " · " + this.goal);
     return true;
   }
@@ -140,7 +237,8 @@ export class BetweenPagesPuzzle extends BaseScriptComponent {
   }
 
   private paint(): void {
-    if (this.material.length !== NAMES.length) return;
+    if (this.material.length !== NAMES.length || !this.pose) return;
+    this.animating = false;
     this.visibleParts.clear();
     this.visibleHandles.clear();
     this.sprite("Paper spread", "base", 450, 300, 0);
@@ -218,35 +316,128 @@ export class BetweenPagesPuzzle extends BaseScriptComponent {
   private elements(s: State, d: Derived): void {
     const collar = s.collar as number, pull = s.icePull as number, aim = s.aim as number;
     const coldY = 521 - 115 * collar, hotY = 251 + 87 * collar;
+    // Consequences ease toward the rules so frost and flame retreat continuously, never in jumps.
+    const frost = this.ease("frost", s.ice ? 0 : this.num(d.frost));
+    const fire = this.ease("fire", s.ice ? 0 : this.num(d.fire));
+    const flow = this.ease("flow", s.ice ? 0 : this.num(d.flow));
+    const crack = this.ease("crack", this.num(d.crackStage) / 4, 9);
+    if (frost > .02) this.sprite("Rising frost", "frost", 24, 589 - 574 * frost, 1, 0, 1, frost);
+    if (fire > .02) this.sprite("Descending flame", "fire", 574, 15, 2, 0, 1, fire);
+    const ix = 404 - 94 * pull, iy = 346 - 12 * pull;
     if (!s.ice) {
-      this.sprite("Rising frost", "frost", 24, 589 - 574 * (d.frost as number), 1, 0, 1, d.frost as number);
-      this.sprite("Descending flame", "fire", 574, 15, 2, 0, 1, d.fire as number);
-      const ix = 404 - 94 * pull, iy = 346 - 12 * pull;
-      this.sprite("Ice casing", d.loose ? "crackedIce" : "ice", ix, iy, 5);
+      const pop = this.popScale("ice", d.loose ? .16 : .1);
+      this.sprite("Ice casing", d.loose ? "crackedIce" : "ice", ix, iy, 5, 0, pop, pop);
+      this.cracks(ix, iy, crack, pop);
       this.hit("Pull the ice casing", "ice", ix, iy, "x", 94, -1, 36);
-    }
-    this.sprite("Frost collar", "coldCollar", 389, coldY, 5);
-    this.sprite("Flame collar", "hotCollar", 506, hotY, 5);
+    } else this.iceRelease(ix, iy);
+    if (flow > .02) this.heatStream(flow);
+    const latch = this.popScale("collar", .16);
+    this.sprite("Frost collar", "coldCollar", 389, coldY, 5, 0, latch, latch);
+    this.sprite("Flame collar", "hotCollar", 506, hotY, 5, 0, latch, latch);
     this.hit("Raise the frost collar", "collar", 389, coldY, "y", 115, -1, 30);
     this.hit("Lower the flame collar", "collar", 506, hotY, "y", 87, 1, 30);
     if (d.exposed) {
-      this.sprite("Heat valve", "valve", 541, 409, 6, (s.valve as number) * 200);
+      const click = this.popScale("valve", .12);
+      this.sprite("Heat valve", "valve", 541, 409, 6, (s.valve as number) * 200, click, click);
       this.hit("Turn the heat valve", "valve", 541, 409, "turn", 200, 1, 38);
     }
     if (d.placed) {
       const out = -13.8 + aim * 146;
       const tilt = (out + Math.atan2(-88,262) * 180 / Math.PI) / 2 + 90;
-      this.sprite("Aimed mirror shard", "shard", 450, 158, 8, tilt + 24);
+      const seat = this.popScale("shard", .2);
+      this.sprite("Aimed mirror shard", "shard", 450, 158, 8, tilt + 24, seat, seat);
       this.hit("Aim the mirror shard", "aim", 450, 158, "turn", 146, 1, 34);
+      const beam = this.ease("beam", this.num(d.beam));
       if (!s.ice) {
         this.sprite("Light entering the shard", "beam", 450, 158, 4, -18.6, 1.06, .85);
-        this.sprite("Light reflected into frost", "beam", 450, 158, 4, out, d.beam ? .74 : 1.05, 0.6 + (d.beam as number) * 0.8);
-      }
+        this.sprite("Light reflected into frost", "beam", 450, 158, 4, out, 1.05 - .31 * beam, 0.6 + beam * 0.8);
+      } else this.ember(450, 158);
     } else {
       const p = this.carried("Carry the shard to the baluster", 450, 540);
       this.sprite("Mirror shard in the fold", "shard", p.x, p.y, 8);
       this.hit("Carry the shard to the baluster", "shard", 450, 540, "carry", 1, 1, 35);
     }
+  }
+
+  /** Glowing fractures grow along the casing lines; each stage is one more line. */
+  private cracks(x: number, y: number, progress: number, scale: number): void {
+    CRACKS.forEach((line, index) => {
+      let left = this.clamp(progress * line.gain - line.offset);
+      const lengths = line.points.slice(1).map((p, i) =>
+        Math.hypot(p[0] - line.points[i][0], p[1] - line.points[i][1]));
+      left *= lengths.reduce((sum, length) => sum + length, 0);
+      lengths.forEach((length, i) => {
+        const shown = Math.min(length, left);
+        left -= shown;
+        if (shown < 1) return;
+        const [ax, ay] = line.points[i], [bx, by] = line.points[i + 1];
+        this.sprite("Ice fracture " + index + "." + i, "beam", x + ax * scale, y + ay * scale, 6,
+          Math.atan2(by - ay, bx - ax) * 180 / Math.PI, shown * scale / BEAM_LENGTH, line.width);
+      });
+    });
+  }
+
+  /** One stream of heat runs from the flame valve down the baluster into the ice. */
+  private heatStream(flow: number): void {
+    const thickness = .3 + .9 * flow;
+    for (let i = 0; i < HEAT_PATH.length - 1; i++) {
+      const a = HEAT_PATH[i], b = HEAT_PATH[i + 1];
+      this.sprite("Heat channel " + i, "beam", a.x, a.y, 3,
+        Math.atan2(b.y - a.y, b.x - a.x) * 180 / Math.PI, (Math.hypot(b.x - a.x, b.y - a.y) + 3) / BEAM_LENGTH, thickness);
+    }
+    // Pulses travel with the flow, faster as more heat is sent across the spine.
+    const travel = getTime() * (.25 + .75 * flow);
+    for (let k = 0; k < 3; k++) {
+      const p = this.along(HEAT_PATH, (travel + k / 3) % 1);
+      this.sprite("Heat pulse " + k, "beam", p.x - 9 * Math.cos(p.angle), p.y - 9 * Math.sin(p.angle), 4,
+        p.angle * 180 / Math.PI, 18 / BEAM_LENGTH, .7 + 1.1 * flow);
+    }
+    this.animating = true;
+  }
+
+  /** The freed casing breaks away from the hand and dissolves. */
+  private iceRelease(x: number, y: number): void {
+    const t = this.solvedAt < 0 ? 1 : this.clamp((getTime() - this.solvedAt) / .9);
+    if (t >= 1) return;
+    const out = 1 - (1 - t) * (1 - t);
+    const size = 1 - t * t;
+    this.sprite("Released ice", "crackedIce", x - 70 * out, y + 50 * t * t, 5, -38 * out, size, size);
+    for (let k = 0; k < 6; k++) {
+      const angle = k * 60 + 25;
+      this.sprite("Ice spark " + k, "beam", x, y, 7, angle, (12 + 70 * out) / BEAM_LENGTH * size, .5 * size);
+    }
+    this.animating = true;
+  }
+
+  /** The keepsake: an ember kindles inside the shard once the ice lets go. */
+  private ember(x: number, y: number): void {
+    const t = this.solvedAt < 0 ? 1 : this.clamp((getTime() - this.solvedAt - .45) / 1.3);
+    if (t <= 0) {
+      this.animating = true;
+      return;
+    }
+    const grow = 1 + 2.2 * Math.pow(t - 1, 3) + 1.2 * Math.pow(t - 1, 2);
+    const k = .15 * grow;
+    this.sprite("Ember in the shard", "fire", x + 4 - 151 * k, y - 3 - 105 * k, 9, 0, k, k);
+    const glint = (10 + 16 * grow) / BEAM_LENGTH;
+    const spin = 45 * t;
+    for (let i = 0; i < 4; i++) {
+      this.sprite("Ember glint " + i, "beam", x + 4, y - 3, 10, spin + 90 * i, glint, .45 * grow);
+    }
+    if (t < 1) this.animating = true;
+  }
+
+  private along(points: Point[], fraction: number): Point & { angle: number } {
+    const lengths = points.slice(1).map((p, i) => Math.hypot(p.x - points[i].x, p.y - points[i].y));
+    let left = fraction * lengths.reduce((sum, length) => sum + length, 0);
+    for (let i = 0; i < lengths.length; i++) {
+      if (left <= lengths[i] || i === lengths.length - 1) {
+        const a = points[i], b = points[i + 1], f = lengths[i] > 0 ? Math.min(1, left / lengths[i]) : 0;
+        return {x:a.x + (b.x - a.x) * f, y:a.y + (b.y - a.y) * f, angle:Math.atan2(b.y - a.y, b.x - a.x)};
+      }
+      left -= lengths[i];
+    }
+    return {x:points[0].x, y:points[0].y, angle:0};
   }
 
   private time(s: State, d: Derived): void {
@@ -429,7 +620,10 @@ export class BetweenPagesPuzzle extends BaseScriptComponent {
     const point = this.point(event,guide.planeZ) || guide.centre;
     const state = this.states[this.chapter];
     const start = guide.id === "ice" ? state.icePull : state[guide.id];
-    this.grab = { key, guide, initial:point, last:point, start:typeof start === "number" ? start : 0, angle:0 };
+    this.grab = {
+      key, guide, initial:point, last:point, start:typeof start === "number" ? start : 0, angle:0,
+      heading:this.heading(guide.centre, point),
+    };
     if (guide.id === "wedge") this.apply({id:"wedge"});
   }
 
@@ -446,10 +640,17 @@ export class BetweenPagesPuzzle extends BaseScriptComponent {
     }
     let distance = axis === "y" ? point.y - grab.initial.y : point.x - grab.initial.x;
     if (axis === "turn") {
-      const current = Math.atan2(point.y-centre.y,point.x-centre.x);
-      const previous = Math.atan2(grab.last.y-centre.y,grab.last.x-centre.x);
-      const difference = current-previous;
-      grab.angle += Math.atan2(Math.sin(difference),Math.cos(difference))*180/Math.PI;
+      // Near the pivot a millimetre of hand jitter is a large angle, so the dial ignores it.
+      const current = this.heading(centre, point);
+      if (current === null) {
+        grab.heading = null;
+        return;
+      }
+      if (grab.heading !== null) {
+        const difference = current-grab.heading;
+        grab.angle += Math.atan2(Math.sin(difference),Math.cos(difference))*180/Math.PI;
+      }
+      grab.heading = current;
       distance = grab.angle;
     }
     grab.last = point;
@@ -466,16 +667,172 @@ export class BetweenPagesPuzzle extends BaseScriptComponent {
     } else this.paint();
   }
 
+  private heading(centre: Point, point: Point): number | null {
+    const dx = point.x-centre.x, dy = point.y-centre.y;
+    return Math.hypot(dx,dy) < TURN_DEAD_ZONE ? null : Math.atan2(dy,dx);
+  }
+
   private apply(action: Action): void {
-    const result = rules.reduce(this.chapter,this.states[this.chapter],action);
+    const previous = this.states[this.chapter];
+    const result = rules.reduce(this.chapter,previous,action);
     this.states[this.chapter] = result.state;
     const solved = this.solved;
+    this.feedback(previous,result.state,result.message);
     if (solved && !this.wasSolved) {
       this.solvedAt = getTime();
+      this.cues.play("solve");
+      this.say(rules.meta[this.chapter].finish);
       print("[Between Two Pages] " + rules.meta[this.chapter].finish);
-    }
+    } else if (result.message) this.say(result.message);
     this.wasSolved = solved;
     this.paint();
+  }
+
+  /** Small physical acknowledgements: pops and optional sounds at each latched moment. */
+  private feedback(previous: State, next: State, message: string): void {
+    const changed = Object.keys(next).some(key => next[key] !== previous[key]);
+    if (!changed && message) this.cues.play("blocked", .6);
+    if (!changed) return;
+    const before = rules.derive(this.chapter,previous), after = rules.derive(this.chapter,next);
+    const turned = (key: string) => !previous[key] && Boolean(next[key]);
+    switch (this.chapter) {
+      case 0:
+        if (turned("unlocked")) this.cues.play("latch");
+        break;
+      case 1:
+        if (turned("stop")) this.cues.play("latch");
+        break;
+      case 2: {
+        if (!before.exposed && after.exposed) {
+          this.pop("collar");
+          this.pop("valve");
+          this.cues.play("latch");
+        }
+        const detent = (state: State) => Math.floor(this.num(state.valve) * 10);
+        if (after.exposed && detent(previous) !== detent(next)) {
+          this.pop("valve");
+          this.cues.play("click");
+        }
+        if (this.num(after.crackStage) > this.num(before.crackStage)) {
+          this.pop("ice");
+          this.cues.play("crack");
+        }
+        if (!before.placed && after.placed) {
+          this.pop("shard");
+          this.cues.play("seat");
+        }
+        if (turned("ice")) this.cues.play("release");
+        break;
+      }
+      case 3:
+        if (next.wedge === "placed" && previous.wedge !== "placed") this.cues.play("seat");
+        if (turned("lamp")) this.cues.play("release");
+        break;
+    }
+  }
+
+  private pop(key: string): void {
+    this.pops.set(key,getTime());
+    this.animating = true;
+  }
+
+  /** 1 at rest; a quick overshoot after pop(key). */
+  private popScale(key: string, amount: number): number {
+    const start = this.pops.get(key);
+    if (start === undefined) return 1;
+    const p = (getTime()-start)/POP_SECONDS;
+    if (p >= 1 || p < 0) {
+      this.pops.delete(key);
+      return 1;
+    }
+    this.animating = true;
+    return 1 + amount*Math.sin(Math.PI*p)*(1-p*.5);
+  }
+
+  private ease(key: string, target: number, rate = 6): number {
+    const now = getTime(), eased = this.eased.get(key);
+    if (!eased) {
+      this.eased.set(key,{value:target,time:now});
+      return target;
+    }
+    const dt = Math.min(.1,Math.max(0,now-eased.time));
+    eased.value += (target-eased.value)*(1-Math.exp(-rate*dt));
+    eased.time = now;
+    if (Math.abs(target-eased.value) < .003) eased.value = target;
+    else this.animating = true;
+    return eased.value;
+  }
+
+  private num(value: unknown): number {
+    return typeof value === "number" && isFinite(value) ? value : 0;
+  }
+
+  /** Shows a short rules message as a caption written under the spread. */
+  private say(message: string): void {
+    if (!message) return;
+    const fresh = message !== this.lastMessage || this.captionAt < 0;
+    this.lastMessage = message;
+    this.captionAt = getTime();
+    if (fresh) {
+      this.messageListeners.forEach(listener => {
+        try { listener(message); } catch (error) { print("[Between Two Pages] Message listener failed: " + error); }
+      });
+    }
+    const caption = this.ensureCaption();
+    if (caption && caption.text !== message) caption.text = message;
+    this.updateCaption();
+  }
+
+  private ensureCaption(): Text | null {
+    if (this.caption || this.captionFailed || !this.pose) return this.caption;
+    try {
+      const object = global.scene.createSceneObject("Page caption");
+      object.setParent(this.pose);
+      object.layer = this.pose.layer;
+      const text = object.createComponent("Component.Text");
+      text.horizontalOverflow = HorizontalOverflow.Wrap;
+      text.sizeToFit = true;
+      text.depthTest = false;
+      text.setRenderOrder(40);
+      this.caption = text;
+    } catch (error) {
+      this.captionFailed = true;
+      print("[Between Two Pages] Caption unavailable: " + error);
+    }
+    return this.caption;
+  }
+
+  private updateCaption(): void {
+    const caption = this.caption;
+    if (!caption || this.captionAt < 0) return;
+    const age = getTime()-this.captionAt;
+    const object = caption.getSceneObject();
+    if (age > CAPTION_SECONDS) {
+      object.enabled = false;
+      this.captionAt = -1;
+      return;
+    }
+    try {
+      if (this.captionRevision !== this.cropRevision) {
+        this.captionRevision = this.cropRevision;
+        const width = Math.hypot(this.crop[3].x-this.crop[2].x,this.crop[3].y-this.crop[2].y);
+        const at = mapQuad(this.crop,.5,1.075);
+        const em = Math.max(.35,Math.min(1.2,width*.024));
+        object.getTransform().setLocalPosition(new vec3(at.x,at.y,.6));
+        caption.size = Math.max(2,Math.min(800,em*43.886));
+        const rect = Rect.create(-width*.46,width*.46,-em*1.3,em*1.3);
+        try { caption.layoutRect = rect; } catch (_) { caption.worldSpaceRect = rect; }
+      }
+      // Held while a drag keeps repeating the message, then fades out.
+      const fade = this.clamp((CAPTION_SECONDS-age)/.6);
+      caption.textFill.color = new vec4(1,.93,.8,fade);
+      object.enabled = true;
+    } catch (error) {
+      this.captionFailed = true;
+      object.enabled = false;
+      this.captionAt = -1;
+      print("[Between Two Pages] Caption failed: " + error);
+    }
   }
 
   private carried(key: string, x: number, y: number): Point {

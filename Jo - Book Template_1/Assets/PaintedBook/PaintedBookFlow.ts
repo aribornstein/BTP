@@ -2,6 +2,7 @@ import { BookPagesUI } from "../BookPages/Scripts/BookPagesUI";
 import { BookPagesDepthCache } from "../BookPages/Scripts/BookPagesDepthCache";
 import { BetweenPagesPuzzle } from "../BetweenTwoPages/BetweenPagesPuzzle";
 import { BookCropPlane } from "../BetweenTwoPages/BookCropPlane";
+import { Book3D } from "../BetweenTwoPages/Book3D";
 import { LocalFrame } from "../BetweenTwoPages/LocalFrame";
 import { manualQuad, mapQuad, Quad, signatureDistance, validQuad } from "../BetweenTwoPages/LocalBookEdges";
 
@@ -9,6 +10,9 @@ type Phase = "consent"|"scanning"|"crop"|"reading"|"stopped";
 type Placement = {position:vec3;rotation:quat;corners:Quad};
 const MANUAL_DISTANCE_CM=64;
 const SCAN_DEADLINE_SECONDS=3;
+// Camera pixels are read at most a few times per scan, a second apart, and only with depth ready.
+const EDGE_READS_PER_SCAN=3;
+const EDGE_READ_INTERVAL_SECONDS=1;
 
 @component
 export class PaintedBookFlow extends BaseScriptComponent {
@@ -21,9 +25,14 @@ export class PaintedBookFlow extends BaseScriptComponent {
   @input cropMaterial:Material;
   @input simulateBookInPreview:boolean=true;
   @input previewStartSpread:number=1;
+  @input bookLiftScale:number=1.6;
+  @input bookLiftCm:number=7;
 
   private phase:Phase="consent";
   private crop:BookCropPlane;
+  private book:Book3D|null=null;
+  private measured:Quad|null=null;
+  private edgeReads=0;
   private depth:BookPagesDepthCache|null=null;
   private placement:Placement|null=null;
   private bookCorners:vec3[]=[];
@@ -40,6 +49,7 @@ export class PaintedBookFlow extends BaseScriptComponent {
     this.createEvent("OnDestroyEvent").bind(()=>{
       this.depth?.stop();
       this.crop?.destroy();
+      this.book?.destroy();
     });
   }
 
@@ -49,6 +59,18 @@ export class PaintedBookFlow extends BaseScriptComponent {
     this.eye.enabled=false;
     this.bird.enabled=false;
     this.crop=new BookCropPlane(this.getSceneObject(),this.cropMaterial);
+    try {
+      this.book=new Book3D({
+        camera:this.camera,
+        artwork:this.artworkRoot,
+        material:this.cropMaterial??null,
+        liftScale:this.bookLiftScale,
+        liftCm:this.bookLiftCm,
+      });
+    } catch(error) {
+      print("[Between Two Pages] 3D book unavailable; the art stays on the page: "+error);
+      this.book=null;
+    }
     this.menu.followGaze=true;
     this.menu.onDetectRequested.add(()=>this.accept());
     this.menu.onDeclined.add(()=>this.decline());
@@ -96,6 +118,9 @@ export class PaintedBookFlow extends BaseScriptComponent {
     this.baseline=null;
     this.candidate=null;
     this.artworkRoot.enabled=false;
+    this.book?.hide();
+    this.measured=null;
+    this.edgeReads=0;
     const placement=reuse&&this.placement?this.placement:this.manualPlacement(manualQuad());
     this.placement=placement;
     this.phase="crop";
@@ -111,6 +136,8 @@ export class PaintedBookFlow extends BaseScriptComponent {
     const crop={...this.placement,corners:this.crop.getCorners()};
     this.pending={crop,world:this.crop.getWorldCorners()};
     this.crop.setEditing(false);
+    this.measured=null;
+    this.edgeReads=0;
     this.phase="scanning";
     this.show("Checking edges inside your crop…","",false);
     this.deadline=getTime()+(this.editorDemo ? .35 : SCAN_DEADLINE_SECONDS);
@@ -123,6 +150,7 @@ export class PaintedBookFlow extends BaseScriptComponent {
 
   private update():void {
     const now=getTime();
+    this.book?.update();
     if(this.phase==="scanning"&&now>=this.nextCapture) {
       this.nextCapture=now+.25;
       this.scan(now);
@@ -143,16 +171,18 @@ export class PaintedBookFlow extends BaseScriptComponent {
   private scan(now:number):void {
     const pending=this.pending;
     if(!pending)return;
-    const cache=this.depth,id=cache?.snapshot()??null;
+    const cache=this.depth, editor=global.deviceInfoSystem.isEditor(), late=now>=this.deadline;
+    // On device, wait for a paired depth frame before spending a camera pixel read.
+    if(cache&&!editor&&!late&&!cache.isDepthAvailable())return;
+    const id=cache?.snapshot()??null;
     if(id===null){
-      if(now>=this.deadline)this.place(pending.crop,false);
+      if(late)this.place(pending.crop,false);
       return;
     }
     try {
-      const texture=cache!.getSnapshotTexture(id);
       const points=pending.world.map(p=>cache!.worldToColorUv(id,p));
-      if(!texture||points.some(p=>!p||p.x<.012||p.x>.988||p.y<.012||p.y>.988)) {
-        if(now>=this.deadline){
+      if(points.some(p=>!p||p.x<.012||p.x>.988||p.y<.012||p.y>.988)) {
+        if(late){
           this.depth?.stop();
           this.depth=null;
           this.phase="crop";
@@ -162,10 +192,18 @@ export class PaintedBookFlow extends BaseScriptComponent {
         return;
       }
       const roi=points.map(p=>({x:p!.x,y:p!.y})) as Quad;
-      const detected=validQuad(roi,.009)?new LocalFrame(texture).edges(roi):null;
+      // Camera pixels are read only a few times per scan; the crop-relative result is reused.
+      if(this.edgeReads<EDGE_READS_PER_SCAN){
+        this.edgeReads++;
+        this.nextCapture=now+EDGE_READ_INTERVAL_SECONDS;
+        const texture=cache!.getSnapshotTexture(id);
+        const read=texture&&validQuad(roi,.009)?new LocalFrame(texture).edges(roi):null;
+        if(read)this.measured=read;
+      }
+      const detected=this.measured;
       const refinedUV=detected?.map(p=>mapQuad(roi,p.x,p.y)) as Quad|undefined;
-      const depth=this.depthPlacement(cache!,id,refinedUV??roi);
-      if(!depth && !global.deviceInfoSystem.isEditor() && now<this.deadline) return;
+      const depth=this.depthPlacement(cache!,id,refinedUV??roi,true);
+      if(!depth && !editor && !late) return;
       const fallback=detected?{...pending.crop,
         corners:detected.map(p=>mapQuad(pending.crop.corners,p.x,p.y)) as Quad}:pending.crop;
       this.place(depth??fallback,Boolean(detected));
@@ -177,13 +215,13 @@ export class PaintedBookFlow extends BaseScriptComponent {
     }
   }
 
-  private depthPlacement(cache:BookPagesDepthCache,id:number,quad:Quad):Placement|null {
+  private depthPlacement(cache:BookPagesDepthCache,id:number,quad:Quad,requireDepth:boolean):Placement|null {
     const probes=[[.06,.06],[.94,.06],[.06,.94],[.94,.94]];
     const hits=probes.map(([u,v])=>{
       const p=mapQuad(quad,u,v);
       return cache.backProject(id,new vec2(p.x,p.y));
     });
-    if(hits.some(p=>!p?.fromDepth))return null;
+    if(hits.some(p=>!p||(requireDepth&&!p.fromDepth)))return null;
     const points=hits.map(p=>p!.position);
     const center=points[0].add(points[1]).add(points[2]).add(points[3]).uniformScale(.25);
     const expanded=points.map(point=>center.add(point.sub(center).uniformScale(1/.88)));
@@ -227,11 +265,8 @@ export class PaintedBookFlow extends BaseScriptComponent {
     this.pending=null;
     this.depth?.stopDepthTracking();
     this.crop.hide();
-    const t=this.artworkRoot.getTransform();
-    const normal=placement.rotation.multiplyVec3(vec3.forward());
-    t.setWorldPosition(placement.position.add(normal.uniformScale(.22)));
-    t.setWorldRotation(placement.rotation);
-    t.setLocalScale(new vec3(1,1,1));
+    // Book3D hooks in here: the confirmed/refined crop becomes the lifted 3D book (flat overlay fallback).
+    this.placeArtwork(placement.corners);
     this.bookCorners=placement.corners.map(p=>placement.position.add(
       placement.rotation.multiplyVec3(new vec3(p.x,p.y,0))));
     this.puzzle.setCrop(placement.corners);
@@ -244,6 +279,26 @@ export class PaintedBookFlow extends BaseScriptComponent {
     this.puzzle.openChapter(spread,this.editorDemo);
     this.menu.getSceneObject().enabled=false;
     print("[Between Two Pages] Artwork mapped to "+(foundEdges?"detected edges inside the crop.":"the confirmed manual crop."));
+  }
+
+  /** The page faces ride on the 3D book when it is available; otherwise they lie on the real page. */
+  private placeArtwork(corners:Quad):void {
+    const placement=this.placement!;
+    if(this.book){
+      try {
+        this.book.show(placement.position,placement.rotation,corners);
+        return;
+      } catch(error) {
+        print("[Between Two Pages] 3D book failed; keeping the flat overlay: "+error);
+        try { this.book.hide(); } catch(_) { /* already reported */ }
+        this.book=null;
+      }
+    }
+    const t=this.artworkRoot.getTransform();
+    const normal=placement.rotation.multiplyVec3(vec3.forward());
+    t.setWorldPosition(placement.position.add(normal.uniformScale(.22)));
+    t.setWorldRotation(placement.rotation);
+    t.setWorldScale(new vec3(1,1,1));
   }
 
   private checkPageTurn():void {

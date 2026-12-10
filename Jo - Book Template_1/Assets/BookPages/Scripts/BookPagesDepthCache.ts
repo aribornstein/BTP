@@ -24,6 +24,8 @@ const LOG_PREFIX = "[BookPagesDepthCache]";
 const HISTORY_MAX = 5;
 const NORMAL_OFFSET_PX = 6;
 const RAY_DISTANCE_CM = 100.0;
+/** Edge finding samples a 144-wide grid; a small camera frame keeps each pixel read cheap. */
+const COLOR_SMALLER_DIMENSION = 360;
 
 class BookPagesColorFrame {
   constructor(public texture: Texture, public timestampSeconds: number) {}
@@ -217,6 +219,13 @@ export class BookPagesDepthCache {
       this.cameraModule = require("LensStudio:CameraModule") as CameraModule;
       const request = CameraModule.createCameraRequest();
       request.cameraId = this.isEditor ? CameraModule.CameraId.Default_Color : CameraModule.CameraId.Left_Color;
+      if (!this.isEditor) {
+        try {
+          request.imageSmallerDimension = COLOR_SMALLER_DIMENSION;
+        } catch (e) {
+          print(LOG_PREFIX + " small camera frame unavailable: " + e);
+        }
+      }
       this.camTexture = this.cameraModule.requestCamera(request);
       this.camProvider = this.camTexture.control as CameraTextureProvider;
       this.colorRegistration = this.camProvider.onNewFrame.add((frame: CameraFrame) => this.onColorFrame(frame));
@@ -364,6 +373,19 @@ export class BookPagesDepthCache {
   }
 
   private backProjectFallback(snap: BookPagesSnapshot, uv: vec2): BookPagesWorldHit | null {
+    // On device the uv belongs to the color camera image, not the display camera. Unproject through the
+    // color camera into device-reference space and place it with the tracked camera pose of the snapshot.
+    if (!this.isEditor && this.colorDeviceCamera && snap.cameraWorld) {
+      try {
+        const local = this.colorDeviceCamera.unproject(uv, BOOK_PAGES_FALLBACK_DISTANCE_CM);
+        return { position: snap.cameraWorld.multiplyPoint(local), normal: vec3.up(), fromDepth: false };
+      } catch (e) {
+        print(LOG_PREFIX + " color camera fallback failed: " + e);
+        return null;
+      }
+    }
+    // Without the color camera intrinsics a display-camera projection would land in the wrong place.
+    if (!this.isEditor) return null;
     if (!this.camera || !this.cameraTransform) return null;
     const curWorld = this.camera.screenSpaceToWorldSpace(uv, BOOK_PAGES_FALLBACK_DISTANCE_CM);
     let world = curWorld;

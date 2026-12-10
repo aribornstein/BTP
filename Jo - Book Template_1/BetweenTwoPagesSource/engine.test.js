@@ -66,6 +66,41 @@ test('III. Flame and Frost: the shard must be aimed at the ice', () => {
   assert.equal(play(2, [a('collar'), a('valve'), place('shard'), a('aim', .8), a('ice')]).d.solved, true);
 });
 
+test('III. Flame and Frost: heat flow and crack stages follow the one heat resource', () => {
+  const start = play(2, []).d;
+  assert.equal(start.flow, 0);
+  assert.equal(start.crackStage, 0);
+  assert.equal(play(2, [a('valve')]).d.flow, 0, 'no flow until the collars open the channel');
+  let stage = 0;
+  for (let v = 0; v <= 1.0001; v += .05) {
+    const d = play(2, [a('collar'), a('valve', v)]).d;
+    assert(Math.abs(d.flow - v) < 1e-9, 'flow tracks the valve');
+    assert(d.crackStage >= stage, 'cracks never heal while heat rises');
+    stage = d.crackStage;
+  }
+  assert.equal(stage, 2, 'the baluster alone cracks the ice only part way');
+  const loose = play(2, [a('collar'), a('valve'), place('shard'), a('aim', .8)]).d;
+  assert.equal(loose.crackStage, 4);
+  assert.equal(loose.loose, true);
+  assert.equal(play(2, [a('collar'), a('valve'), place('shard'), a('aim', .8), a('aim', .2)]).d.crackStage < 4, true);
+  assert.equal(play(2, [a('collar'), a('valve'), place('shard'), a('aim', .8), a('ice')]).d.flow, 1, 'freed state keeps a defined flow');
+});
+
+test('Blocked moves explain themselves', () => {
+  const blocked = [
+    [0, [a('door')]], [0, [a('catch')]], [0, [place('bird')]],
+    [1, [a('apple'), a('mirror'), a('latch')]], [1, [place('bird')]],
+    [2, [a('valve')]], [2, [a('ice')]], [2, [a('collar'), a('valve'), a('ice')]],
+    [3, [a('time', 0)]], [3, [a('time'), a('wedge'), a('time', .5), place('wedge')]],
+  ];
+  for (const [level, actions] of blocked) {
+    const before = play(level, actions.slice(0, -1)).s;
+    const { s, message } = play(level, actions);
+    assert.notEqual(message, '', `level ${level} ${JSON.stringify(actions.at(-1))} needs a reason`);
+    if (level !== 3) assert.deepEqual(s, before, `level ${level} blocked move changes nothing`);
+  }
+});
+
 test('IV. Empire of Time: gates, wedge and the lamp', () => {
   assert.equal(play(3, [a('time', 0)]).d.solved, false);
   const held = play(3, [a('time'), a('wedge'), a('time', 0)]);

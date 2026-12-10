@@ -107,15 +107,20 @@
         const beam = placed ? beamAt(state.aim) : 0;
         const heat = clamp(pipe + beamShare * beam);
         const loose = heat >= iceLoose;
+        const crack = clamp((heat - .12) / .68);
         return {
           exposed,
           placed,
           pipe,
+          // Share of the baluster channel in use (0..1): drives the heat stream between the pages.
+          flow: pipe / pipeShare,
           beam,
           heat,
           frost: state.ice ? 0 : 1 - .73 * heat,
           fire: state.ice ? 0 : Math.max(.05, 1 - .28 * state.collar - .62 * heat),
-          crack: clamp((heat - .12) / .68),
+          crack,
+          // Fracture stages 0..4 for staged crack art and feedback; 4 means the casing is loose.
+          crackStage: loose ? 4 : Math.min(3, Math.floor(crack * 4)),
           loose,
           beats: [exposed, placed, beam >= .5, loose || state.ice],
           solved: state.ice

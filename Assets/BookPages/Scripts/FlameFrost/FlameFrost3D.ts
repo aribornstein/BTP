@@ -70,7 +70,7 @@ export function mapState(t: number, s: Bag, d: Bag): FF3DState {
   };
 }
 
-type Slot = { name: string; module: FF3DModule | null };
+type Slot = { name: string; module: FF3DModule | null; scratch?: FF3DState };
 
 export class FlameFrost3D {
   private root: SceneObject;
@@ -151,7 +151,11 @@ export class FlameFrost3D {
     for (const slot of this.slots) {
       if (!slot.module) continue;
       try {
-        slot.module.update({ ...state }, dt);
+        // Each module gets its own copy (a module may write to it), reused frame to frame.
+        // Modules must only overwrite FF3DState's own keys, never add new ones (they would persist).
+        const own = slot.scratch || (slot.scratch = {} as FF3DState);
+        Object.assign(own, state);
+        slot.module.update(own, dt);
       } catch (error) {
         this.warn(slot.name, "update", error);
         try { slot.module.setVisible(false); } catch (_) { /* ignore */ }

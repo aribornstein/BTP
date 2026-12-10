@@ -1,0 +1,389 @@
+- !<AssetImportMetadata/47d7d427-66a4-4b73-96b7-637ceb98c37b>
+  ImportedAssetIds:
+    .hidden/Burnt sienna outside: !<reference> d8ab8dda-dc69-497e-88e5-a66aa5b15b2b
+    1151bab89b32ac86: !<reference> d16adb4a-a357-4381-b88f-085172f6a59b
+    26ba073d67b9d0dd: !<reference> 3ee6fb9a-127f-4521-bf35-ea42ac6e137d
+    28b02756a494f6de: !<reference> 08858073-cca2-4723-8f32-18c216facfd8
+    378fa0a8b1112327: !<reference> f8155c03-d658-4143-b983-d797aaf34f49
+    3ce20f1c259db553: !<reference> 4146965e-372a-46c5-8f3f-0991ac277dc3
+    555697ce67eab38d: !<reference> 4e425832-6e04-4c3d-beb2-a4fb27ea5180
+    657c264db4d38ac9: !<reference> f04b97f7-4894-4dd7-87af-dcf62a99aad3
+    6afbf65f962bd11f: !<reference> 9cef0784-e021-416a-a310-7ae5fa5b109b
+    728283ce0572bdcc: !<reference> 96eb9564-d480-4a4c-8062-a2aca07651e9
+    75a24dfc7b2e5ac3: !<reference> 88364e74-c75c-4299-9139-2e6589c834a7
+    88ab437fd121cc69: !<reference> 3679f352-1494-4e05-85a0-cb6517924887
+    Materials/Burnt sienna outside: !<reference> e5ae4480-0dee-4697-adcf-6ada6b885e93
+    Materials/Burnt sienna outside|Burnt sienna outside|GraphPassInfo: !<reference> a1747bd4-21d5-4f37-9ec7-98c1d5a48b37
+    Materials/Ivory incandescent heart: !<reference> 28f5ff6e-b274-43a9-8084-6341966c8da2
+    Materials/Ivory incandescent heart|Ivory incandescent heart|GraphPassInfo: !<reference> d4d5759f-13f9-45e6-a2bb-1e6e2782276c
+    Materials/Saffron fire tongues: !<reference> b7f924b7-7d02-4d62-b23b-d9a245cd8bc4
+    Materials/Saffron fire tongues|Saffron fire tongues|GraphPassInfo: !<reference> 130cd9fc-4682-4c32-8bdc-b4e0d289d627
+    Materials/Wax Flame: !<reference> af5089e1-0393-449b-a410-b792490f5090
+    Materials/Wax Flame|Wax Flame|GraphPassInfo: !<reference> 35c6d44c-99cd-4783-bc7f-b9a135a40c9e
+    Meshes/Folded fire tongue: !<reference> 91723a1a-d591-4a9a-825b-944aaac9cc03
+    Meshes/Folded fire tongue.001: !<reference> 4f5e429a-7208-4e9d-8684-3c0bbde45018
+    Meshes/Folded fire tongue.002: !<reference> 2cab0f46-c407-4702-a2b6-2f010b9b6179
+    Meshes/Folded fire tongue.003: !<reference> df3d125d-7f62-45a0-a54f-2382a9e1adef
+    Meshes/Folded fire tongue.004: !<reference> b0772575-f2be-4897-ba3e-6aaf30ffe9e5
+    Meshes/Folded fire tongue.005: !<reference> 1eb3278b-2bed-488f-bc75-482b0092ad67
+    Meshes/Folded fire tongue.006: !<reference> 4a1f7d77-f0d6-42ee-8d5d-efa12de39a1e
+    Scene: !<reference> 23aef05f-6715-436b-8900-84bfc0c24c7a
+    Textures/wax flame: !<reference> 3c7c2295-1e2a-40e4-b4f8-e87c51a014f0
+    bb1e6e68205d5707: !<reference> 8efbbb9a-b3c5-409b-9927-3a388f4674af
+    cb9df1694e70b24f: !<reference> ce10b915-6ca5-4b68-b57c-5ff416b5c1df
+    d32142747f79de81: !<reference> 891f406b-0be2-4398-8160-a4c62297cf12
+    d41179a1db48f7e7: !<reference> 8f7400fe-12e6-4739-b54d-6b97549bcdab
+    dd71e49844fa6736: !<reference> 9bd6819d-0939-4f3a-8ea1-cfc9d5bc8b55
+    df0919865b07bba4: !<reference> b366edfb-2725-4657-a6cd-5200cf12c424
+    e8ee5671eb150d5d: !<reference> 646637cf-1e13-4027-90e0-dbab37dcbaac
+  ImporterName: GltfImporter
+  PrimaryAsset: !<reference> 23aef05f-6715-436b-8900-84bfc0c24c7a
+  PackageType: LegacyPackage
+  LegacyPackagePolicy: CanBeUnpackedTransparent
+  ExtraData:
+    {}
+  AssetDataMap:
+    Scene: !<own> d57f384a-85fa-47dc-8c86-5534edc5926a
+  DependentFiles:
+    []
+  ImporterSettings: !<GltfImporterSettings>
+    UseLegacyImporter: false
+    WithMaterials: true
+    NamingConvention: ByCategorySanitizeV2
+    PersistentIdGenerationAlgorithm: DescriptorBasedV2
+    AnimationCurveOptimization: true
+    CustomAnimationSamplingRate: 30.000000
+    ImportVertexColor: true
+    ImportTangents: true
+    ImportMorphTargetAnimation: true
+    ConvertMetersToCentimeters: true
+    RegenerateTangents: false
+    OptimizeMesh: true
+  CompressionSettings: !<ComplexCompressionSettings>
+    Presets:
+      None Compression: !<FileCompressionSettings>
+        {}
+      Performance Compression: !<PerformanceCompressionSettings>
+        Level: Medium
+        Mipmap: false
+    ExtensionMappings:
+      mesh: None Compression
+      png: Performance Compression
+    Overrides:
+      {}
+- !<RenderMeshVisual/08858073-cca2-4723-70cd-e73de9053027>
+  PrefabRemaps:
+    []
+  Name: Folded fire tongue.005
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> b7f924b7-7d02-4d62-b23b-d9a245cd8bc4
+  Mesh: !<reference> 1eb3278b-2bed-488f-bc75-482b0092ad67
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/3679f352-1494-4e05-7a5f-349ae86db778>
+  PrefabRemaps:
+    []
+  Name: Scenes
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> f04b97f7-4894-4dd7-7850-2309d566552c
+  Components:
+    []
+- !<SceneObject/3ee6fb9a-127f-4521-40ca-15bd5391ec82>
+  PrefabRemaps:
+    []
+  Name: sculpted-fire
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 100.000000, y: 100.000000, z: 100.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> 3679f352-1494-4e05-7a5f-349ae86db778
+  Components:
+    []
+- !<SceneObject/4146965e-372a-46c5-70c0-f66e53d8823c>
+  PrefabRemaps:
+    []
+  Name: Sculpted fire
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 0.010000, y: 0.010000, z: 0.010000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> 646637cf-1e13-4027-6f1f-2454c8234553
+    - !<own> 88364e74-c75c-4299-6ec6-d19a7637cb58
+    - !<own> 96eb9564-d480-4a4c-7f9d-5d535f89ae16
+    - !<own> ce10b915-6ca5-4b68-4a83-a00be94a3e20
+    - !<own> 8efbbb9a-b3c5-409b-66d8-c5c770b98b50
+    - !<own> 891f406b-0be2-4398-7e9f-5b39dd6830ed
+    - !<own> f8155c03-d658-4143-467c-2868550cb0b6
+  Components:
+    []
+- !<RenderMeshVisual/4e425832-6e04-4c3d-414d-5b04d815ae7f>
+  PrefabRemaps:
+    []
+  Name: Folded fire tongue
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> e5ae4480-0dee-4697-adcf-6ada6b885e93
+  Mesh: !<reference> 91723a1a-d591-4a9a-825b-944aaac9cc03
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/646637cf-1e13-4027-6f1f-2454c8234553>
+  PrefabRemaps:
+    []
+  Name: Folded fire tongue
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 4e425832-6e04-4c3d-414d-5b04d815ae7f
+- !<SceneObject/88364e74-c75c-4299-6ec6-d19a7637cb58>
+  PrefabRemaps:
+    []
+  Name: Folded fire tongue.001
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> d16adb4a-a357-4381-4770-f7ae8d095a64
+- !<SceneObject/891f406b-0be2-4398-7e9f-5b39dd6830ed>
+  PrefabRemaps:
+    []
+  Name: Folded fire tongue.005
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 08858073-cca2-4723-70cd-e73de9053027
+- !<SceneObject/8efbbb9a-b3c5-409b-66d8-c5c770b98b50>
+  PrefabRemaps:
+    []
+  Name: Folded fire tongue.004
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 8f7400fe-12e6-4739-4ab2-9468ab643254
+- !<RenderMeshVisual/8f7400fe-12e6-4739-4ab2-9468ab643254>
+  PrefabRemaps:
+    []
+  Name: Folded fire tongue.004
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 28f5ff6e-b274-43a9-8084-6341966c8da2
+  Mesh: !<reference> b0772575-f2be-4897-ba3e-6aaf30ffe9e5
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/96eb9564-d480-4a4c-7f9d-5d535f89ae16>
+  PrefabRemaps:
+    []
+  Name: Folded fire tongue.002
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> b366edfb-2725-4657-5932-adff30ed3bdb
+- !<RenderMeshVisual/9bd6819d-0939-4f3a-715e-30362a4374aa>
+  PrefabRemaps:
+    []
+  Name: Folded fire tongue.003
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> b7f924b7-7d02-4d62-b23b-d9a245cd8bc4
+  Mesh: !<reference> df3d125d-7f62-45a0-a54f-2382a9e1adef
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<RenderMeshVisual/9cef0784-e021-416a-5cef-851a05a4ef64>
+  PrefabRemaps:
+    []
+  Name: Folded fire tongue.006
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> e5ae4480-0dee-4697-adcf-6ada6b885e93
+  Mesh: !<reference> 4a1f7d77-f0d6-42ee-8d5d-efa12de39a1e
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<RenderMeshVisual/b366edfb-2725-4657-5932-adff30ed3bdb>
+  PrefabRemaps:
+    []
+  Name: Folded fire tongue.002
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> af5089e1-0393-449b-a410-b792490f5090
+  Mesh: !<reference> 2cab0f46-c407-4702-a2b6-2f010b9b6179
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/ce10b915-6ca5-4b68-4a83-a00be94a3e20>
+  PrefabRemaps:
+    []
+  Name: Folded fire tongue.003
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 9bd6819d-0939-4f3a-715e-30362a4374aa
+- !<RenderMeshVisual/d16adb4a-a357-4381-4770-f7ae8d095a64>
+  PrefabRemaps:
+    []
+  Name: Folded fire tongue.001
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> af5089e1-0393-449b-a410-b792490f5090
+  Mesh: !<reference> 4f5e429a-7208-4e9d-8684-3c0bbde45018
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<ObjectPrefabAssetData/d57f384a-85fa-47dc-8c86-5534edc5926a>
+  Prototype: !<ObjectOwner/fb7a1356-194d-49e1-9b97-ba21a2412323>
+    PackagePath: ""
+    objects:
+      - !<own> 3ee6fb9a-127f-4521-40ca-15bd5391ec82
+- !<SceneObject/f04b97f7-4894-4dd7-7850-2309d566552c>
+  PrefabRemaps:
+    []
+  Name: Scene
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> 4146965e-372a-46c5-70c0-f66e53d8823c
+  Components:
+    []
+- !<SceneObject/f8155c03-d658-4143-467c-2868550cb0b6>
+  PrefabRemaps:
+    []
+  Name: Folded fire tongue.006
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 9cef0784-e021-416a-5cef-851a05a4ef64

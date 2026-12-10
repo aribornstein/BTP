@@ -1,0 +1,519 @@
+- !<AssetImportMetadata/5d1f39fc-0321-485d-87de-0ef106ba4673>
+  ImportedAssetIds:
+    .hidden/Brass: !<reference> 3bfb7fe6-a6d5-4257-bb01-9e334d30ced6
+    00a975bc48e9c8c2: !<reference> f23047d7-04fa-4d79-ae54-809f1c676e8f
+    0bf84a8579f7ace8: !<reference> 7510bb25-3ca0-47c4-ad4e-6cde68299a50
+    18b9de4b3856451f: !<reference> ce2233d6-ae2f-449a-971c-d50622a0ad1c
+    217acdf05b403e2f: !<reference> 0ec6cfe8-bab4-4bea-8e7c-c0be59c2a1c2
+    26ba073d67b9d0dd: !<reference> 06ab7e31-08c5-4598-9474-d7b4c018f27a
+    321b2ad845c31574: !<reference> 92c39533-0b90-4948-b755-f233ff88a0e0
+    32ba25f1683fcc41: !<reference> 25fc47f8-ca47-4796-977b-2b0668fa9722
+    3512ade60924f830: !<reference> 06c16eec-27ef-4b45-81c1-0a1839893087
+    550de6efa895c6c0: !<reference> e7b35cac-da27-4a45-b984-8cc4e87bc6cc
+    5d5f1a7fd98b9a3b: !<reference> 20b98b98-7414-4ddc-af32-8dfd9fdc8fdd
+    657c264db4d38ac9: !<reference> 379b7a95-f03f-4009-88b1-72ad63bcf85b
+    65af2bedf287a6fe: !<reference> 24f84706-880c-486d-aa58-446d6fb45c29
+    88ab437fd121cc69: !<reference> 2e87a20e-486b-439d-a0b6-94b2e029b542
+    Materials/Brass: !<reference> 3a6558d4-11b2-47fc-af76-598b1bc28d28
+    Materials/Brass|Brass|GraphPassInfo: !<reference> 082001d5-42f3-4043-bb4b-ebeba127de4c
+    Materials/Iron: !<reference> 37fc86f3-d76d-41c1-9c93-29a457db742d
+    Materials/Iron|Iron|GraphPassInfo: !<reference> 28e804c6-db26-4c53-9e20-9c5dbfd0cae2
+    Meshes/Cone.003: !<reference> 7f8805d7-079d-48d5-8c03-3cddd76a4f4d
+    Meshes/Cube.002: !<reference> c614926f-0400-454d-9b01-e0e5a32ccede
+    Meshes/Cube.003: !<reference> c34961c3-e965-4ed9-989b-6dd1f27be2c9
+    Meshes/Cube.004: !<reference> b055451a-bb21-4ea2-b4e5-18d51c2df7c0
+    Meshes/Cube.005: !<reference> 9087deda-309f-4ff5-bf15-8ee5377d08c4
+    Meshes/Oval pull: !<reference> 52ca99fe-e56c-438b-92b8-29c7105fbb0c
+    Meshes/Sphere.043: !<reference> d0657859-bd1d-47c3-839f-3213acad306a
+    Meshes/Sphere.044: !<reference> 0e7fe7a9-91e1-43ab-bde4-27f7a2459e15
+    Meshes/Sphere.045: !<reference> 58632d03-2b65-403c-a888-a95a01aa70ca
+    Meshes/Sphere.046: !<reference> a76484b3-3da1-430c-99b9-42bbbbd37ffd
+    Scene: !<reference> 52c2ac9b-c536-4380-8344-6ddb941f4e17
+    Textures/brass: !<reference> 9c6e2c48-d082-4808-b9d8-465fd29739e8
+    Textures/iron: !<reference> 046af904-62de-4e89-a405-7769c34f9516
+    a83ecf3175a1b05e: !<reference> 01a24143-c69d-43b6-bb8b-31b6dc114a42
+    acc0590b96d97330: !<reference> 38fb8ae6-69a9-416a-ac12-ce61e63dac8e
+    afbe2fce091f3831: !<reference> 5c90e643-98e2-4fe9-a0d5-70775b0f4dde
+    b3beb72b6ca9f514: !<reference> 893d2f18-7de4-4816-8ee7-bbf0107995a7
+    bb001d508d6b4199: !<reference> e2599e93-647b-4558-9edd-c939adb4927d
+    bc6d9397e36e998c: !<reference> 2a94c5a1-f70e-4a9f-8947-5b0b8e7bdab0
+    bfa83c9566f60374: !<reference> 68613654-8735-41f2-8c47-adf5882787b8
+    c4b4d8e0dc6cee8e: !<reference> 99138da0-71a7-4f08-855f-62a7116e7230
+    c786eecd46f96d4f: !<reference> a584b4e3-cd05-4582-842b-2c307052fa61
+    cc97851d4b2e5fb2: !<reference> f6bdd6ce-b3aa-467e-a977-94b1166a85e8
+    cdba78b172ae2f35: !<reference> 08151889-2009-4158-a266-4ddb4460c900
+    e57493b00d4260e9: !<reference> 8a319ba7-49c7-4837-b4b9-9a55733a579c
+  ImporterName: GltfImporter
+  PrimaryAsset: !<reference> 52c2ac9b-c536-4380-8344-6ddb941f4e17
+  PackageType: LegacyPackage
+  LegacyPackagePolicy: CanBeUnpackedTransparent
+  ExtraData:
+    {}
+  AssetDataMap:
+    Scene: !<own> bcd0c6f5-fd7b-4c43-bdc0-5b18cad07c08
+  DependentFiles:
+    []
+  ImporterSettings: !<GltfImporterSettings>
+    UseLegacyImporter: false
+    WithMaterials: true
+    NamingConvention: ByCategorySanitizeV2
+    PersistentIdGenerationAlgorithm: DescriptorBasedV2
+    AnimationCurveOptimization: true
+    CustomAnimationSamplingRate: 30.000000
+    ImportVertexColor: true
+    ImportTangents: true
+    ImportMorphTargetAnimation: true
+    ConvertMetersToCentimeters: true
+    RegenerateTangents: false
+    OptimizeMesh: true
+  CompressionSettings: !<ComplexCompressionSettings>
+    Presets:
+      None Compression: !<FileCompressionSettings>
+        {}
+      Performance Compression: !<PerformanceCompressionSettings>
+        Level: Medium
+        Mipmap: false
+    ExtensionMappings:
+      mesh: None Compression
+      png: Performance Compression
+    Overrides:
+      {}
+- !<RenderMeshVisual/01a24143-c69d-43b6-4474-ce4923eeb5bd>
+  PrefabRemaps:
+    []
+  Name: Cone.003
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 3a6558d4-11b2-47fc-af76-598b1bc28d28
+  Mesh: !<reference> 7f8805d7-079d-48d5-8c03-3cddd76a4f4d
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/06ab7e31-08c5-4598-6b8b-284b3fe70d85>
+  PrefabRemaps:
+    []
+  Name: brass-rail-latch
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 100.000000, y: 100.000000, z: 100.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> 2e87a20e-486b-439d-5f49-6b4d1fd64abd
+  Components:
+    []
+- !<SceneObject/06c16eec-27ef-4b45-7e3e-f5e7c676cf78>
+  PrefabRemaps:
+    []
+  Name: Inset iron rail
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.240000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> e2599e93-647b-4558-6122-36c6524b6d82
+- !<SceneObject/08151889-2009-4158-5d99-b224bb9f36ff>
+  PrefabRemaps:
+    []
+  Name: Brass runner
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: -1.540000, y: 0.450000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 2a94c5a1-f70e-4a9f-76b8-a4f47184254f
+- !<RenderMeshVisual/0ec6cfe8-bab4-4bea-7183-3f41a63d5e3d>
+  PrefabRemaps:
+    []
+  Name: Sphere.046
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 37fc86f3-d76d-41c1-9c93-29a457db742d
+  Mesh: !<reference> a76484b3-3da1-430c-99b9-42bbbbd37ffd
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<RenderMeshVisual/20b98b98-7414-4ddc-50cd-720260237022>
+  PrefabRemaps:
+    []
+  Name: Cube.004
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 3a6558d4-11b2-47fc-af76-598b1bc28d28
+  Mesh: !<reference> b055451a-bb21-4ea2-b4e5-18d51c2df7c0
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/24f84706-880c-486d-55a7-bb92904ba3d6>
+  PrefabRemaps:
+    []
+  Name: Brass rail latch
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 0.010000, y: 0.010000, z: 0.010000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> 08151889-2009-4158-5d99-b224bb9f36ff
+    - !<own> 38fb8ae6-69a9-416a-53ed-319e19c25371
+    - !<own> 06c16eec-27ef-4b45-7e3e-f5e7c676cf78
+    - !<own> a584b4e3-cd05-4582-7bd4-d3cf8fad059e
+    - !<own> e7b35cac-da27-4a45-467b-733b17843933
+    - !<own> ce2233d6-ae2f-449a-68e3-2af9dd5f52e3
+    - !<own> f6bdd6ce-b3aa-467e-5688-6b4ee9957a17
+    - !<own> 99138da0-71a7-4f08-7aa0-9d58ee918dcf
+  Components:
+    []
+- !<RenderMeshVisual/25fc47f8-ca47-4796-6884-d4f9970568dd>
+  PrefabRemaps:
+    []
+  Name: Oval pull
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 3a6558d4-11b2-47fc-af76-598b1bc28d28
+  Mesh: !<reference> 52ca99fe-e56c-438b-92b8-29c7105fbb0c
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<RenderMeshVisual/2a94c5a1-f70e-4a9f-76b8-a4f47184254f>
+  PrefabRemaps:
+    []
+  Name: Cube.003
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 3a6558d4-11b2-47fc-af76-598b1bc28d28
+  Mesh: !<reference> c34961c3-e965-4ed9-989b-6dd1f27be2c9
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/2e87a20e-486b-439d-5f49-6b4d1fd64abd>
+  PrefabRemaps:
+    []
+  Name: Scenes
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> 379b7a95-f03f-4009-774e-8d529c4307a4
+  Components:
+    []
+- !<SceneObject/379b7a95-f03f-4009-774e-8d529c4307a4>
+  PrefabRemaps:
+    []
+  Name: Scene
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> 24f84706-880c-486d-55a7-bb92904ba3d6
+  Components:
+    []
+- !<SceneObject/38fb8ae6-69a9-416a-53ed-319e19c25371>
+  PrefabRemaps:
+    []
+  Name: Brass runner.001
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 1.540000, y: 0.450000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 20b98b98-7414-4ddc-50cd-720260237022
+- !<RenderMeshVisual/5c90e643-98e2-4fe9-5f2a-8f88a4f0b221>
+  PrefabRemaps:
+    []
+  Name: Sphere.045
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 37fc86f3-d76d-41c1-9c93-29a457db742d
+  Mesh: !<reference> 58632d03-2b65-403c-a888-a95a01aa70ca
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<RenderMeshVisual/68613654-8735-41f2-73b8-520a77d87847>
+  PrefabRemaps:
+    []
+  Name: Sphere.044
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 37fc86f3-d76d-41c1-9c93-29a457db742d
+  Mesh: !<reference> 0e7fe7a9-91e1-43ab-bde4-27f7a2459e15
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/7510bb25-3ca0-47c4-52b1-932197d665af>
+  PrefabRemaps:
+    []
+  Name: Beveled bolt
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 1.420000, y: 0.510000, z: -0.010000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 92c39533-0b90-4948-48aa-0dcc00775f1f
+- !<SceneObject/893d2f18-7de4-4816-7118-440fef866a58>
+  PrefabRemaps:
+    []
+  Name: Oval pull
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 25fc47f8-ca47-4796-6884-d4f9970568dd
+- !<SceneObject/8a319ba7-49c7-4837-4b46-65aa8cc5a863>
+  PrefabRemaps:
+    []
+  Name: Catch axle
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.500000, z: 0.000000}
+    Rotation: {x: 90.000000, y: 90.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 01a24143-c69d-43b6-4474-ce4923eeb5bd
+- !<RenderMeshVisual/92c39533-0b90-4948-48aa-0dcc00775f1f>
+  PrefabRemaps:
+    []
+  Name: Cube.005
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 3a6558d4-11b2-47fc-af76-598b1bc28d28
+  Mesh: !<reference> 9087deda-309f-4ff5-bf15-8ee5377d08c4
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/99138da0-71a7-4f08-7aa0-9d58ee918dcf>
+  PrefabRemaps:
+    []
+  Name: Pivot - pull ring
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.530000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> 7510bb25-3ca0-47c4-52b1-932197d665af
+    - !<own> 8a319ba7-49c7-4837-4b46-65aa8cc5a863
+    - !<own> 893d2f18-7de4-4816-7118-440fef866a58
+  Components:
+    []
+- !<SceneObject/a584b4e3-cd05-4582-7bd4-d3cf8fad059e>
+  PrefabRemaps:
+    []
+  Name: Peened screw
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: -1.540000, y: 0.640000, z: 0.260000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 0.070000, y: 0.040000, z: 0.070000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> f23047d7-04fa-4d79-51ab-7f60e3989170
+- !<ObjectPrefabAssetData/bcd0c6f5-fd7b-4c43-bdc0-5b18cad07c08>
+  Prototype: !<ObjectOwner/4d87b665-5060-476b-9b33-c5349bc2d742>
+    PackagePath: ""
+    objects:
+      - !<own> 06ab7e31-08c5-4598-6b8b-284b3fe70d85
+- !<SceneObject/ce2233d6-ae2f-449a-68e3-2af9dd5f52e3>
+  PrefabRemaps:
+    []
+  Name: Peened screw.002
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 1.540000, y: 0.640000, z: 0.260000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 0.070000, y: 0.040000, z: 0.070000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 5c90e643-98e2-4fe9-5f2a-8f88a4f0b221
+- !<RenderMeshVisual/e2599e93-647b-4558-6122-36c6524b6d82>
+  PrefabRemaps:
+    []
+  Name: Cube.002
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 37fc86f3-d76d-41c1-9c93-29a457db742d
+  Mesh: !<reference> c614926f-0400-454d-9b01-e0e5a32ccede
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/e7b35cac-da27-4a45-467b-733b17843933>
+  PrefabRemaps:
+    []
+  Name: Peened screw.001
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: -1.540000, y: 0.640000, z: -0.260000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 0.070000, y: 0.040000, z: 0.070000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 68613654-8735-41f2-73b8-520a77d87847
+- !<RenderMeshVisual/f23047d7-04fa-4d79-51ab-7f60e3989170>
+  PrefabRemaps:
+    []
+  Name: Sphere.043
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 37fc86f3-d76d-41c1-9c93-29a457db742d
+  Mesh: !<reference> d0657859-bd1d-47c3-839f-3213acad306a
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/f6bdd6ce-b3aa-467e-5688-6b4ee9957a17>
+  PrefabRemaps:
+    []
+  Name: Peened screw.003
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 1.540000, y: 0.640000, z: -0.260000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 0.070000, y: 0.040000, z: 0.070000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 0ec6cfe8-bab4-4bea-7183-3f41a63d5e3d

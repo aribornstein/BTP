@@ -1,0 +1,307 @@
+- !<AssetImportMetadata/e7225118-a700-4a3d-8fcc-dc2fdb5b80a2>
+  ImportedAssetIds:
+    .hidden/Blue Enamel: !<reference> 62e4e8de-9335-41c3-b93d-201e4116ecc9
+    0595f49820a4417e: !<reference> 56183fb4-cc9b-420e-8abb-c6378b9eec29
+    126a6a232a857291: !<reference> 859dd1f0-1385-4289-b9a1-3db911f03263
+    158a1055ee2c4e10: !<reference> ec07a003-e34c-4f37-83d6-86a6cf9ed090
+    18b237ff4af25390: !<reference> fb03a507-7cd4-4269-a847-f0dd3e828166
+    26ba073d67b9d0dd: !<reference> 01e9d651-830c-40fd-a423-46627a5cddc8
+    57c6cbafa43c5fc1: !<reference> c02cf48c-1082-4627-8f16-6c3c9e0be772
+    5bd9df927134216a: !<reference> 92b5941c-2517-4229-af4e-690612deb89d
+    657c264db4d38ac9: !<reference> 676f9fbe-2cf9-4e20-b32f-f86a6c26ddac
+    88ab437fd121cc69: !<reference> dec44fcd-211d-4fd5-9c5d-f107a88d6877
+    97549554bc663a01: !<reference> d6f76e32-7b19-49bd-abb9-b890768122f3
+    Materials/Blue Enamel: !<reference> f7c753e9-5b0d-4b5f-bb85-0b8ee730abbd
+    Materials/Blue Enamel|Blue Enamel|GraphPassInfo: !<reference> fad2f886-6a37-4178-a0b8-e6cd32be7cfc
+    Materials/Oxidized silver edge: !<reference> c3db853b-4daf-483b-b45c-cb5922c8899d
+    Materials/Oxidized silver edge|Oxidized silver edge|GraphPassInfo: !<reference> 5dff3ced-b63c-413a-9902-587a801f5635
+    Meshes/Beveled broken shard: !<reference> ead67b7d-c73b-43d0-8e6c-d98754f50745
+    Meshes/Faceted glass face: !<reference> 22cf05ee-d7f9-4c7a-8910-a07ac0c3996d
+    Meshes/Silver fault: !<reference> dfa4a065-166e-4b31-880b-e2f65df0c142
+    Meshes/Silver fault.001: !<reference> 0da6948b-935b-4a01-bf20-fc7bac10c0c8
+    Meshes/Silver fault.002: !<reference> 638587d9-350d-4a41-89f8-fc8bd9f11043
+    Scene: !<reference> b564dfad-7838-4284-be46-d11cb5ffd106
+    Textures/blue enamel: !<reference> abfa9b3e-fbe7-45b9-ad12-d008b57cd0db
+    a00fda599071b007: !<reference> d2d9a5e6-c306-4e62-a2f1-d983123b6cf1
+    cb808e112528b4dc: !<reference> 4494bd60-464d-4a67-a50d-4ffdf6dfc0d5
+    d15ee19b653f816a: !<reference> 992d5776-2a1a-40f7-868f-fbbdb860bdbd
+    f01d6e6ea81ecfe6: !<reference> 8c8161f6-53a8-4b69-8bdc-ad431bd8ab41
+  ImporterName: GltfImporter
+  PrimaryAsset: !<reference> b564dfad-7838-4284-be46-d11cb5ffd106
+  PackageType: LegacyPackage
+  LegacyPackagePolicy: CanBeUnpackedTransparent
+  ExtraData:
+    {}
+  AssetDataMap:
+    Scene: !<own> 0f13a163-83ec-44ef-97be-78b97eef2fdd
+  DependentFiles:
+    []
+  ImporterSettings: !<GltfImporterSettings>
+    UseLegacyImporter: false
+    WithMaterials: true
+    NamingConvention: ByCategorySanitizeV2
+    PersistentIdGenerationAlgorithm: DescriptorBasedV2
+    AnimationCurveOptimization: true
+    CustomAnimationSamplingRate: 30.000000
+    ImportVertexColor: true
+    ImportTangents: true
+    ImportMorphTargetAnimation: true
+    ConvertMetersToCentimeters: true
+    RegenerateTangents: false
+    OptimizeMesh: true
+  CompressionSettings: !<ComplexCompressionSettings>
+    Presets:
+      None Compression: !<FileCompressionSettings>
+        {}
+      Performance Compression: !<PerformanceCompressionSettings>
+        Level: Medium
+        Mipmap: false
+    ExtensionMappings:
+      mesh: None Compression
+      png: Performance Compression
+    Overrides:
+      {}
+- !<SceneObject/01e9d651-830c-40fd-5bdc-b99d85a32237>
+  PrefabRemaps:
+    []
+  Name: broken-silver-shard
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 100.000000, y: 100.000000, z: 100.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> dec44fcd-211d-4fd5-63a2-0ef857729788
+  Components:
+    []
+- !<ObjectPrefabAssetData/0f13a163-83ec-44ef-97be-78b97eef2fdd>
+  Prototype: !<ObjectOwner/fa52d763-ee51-4201-946d-057273d6c60a>
+    PackagePath: ""
+    objects:
+      - !<own> 01e9d651-830c-40fd-5bdc-b99d85a32237
+- !<RenderMeshVisual/4494bd60-464d-4a67-5af2-b00209203f2a>
+  PrefabRemaps:
+    []
+  Name: Silver fault.001
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> c3db853b-4daf-483b-b45c-cb5922c8899d
+  Mesh: !<reference> 0da6948b-935b-4a01-bf20-fc7bac10c0c8
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/56183fb4-cc9b-420e-7544-39c8746113d6>
+  PrefabRemaps:
+    []
+  Name: Faceted glass face
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> d2d9a5e6-c306-4e62-5d0e-267cedc4930e
+- !<SceneObject/676f9fbe-2cf9-4e20-4cd0-079593d92253>
+  PrefabRemaps:
+    []
+  Name: Scene
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> c02cf48c-1082-4627-70e9-93c361f4188d
+  Components:
+    []
+- !<RenderMeshVisual/859dd1f0-1385-4289-465e-c246ee0fcd9c>
+  PrefabRemaps:
+    []
+  Name: Beveled broken shard
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> c3db853b-4daf-483b-b45c-cb5922c8899d
+  Mesh: !<reference> ead67b7d-c73b-43d0-8e6c-d98754f50745
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<RenderMeshVisual/8c8161f6-53a8-4b69-7423-52bce42754be>
+  PrefabRemaps:
+    []
+  Name: Silver fault
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> c3db853b-4daf-483b-b45c-cb5922c8899d
+  Mesh: !<reference> dfa4a065-166e-4b31-880b-e2f65df0c142
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/92b5941c-2517-4229-50b1-96f9ed214762>
+  PrefabRemaps:
+    []
+  Name: Silver fault.001
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 4494bd60-464d-4a67-5af2-b00209203f2a
+- !<RenderMeshVisual/992d5776-2a1a-40f7-7970-0442479f4242>
+  PrefabRemaps:
+    []
+  Name: Silver fault.002
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> c3db853b-4daf-483b-b45c-cb5922c8899d
+  Mesh: !<reference> 638587d9-350d-4a41-89f8-fc8bd9f11043
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/c02cf48c-1082-4627-70e9-93c361f4188d>
+  PrefabRemaps:
+    []
+  Name: Broken silver mirror shard
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 0.010000, y: 0.010000, z: 0.010000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> ec07a003-e34c-4f37-7c29-795930612f6f
+    - !<own> 56183fb4-cc9b-420e-7544-39c8746113d6
+    - !<own> d6f76e32-7b19-49bd-5446-476f897edd0c
+    - !<own> 92b5941c-2517-4229-50b1-96f9ed214762
+    - !<own> fb03a507-7cd4-4269-57b8-0f22c17d7e99
+  Components:
+    []
+- !<RenderMeshVisual/d2d9a5e6-c306-4e62-5d0e-267cedc4930e>
+  PrefabRemaps:
+    []
+  Name: Faceted glass face
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> f7c753e9-5b0d-4b5f-bb85-0b8ee730abbd
+  Mesh: !<reference> 22cf05ee-d7f9-4c7a-8910-a07ac0c3996d
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/d6f76e32-7b19-49bd-5446-476f897edd0c>
+  PrefabRemaps:
+    []
+  Name: Silver fault
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 8c8161f6-53a8-4b69-7423-52bce42754be
+- !<SceneObject/dec44fcd-211d-4fd5-63a2-0ef857729788>
+  PrefabRemaps:
+    []
+  Name: Scenes
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> 676f9fbe-2cf9-4e20-4cd0-079593d92253
+  Components:
+    []
+- !<SceneObject/ec07a003-e34c-4f37-7c29-795930612f6f>
+  PrefabRemaps:
+    []
+  Name: Beveled broken shard
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 859dd1f0-1385-4289-465e-c246ee0fcd9c
+- !<SceneObject/fb03a507-7cd4-4269-57b8-0f22c17d7e99>
+  PrefabRemaps:
+    []
+  Name: Silver fault.002
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 992d5776-2a1a-40f7-7970-0442479f4242

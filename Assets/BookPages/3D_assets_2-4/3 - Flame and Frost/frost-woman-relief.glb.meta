@@ -1,0 +1,422 @@
+- !<AssetImportMetadata/12c39aee-302e-4fce-a01a-6bc75edbb2f0>
+  ImportedAssetIds:
+    .hidden/Painted original Flame & Frost atlas.001: !<reference> 04a1f602-f341-47e7-9fbf-089a28182040
+    26ba073d67b9d0dd: !<reference> 71614367-c761-4f3c-ab66-347bfe91b1ef
+    29a6835f91c87381: !<reference> bc12c316-b9ea-40b8-8958-c79f403633a3
+    3516b1b802f60c53: !<reference> ff21e79e-bce4-44a0-af06-d07d6e63f013
+    3d723d92661b3bbc: !<reference> a43979d0-ddc9-45a4-b5b2-152d0d361263
+    3fbe2f565be5c626: !<reference> 8d723e25-db03-4e30-bb88-fc46a1b6f885
+    47609b7697e6aee5: !<reference> 6d6db438-ecbe-426b-b19a-880b5e7eaf5b
+    4e68adbb2a20021e: !<reference> b8e66f01-0f7d-4933-927e-fb9f6cf101d9
+    657c264db4d38ac9: !<reference> 223b42f1-2628-4459-a87a-9a8b6bf878e0
+    6dc0827637f9b5af: !<reference> d7f351ce-4f73-419e-ace5-2e0d3ab4bcda
+    77724ede423e825d: !<reference> f16489c0-a9d7-4a36-85bc-6745eb118700
+    7d99b55c7a9e89d7: !<reference> fcd45709-6fbe-410a-84cb-91bbd06c8e56
+    88ab437fd121cc69: !<reference> f41bec59-e44c-4301-9313-90bd3834d03d
+    96ad95a35d1eb477: !<reference> d3efc582-bee6-471c-8ccf-1bebc7a8927d
+    Materials/Painted original Flame & Frost atlas.001: !<reference> 0665411b-10b1-46b9-9b44-35306fd9eca3
+    Materials/Painted original Flame & Frost atlas.001|Painted original Flame & Frost atlas.001|GraphPassInfo: !<reference> cc5fdbf8-c3fb-46df-a1c2-dd6fac92b8d8
+    Meshes/Frost woman arm paper.001: !<reference> e531d4ee-a6d9-4dc5-b20d-67adacd64745
+    Meshes/Frost woman arm.001: !<reference> 1b6ed4d6-688f-4ce5-961c-1a0fc28e3156
+    Meshes/Frost woman body paper.001: !<reference> e5b95afe-b41f-4ebc-a558-e25d40c1fa89
+    Meshes/Frost woman body.001: !<reference> 8d576383-4c1e-4485-9835-7c4b4228460b
+    Meshes/Frost woman hair paper.001: !<reference> 2d5dfdc1-ca2d-422e-95c5-040e6a1c3cb2
+    Meshes/Frost woman hair.001: !<reference> 8e328dfb-48ce-4295-a741-62c8ca2ac513
+    Meshes/Frost woman head paper.001: !<reference> 29eea855-ff0b-460c-9853-3d0142d4d987
+    Meshes/Frost woman head.001: !<reference> 114a67c1-fd3b-4f78-b745-f330cac233c5
+    Scene: !<reference> 01474dce-7143-4ea5-a5aa-8503bd0e8487
+    Textures/FlameFrostAtlas: !<reference> 080b19ea-0a4f-4574-ba5e-b5c3f9ae1fd2
+    a02afb1e61748c6a: !<reference> 1a22f702-b5fa-4d41-b7c9-8fe8f5afcc55
+    d379223f06bce644: !<reference> 11e40806-b7b2-4d9e-a8ff-b3fcc4e709d1
+    d48ee1b5e2a4d8aa: !<reference> 7b0bdbee-74ac-4e7a-95b7-ec102a6a8c0c
+    d5312ab8137a2d94: !<reference> 9be23f64-c9ed-421f-9f59-f2b0a5928b5e
+    e9a7613eb72560f1: !<reference> 050dad0e-ddbc-44c1-810a-e1c83c5e107a
+    eb88ee55bfb6acf2: !<reference> d9eb2399-d579-4904-a930-7b6bfc900548
+    f8ffdfe09e077d59: !<reference> 3df43828-23fd-4f19-909d-c0792c946b37
+  ImporterName: GltfImporter
+  PrimaryAsset: !<reference> 01474dce-7143-4ea5-a5aa-8503bd0e8487
+  PackageType: LegacyPackage
+  LegacyPackagePolicy: CanBeUnpackedTransparent
+  ExtraData:
+    {}
+  AssetDataMap:
+    Scene: !<own> 7fdf7bc4-d01b-4d4f-b915-709f17964b65
+  DependentFiles:
+    []
+  ImporterSettings: !<GltfImporterSettings>
+    UseLegacyImporter: false
+    WithMaterials: true
+    NamingConvention: ByCategorySanitizeV2
+    PersistentIdGenerationAlgorithm: DescriptorBasedV2
+    AnimationCurveOptimization: true
+    CustomAnimationSamplingRate: 30.000000
+    ImportVertexColor: true
+    ImportTangents: true
+    ImportMorphTargetAnimation: true
+    ConvertMetersToCentimeters: true
+    RegenerateTangents: false
+    OptimizeMesh: true
+  CompressionSettings: !<ComplexCompressionSettings>
+    Presets:
+      None Compression: !<FileCompressionSettings>
+        {}
+      Performance Compression: !<PerformanceCompressionSettings>
+        Level: Medium
+        Mipmap: false
+    ExtensionMappings:
+      mesh: None Compression
+      png: Performance Compression
+    Overrides:
+      {}
+- !<SceneObject/050dad0e-ddbc-44c1-7ef5-1e37c3a1ef85>
+  PrefabRemaps:
+    []
+  Name: Frost woman head paper
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 1a22f702-b5fa-4d41-4836-70170a5033aa
+- !<SceneObject/11e40806-b7b2-4d9e-5700-4c033b18f62e>
+  PrefabRemaps:
+    []
+  Name: Frost woman hair paper
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 6d6db438-ecbe-426b-4e65-77f4a18150a4
+- !<RenderMeshVisual/1a22f702-b5fa-4d41-4836-70170a5033aa>
+  PrefabRemaps:
+    []
+  Name: Frost woman head paper.001
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 0665411b-10b1-46b9-9b44-35306fd9eca3
+  Mesh: !<reference> 29eea855-ff0b-460c-9853-3d0142d4d987
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/223b42f1-2628-4459-5785-65749407871f>
+  PrefabRemaps:
+    []
+  Name: Scene
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> b8e66f01-0f7d-4933-6d81-0460930efe26
+  Components:
+    []
+- !<SceneObject/3df43828-23fd-4f19-6f62-3f86d36b94c8>
+  PrefabRemaps:
+    []
+  Name: Frost woman hair
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> d9eb2399-d579-4904-56cf-8494036ffab7
+- !<RenderMeshVisual/6d6db438-ecbe-426b-4e65-77f4a18150a4>
+  PrefabRemaps:
+    []
+  Name: Frost woman hair paper.001
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 0665411b-10b1-46b9-9b44-35306fd9eca3
+  Mesh: !<reference> 2d5dfdc1-ca2d-422e-95c5-040e6a1c3cb2
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/71614367-c761-4f3c-5499-cb84016e4e10>
+  PrefabRemaps:
+    []
+  Name: frost-woman-relief
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 100.000000, y: 100.000000, z: 100.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> f41bec59-e44c-4301-6cec-6f42c7cb2fc2
+  Components:
+    []
+- !<RenderMeshVisual/7b0bdbee-74ac-4e7a-6a48-13efd59573f3>
+  PrefabRemaps:
+    []
+  Name: Frost woman body.001
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 0665411b-10b1-46b9-9b44-35306fd9eca3
+  Mesh: !<reference> 8d576383-4c1e-4485-9835-7c4b4228460b
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<ObjectPrefabAssetData/7fdf7bc4-d01b-4d4f-b915-709f17964b65>
+  Prototype: !<ObjectOwner/1e9d352e-e9fd-465a-baab-1ec2c9d23ffd>
+    PackagePath: ""
+    objects:
+      - !<own> 71614367-c761-4f3c-5499-cb84016e4e10
+- !<RenderMeshVisual/8d723e25-db03-4e30-4477-03b95e49077a>
+  PrefabRemaps:
+    []
+  Name: Frost woman arm paper.001
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 0665411b-10b1-46b9-9b44-35306fd9eca3
+  Mesh: !<reference> e531d4ee-a6d9-4dc5-b20d-67adacd64745
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<RenderMeshVisual/9be23f64-c9ed-421f-60a6-0d4f5a6d74a1>
+  PrefabRemaps:
+    []
+  Name: Frost woman body paper.001
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 0665411b-10b1-46b9-9b44-35306fd9eca3
+  Mesh: !<reference> e5b95afe-b41f-4ebc-a558-e25d40c1fa89
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/a43979d0-ddc9-45a4-4a4d-ead2f2c9ed9c>
+  PrefabRemaps:
+    []
+  Name: Frost woman arm paper
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 8d723e25-db03-4e30-4477-03b95e49077a
+- !<SceneObject/b8e66f01-0f7d-4933-6d81-0460930efe26>
+  PrefabRemaps:
+    []
+  Name: Frost woman relief
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 0.010000, y: 0.010000, z: 0.010000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> fcd45709-6fbe-410a-7b34-6e442f9371a9
+    - !<own> a43979d0-ddc9-45a4-4a4d-ead2f2c9ed9c
+    - !<own> f16489c0-a9d7-4a36-7a43-98ba14ee78ff
+    - !<own> bc12c316-b9ea-40b8-76a7-3860bfc9cc5c
+    - !<own> 3df43828-23fd-4f19-6f62-3f86d36b94c8
+    - !<own> 11e40806-b7b2-4d9e-5700-4c033b18f62e
+    - !<own> d7f351ce-4f73-419e-531a-d1f2c54b4325
+    - !<own> 050dad0e-ddbc-44c1-7ef5-1e37c3a1ef85
+  Components:
+    []
+- !<SceneObject/bc12c316-b9ea-40b8-76a7-3860bfc9cc5c>
+  PrefabRemaps:
+    []
+  Name: Frost woman body paper
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 9be23f64-c9ed-421f-60a6-0d4f5a6d74a1
+- !<RenderMeshVisual/d3efc582-bee6-471c-7330-e41438576d82>
+  PrefabRemaps:
+    []
+  Name: Frost woman head.001
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 0665411b-10b1-46b9-9b44-35306fd9eca3
+  Mesh: !<reference> 114a67c1-fd3b-4f78-b745-f330cac233c5
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/d7f351ce-4f73-419e-531a-d1f2c54b4325>
+  PrefabRemaps:
+    []
+  Name: Frost woman head
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> d3efc582-bee6-471c-7330-e41438576d82
+- !<RenderMeshVisual/d9eb2399-d579-4904-56cf-8494036ffab7>
+  PrefabRemaps:
+    []
+  Name: Frost woman hair.001
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 0665411b-10b1-46b9-9b44-35306fd9eca3
+  Mesh: !<reference> 8e328dfb-48ce-4295-a741-62c8ca2ac513
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/f16489c0-a9d7-4a36-7a43-98ba14ee78ff>
+  PrefabRemaps:
+    []
+  Name: Frost woman body
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 7b0bdbee-74ac-4e7a-6a48-13efd59573f3
+- !<SceneObject/f41bec59-e44c-4301-6cec-6f42c7cb2fc2>
+  PrefabRemaps:
+    []
+  Name: Scenes
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> 223b42f1-2628-4459-5785-65749407871f
+  Components:
+    []
+- !<SceneObject/fcd45709-6fbe-410a-7b34-6e442f9371a9>
+  PrefabRemaps:
+    []
+  Name: Frost woman arm
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> ff21e79e-bce4-44a0-50f9-2f82919c0fec
+- !<RenderMeshVisual/ff21e79e-bce4-44a0-50f9-2f82919c0fec>
+  PrefabRemaps:
+    []
+  Name: Frost woman arm.001
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 0665411b-10b1-46b9-9b44-35306fd9eca3
+  Mesh: !<reference> 1b6ed4d6-688f-4ce5-961c-1a0fc28e3156
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}

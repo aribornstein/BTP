@@ -49,3 +49,15 @@ ls-live-instance.json.tmp
 **/Cache/
 node_modules/
 *.bundle
+
+# ML build outputs (tools/booktrack-ml): caches, venvs, generated datasets, checkpoints, models, bundles
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+tools/booktrack-ml/booktrack_ml_bundle.zip
+tools/booktrack-ml/data/
+tools/booktrack-ml/runs/
+tools/booktrack-ml/**/*.pt
+tools/booktrack-ml/**/*.onnx
+tools/booktrack-ml/**/*.zip

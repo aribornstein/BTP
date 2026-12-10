@@ -51,7 +51,7 @@ const LEDGE_Y = 555;
 const CLOUD_Y = 95;
 /** Where the storyboard draws the painting (scene.js: x 24, y 19, 852 x 558), and how bright. */
 const ART_RECT: [number, number, number, number] = [24, 19, 876, 577];
-const ART_BRIGHTNESS = 0.62;
+const ART_BRIGHTNESS = 0.45;
 const ART_FADE_S = 1.2;
 
 // ---- prop geometry (cm at the 15 cm reference page; multiplied by the prop scale S) ----

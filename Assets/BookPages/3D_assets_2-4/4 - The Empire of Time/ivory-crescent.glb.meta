@@ -1,0 +1,185 @@
+- !<AssetImportMetadata/9efc50b2-7a35-4618-a3fd-0333d0be226a>
+  ImportedAssetIds:
+    .hidden/Ivory lunar enamel: !<reference> 32971f51-c848-47bf-a8fc-ded6e3e31ed3
+    1ded9c320aca23d1: !<reference> bde16b82-6b5d-4d75-bfb5-500700294e5b
+    1f70d4de2dc77c04: !<reference> a1120a9c-2f23-4b6a-b4db-5dba354ea491
+    26ba073d67b9d0dd: !<reference> 0e14c91e-79c5-4b70-bd6b-f396819a0257
+    657c264db4d38ac9: !<reference> 1303d354-85ad-414f-bd86-34f48ce7d8a3
+    76f048d000a45b64: !<reference> 12b7bb31-0c53-4bf3-8cb8-7d6b8b8e154d
+    88ab437fd121cc69: !<reference> ae02ca64-73d4-4916-8c77-633a1d6c0489
+    9d8d0b7295c69e45: !<reference> 97400b9c-5ea2-45b3-a0dd-70497f62aca7
+    Materials/Ivory lunar enamel: !<reference> fdd4f13b-295a-4f53-915a-5dfeaac03df1
+    Materials/Ivory lunar enamel|Ivory lunar enamel|GraphPassInfo: !<reference> 1eb46dad-3b31-4d0f-984a-271208b17ee5
+    Materials/Tarnished moon rim: !<reference> c9deac26-73a2-4d27-a62b-fc07fe5770d7
+    Materials/Tarnished moon rim|Tarnished moon rim|GraphPassInfo: !<reference> 9bb007db-08ce-4d39-96d8-7631cb32243d
+    Meshes/Beveled ivory crescent: !<reference> fada0c34-c0be-4591-8f70-278f008a0ea9
+    Meshes/Ivory light seam: !<reference> 92a62221-dfc2-4f5f-b414-4ec4b099cb44
+    Scene: !<reference> 06f67965-1c5d-4019-8109-34a8e0810c56
+    cee28d75cccff0d2: !<reference> 12376e16-5576-4d92-b77b-af3f68e9e89b
+  ImporterName: GltfImporter
+  PrimaryAsset: !<reference> 06f67965-1c5d-4019-8109-34a8e0810c56
+  PackageType: LegacyPackage
+  LegacyPackagePolicy: CanBeUnpackedTransparent
+  ExtraData:
+    {}
+  AssetDataMap:
+    Scene: !<own> 08f05d89-2bc4-41b6-b1a4-931bb381602e
+  DependentFiles:
+    []
+  ImporterSettings: !<GltfImporterSettings>
+    UseLegacyImporter: false
+    WithMaterials: true
+    NamingConvention: ByCategorySanitizeV2
+    PersistentIdGenerationAlgorithm: DescriptorBasedV2
+    AnimationCurveOptimization: true
+    CustomAnimationSamplingRate: 30.000000
+    ImportVertexColor: true
+    ImportTangents: true
+    ImportMorphTargetAnimation: true
+    ConvertMetersToCentimeters: true
+    RegenerateTangents: false
+    OptimizeMesh: true
+  CompressionSettings: !<ComplexCompressionSettings>
+    Presets:
+      None Compression: !<FileCompressionSettings>
+        {}
+    ExtensionMappings:
+      mesh: None Compression
+    Overrides:
+      {}
+- !<ObjectPrefabAssetData/08f05d89-2bc4-41b6-b1a4-931bb381602e>
+  Prototype: !<ObjectOwner/29f36bd5-7597-4630-93a2-7055530aa953>
+    PackagePath: ""
+    objects:
+      - !<own> 0e14c91e-79c5-4b70-4294-0c697e65fda8
+- !<SceneObject/0e14c91e-79c5-4b70-4294-0c697e65fda8>
+  PrefabRemaps:
+    []
+  Name: ivory-crescent
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 100.000000, y: 100.000000, z: 100.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> ae02ca64-73d4-4916-7388-9cc5e293fb76
+  Components:
+    []
+- !<RenderMeshVisual/12376e16-5576-4d92-4884-50c097161764>
+  PrefabRemaps:
+    []
+  Name: Ivory light seam
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> c9deac26-73a2-4d27-a62b-fc07fe5770d7
+  Mesh: !<reference> 92a62221-dfc2-4f5f-b414-4ec4b099cb44
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<RenderMeshVisual/12b7bb31-0c53-4bf3-7347-82947471eab2>
+  PrefabRemaps:
+    []
+  Name: Beveled ivory crescent
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> fdd4f13b-295a-4f53-915a-5dfeaac03df1
+  Mesh: !<reference> fada0c34-c0be-4591-8f70-278f008a0ea9
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/1303d354-85ad-414f-4279-cb0b7318275c>
+  PrefabRemaps:
+    []
+  Name: Scene
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> 97400b9c-5ea2-45b3-5f22-8fb6809d5358
+  Components:
+    []
+- !<SceneObject/97400b9c-5ea2-45b3-5f22-8fb6809d5358>
+  PrefabRemaps:
+    []
+  Name: Ivory crescent
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 0.010000, y: 0.010000, z: 0.010000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> bde16b82-6b5d-4d75-404a-aff8ffd6b1a4
+    - !<own> a1120a9c-2f23-4b6a-4b24-a245cab15b6e
+  Components:
+    []
+- !<SceneObject/a1120a9c-2f23-4b6a-4b24-a245cab15b6e>
+  PrefabRemaps:
+    []
+  Name: Ivory light seam
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 12376e16-5576-4d92-4884-50c097161764
+- !<SceneObject/ae02ca64-73d4-4916-7388-9cc5e293fb76>
+  PrefabRemaps:
+    []
+  Name: Scenes
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> 1303d354-85ad-414f-4279-cb0b7318275c
+  Components:
+    []
+- !<SceneObject/bde16b82-6b5d-4d75-404a-aff8ffd6b1a4>
+  PrefabRemaps:
+    []
+  Name: Beveled ivory crescent
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 12b7bb31-0c53-4bf3-7347-82947471eab2

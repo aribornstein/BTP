@@ -65,7 +65,7 @@ class SceneObject {
 globalThis.global = globalThis;
 globalThis.scene = { createSceneObject: name => new SceneObject(name) };
 
-const { Ice3D } = await import("../../ports/flame-frost/Ice3D.ts");
+const { Ice3D } = await import("../../Assets/BookPages/Scripts/FlameFrost/Ice3D.ts");
 
 // ---------------------------------------------------------------- harness
 const CM = 1.2;

@@ -1,0 +1,1441 @@
+- !<AssetImportMetadata/0603eba7-eda6-43c9-bdee-a2b2be7640d3>
+  ImportedAssetIds:
+    .hidden/Blue ice faces: !<reference> bc49c716-9bda-46b7-92dd-3b0b584050b0
+    0890fad35794854e: !<reference> 4ff72425-1eab-42e0-976a-80d158bf631c
+    095bf52af15301a8: !<reference> 679480cc-3f00-4c83-8aeb-41d2120ea7c6
+    13277d49abe0f4b2: !<reference> 38a56de9-c88f-448c-9b01-26caf069169f
+    13ca0639b43e882b: !<reference> 36b434f4-572e-45f2-9b0b-d4f8825233c6
+    160222269a130093: !<reference> 29671d17-7946-4f97-b7ed-08a2adad94a1
+    1ad0c9fb91203ec4: !<reference> 76bad129-570a-4e96-b211-2208be388104
+    1b1f07ec30a26325: !<reference> 1988c006-c7a2-4e43-87c4-8c1d9d8717f9
+    26ba073d67b9d0dd: !<reference> f5448f2d-f682-4cae-a14f-746ed6e4e675
+    33299f57b5d53b81: !<reference> 28273748-7fee-4435-b340-0679d6ab6db7
+    338aa77ed18af53e: !<reference> 194f71d5-64a7-4c38-9b69-0948d6427799
+    347b85b864e91a35: !<reference> 499c775c-763b-444b-8a89-0ac8bff7b943
+    39726f552b79438d: !<reference> bec73d44-7697-4a2e-93df-aac1b84b4c86
+    3b439eaeb4a0f91b: !<reference> b1047b0e-83ad-4bcb-b736-d74d50c5acdc
+    3b513b9331975685: !<reference> eb16d28e-097c-4417-af09-4f719514664a
+    3d4de49f33d016c6: !<reference> 7841c449-68a3-4977-9962-6ca5bcb11c96
+    429e3eb44af90c8f: !<reference> fe362801-6934-474f-aa40-09ee828920ea
+    435c81909ec0295e: !<reference> 97588281-c7e8-4658-997c-14b1692fefcf
+    44374b81ba77f5a7: !<reference> 7acb60b1-edc2-43c3-b8d0-b47d63f48bd6
+    4c80196179aab353: !<reference> 711f6b22-4df2-4475-b5cd-d4515936b475
+    4da30e14c8bc197b: !<reference> 83efd5df-d7de-4fa7-9a5b-c95c7dd921aa
+    518c1f86269cac89: !<reference> fdeb05da-7bef-4c40-aa41-10499bbf17a5
+    5236381a84969872: !<reference> 4df08477-6d3c-4ee1-9ab0-88478033c5d7
+    5e5d7e499ac034c4: !<reference> 4ae777ad-d5db-466b-86a9-825754cb0654
+    633f1e6977480be3: !<reference> 8cc6744c-48de-4625-a928-6457a346562c
+    657c264db4d38ac9: !<reference> 8aab68a5-2273-49b3-a2be-3851fbdea193
+    65ad2e510252dd4d: !<reference> 636c2693-b0f4-4c4b-9053-8f014c0ba928
+    67eb30e460b7bcc2: !<reference> 7c8e65ce-4218-409a-9d43-3478cc18ee02
+    69747ba4f15e521c: !<reference> 505fdf30-2dd9-4a2b-bf5b-b77c03361c65
+    6b77d061984be382: !<reference> cb5b003f-f9ec-458f-9663-4ea0e03ffe7c
+    6f6d73ae6e68b12e: !<reference> 29c34fe2-c8bf-4756-bdbb-fa41de2179f1
+    70bedc5fb7e6af1b: !<reference> 6ed7f638-4b42-466a-a13a-f39e19f98c20
+    766dd341962582ac: !<reference> 9988f481-4160-4d0a-963f-aae75d745a73
+    7a250813763c7ef3: !<reference> 151177dd-1bed-4150-b8b7-f4ad56cafd67
+    7beb0b4b616d3c11: !<reference> 3b678831-c8ed-4b0f-933c-f14da5a779a3
+    83fd56c200d3d5af: !<reference> 55676c51-3f7c-4b49-b2fc-fe43484be0f2
+    843fd13f41f0f952: !<reference> d3686d18-77d8-4a41-84ba-76a627fade34
+    86a1b460ed816600: !<reference> 0b74f9c4-bb75-4a9a-81f8-9ff8e4092bae
+    88ab437fd121cc69: !<reference> d6612530-6c36-459f-ab2d-1c517ba8039b
+    89a1c366ba7d03f5: !<reference> 64ed38d5-47df-4f5b-a743-b1d3f6db96d3
+    9333be0553fcf9b4: !<reference> eeb2011a-2cd9-40a5-a0ba-f70c3b344680
+    9897eaf142a9e8e6: !<reference> c6b998de-4d43-4e3a-8a27-7e23711013d7
+    9c2f0ac613aaf551: !<reference> fa16fac9-665a-4784-a711-cbc2a9213dc1
+    Materials/Blue ice faces: !<reference> fae5151a-fae7-4a60-a4c1-22ff868c038e
+    Materials/Blue ice faces|Blue ice faces|GraphPassInfo: !<reference> d65bda61-ef0f-413e-a210-6b8ddc123633
+    Materials/Glacial interior: !<reference> e6a37f3c-a04b-4c93-8beb-915eb6e3bda8
+    Materials/Glacial interior|Glacial interior|GraphPassInfo: !<reference> d3a234ee-a541-4baa-bb93-ffcbec2d26d1
+    Materials/Milk-white rime: !<reference> 9b1bf07f-08f7-4f04-912a-d73165f31a33
+    Materials/Milk-white rime|Milk-white rime|GraphPassInfo: !<reference> a70d0cd6-d367-4929-b075-6e532df35187
+    Meshes/Cleaved ice prism: !<reference> e6920a01-cb16-4708-a008-62f54818d371
+    Meshes/Cleaved ice prism.001: !<reference> a2eb5cb2-7607-4764-b2db-f88e0dae46aa
+    Meshes/Cleaved ice prism.002: !<reference> 69ae6d3c-b327-4fc0-9daa-bedf43c17ec9
+    Meshes/Cleaved ice prism.003: !<reference> 2d6b78d6-3b41-4066-a74e-892ea83fbfdd
+    Meshes/Cleaved ice prism.004: !<reference> 6b081d4b-cdff-4e9c-b377-3ba6fa06d2c4
+    Meshes/Cleaved ice prism.005: !<reference> ba752622-86e1-4c2d-8a65-c23636624c22
+    Meshes/Cleaved ice prism.006: !<reference> 0a80c4c1-03a0-460d-b0e7-b71da1ca3527
+    Meshes/Cleaved ice prism.007: !<reference> 681b3b3f-2caa-4f24-bc42-9d3de7cbdf78
+    Meshes/Cleaved ice prism.008: !<reference> ef8a97eb-ab68-4b62-8076-83b738c01bab
+    Meshes/Cleaved ice prism.009: !<reference> 5cb2df38-e2e0-4bbd-8c92-18ae4293ef8a
+    Meshes/Cleaved ice prism.010: !<reference> ab127d8f-35dc-4741-a5cc-cf76955c72ba
+    Meshes/Cleaved ice prism.011: !<reference> d0351d12-f204-4364-a678-736a4756ed6e
+    Meshes/Cleaved ice prism1: !<reference> c53620fb-081d-4008-a07f-cc106cc5962b
+    Meshes/Cleaved ice prism1.001: !<reference> 940bcfc9-739c-4d1d-b072-2879e1cb10e7
+    Meshes/Cleaved ice prism1.002: !<reference> bf72c4af-6e1e-4e3e-97bc-93dc37c549ef
+    Meshes/Cleaved ice prism1.003: !<reference> 52b08891-0017-478e-b158-f46d03e898a6
+    Meshes/Cleaved ice prism1.004: !<reference> 4d696c9e-be06-46a5-a7b4-b00fce9ca88b
+    Meshes/Cleaved ice prism1.005: !<reference> a62305b5-9de8-442b-b7cf-ec62bac8eb4b
+    Meshes/Cleaved ice prism1.006: !<reference> 904e7532-1848-42c3-8ec4-14e1ce1a8d03
+    Meshes/Cleaved ice prism1.007: !<reference> ee0cc377-192e-4497-b0ef-368829f915ef
+    Meshes/Cleaved ice prism1.008: !<reference> 3361d3dd-30b9-46b6-be51-ee8bb568bac5
+    Meshes/Cleaved ice prism1.009: !<reference> 0867aa96-4811-43a7-9cef-9e10ef4e782d
+    Meshes/Cleaved ice prism1.010: !<reference> 33530182-74ba-47b9-8d49-6eff61770763
+    Meshes/Cleaved ice prism1.011: !<reference> c99fae21-68c2-452f-9b71-01dc796ae360
+    Meshes/Cleaved ice prism2: !<reference> 5bb09a04-3548-47e2-99ce-8ef34c48a6a1
+    Meshes/Cleaved ice prism2.001: !<reference> 359efb0c-528b-48f7-8910-3c64fb8bece5
+    Meshes/Cleaved ice prism2.002: !<reference> 2d1dc982-0c3f-479a-8bcf-2e788e2b40ce
+    Meshes/Cleaved ice prism2.003: !<reference> 3129c79b-cb6a-4258-92d6-491df28a2a1f
+    Meshes/Cleaved ice prism2.004: !<reference> 9de43b11-caa0-401b-9a86-5c01902f9acb
+    Meshes/Cleaved ice prism2.005: !<reference> be1488e4-b6ad-420e-8259-8e55ddc42345
+    Meshes/Cleaved ice prism2.006: !<reference> 010226d4-73ab-4151-8034-23ee0bc206eb
+    Meshes/Cleaved ice prism2.007: !<reference> 17dbeeff-c03f-4722-8884-5b31d670cb46
+    Meshes/Cleaved ice prism2.008: !<reference> 3699db7a-d8ab-47f0-b6de-1806df48b2d7
+    Meshes/Cleaved ice prism2.009: !<reference> 72f4d183-3ef7-4c05-9bea-5bf3e4e7ecc0
+    Meshes/Cleaved ice prism2.010: !<reference> d5ee840a-43b3-4c25-8cb6-c447d0572ba4
+    Meshes/Cleaved ice prism2.011: !<reference> 8a06fdf2-488d-445b-8242-119bb7800dd2
+    Meshes/Sphere.001: !<reference> 48532617-957a-41da-8acb-e213ddaba0b3
+    Meshes/Sphere.002: !<reference> 8a5e3e89-76a4-4342-b517-31e6f02d0a82
+    Meshes/Sphere.003: !<reference> 1aa58e61-cb94-49f8-8a00-0b5b348fc24a
+    Meshes/Sphere.004: !<reference> 021f33ca-f85c-4917-b065-ac120f5e7f80
+    Meshes/Sphere.005: !<reference> e82ae065-12d6-4764-89f7-39de2aa0fe35
+    Meshes/Sphere.006: !<reference> fe02ca9d-43ef-403f-871d-a930392daa69
+    Meshes/Sphere.007: !<reference> 477acfce-3f7c-4a1f-a57c-f046b928670d
+    Meshes/Sphere.008: !<reference> f8da0c10-7652-4758-8a9b-832dab49af04
+    Scene: !<reference> ba5f2036-a836-4183-bb31-b7841475cf58
+    a249787adae69fad: !<reference> 6ab5975a-6930-4293-a682-433ed20c3149
+    a26cf37d57600775: !<reference> dd8df47a-c23c-4e68-82f9-3878cfd276f8
+    a8c46e9be30243b4: !<reference> 6e74f4c9-937c-476f-8d8d-a28dc2441c3f
+    a9898dbbaa54a20f: !<reference> 056aa537-6329-41b4-96e6-adab6f4f1b94
+    b00d7f4c83e20d75: !<reference> a903778b-6ac5-4c05-9b0e-6be2af30b0da
+    b090a599e12ee01d: !<reference> cf6afc1f-3c57-41be-a186-c7daf6242b0b
+    b1f61a3bda9c6ecd: !<reference> e0a38b07-78b1-4cf9-9c81-234041bba976
+    b2800a424beb33f0: !<reference> 79f9e57d-6fa9-4348-bbb4-c5c1b434d3ce
+    b3ac42fdf50af007: !<reference> 6d5f839a-0bd2-454b-bd2b-96474472a40a
+    b593ec0a62f6b406: !<reference> 3fa922c8-f528-4d02-8bc7-6c45cd71d4b6
+    b5b6afd97740c443: !<reference> c1f1084b-8c81-4970-9435-6f35482fc30e
+    bcf63a4cabb78aa2: !<reference> 71789865-d090-4331-bc20-0ae573fe4ae9
+    c26fb25dcec9d46e: !<reference> c7154642-ca7c-4b16-b28d-6d639ba0e36a
+    c6a3bea368af7492: !<reference> 96b013d0-b5e1-4d0d-8fbc-6694a7c6c106
+    cf3afbf99fdcfdc4: !<reference> 78455a66-ef2b-4eac-ac33-3ff2e7f9c42d
+    d3f387b1bc6043f7: !<reference> 8cfd3920-4b52-461e-9626-bda8b0e6f48e
+    e312e156ab92e326: !<reference> 90148231-3370-4187-a6e5-56af13d2b868
+    e68b7368210b0ba8: !<reference> a831111b-2fdf-4699-9cf8-b0f6ee5bc5f7
+    eca83753d20adda2: !<reference> 335ef4d9-20ab-4849-a9c5-f754f656beea
+    ed3d7ae54c5ba897: !<reference> 9297bf9b-ba73-4013-81db-bda6d8cfa4c1
+    f18767d40a748178: !<reference> 05322eb4-c1b8-45ef-8f38-cd5359bb5511
+    f2079566cd247229: !<reference> f65beea9-1e36-4073-b15a-42e1657630a4
+    f4fbfa4bf31e4572: !<reference> 76f62fcb-d314-453a-86e2-46e1114a034d
+    f7a051564a2d5d61: !<reference> be2747d2-b765-4388-b189-e809af96d97c
+    faf093cf4b5880c1: !<reference> a1a66ac3-59ca-481e-b391-199b563ba216
+    fd7cff36668068ba: !<reference> b81f03cb-5d78-4258-86ec-e95eddb20245
+  ImporterName: GltfImporter
+  PrimaryAsset: !<reference> ba5f2036-a836-4183-bb31-b7841475cf58
+  PackageType: LegacyPackage
+  LegacyPackagePolicy: CanBeUnpackedTransparent
+  ExtraData:
+    {}
+  AssetDataMap:
+    Scene: !<own> e4134b65-2470-435f-83d1-64d86596ffa8
+  DependentFiles:
+    []
+  ImporterSettings: !<GltfImporterSettings>
+    UseLegacyImporter: false
+    WithMaterials: true
+    NamingConvention: ByCategorySanitizeV2
+    PersistentIdGenerationAlgorithm: DescriptorBasedV2
+    AnimationCurveOptimization: true
+    CustomAnimationSamplingRate: 30.000000
+    ImportVertexColor: true
+    ImportTangents: true
+    ImportMorphTargetAnimation: true
+    ConvertMetersToCentimeters: true
+    RegenerateTangents: false
+    OptimizeMesh: true
+  CompressionSettings: !<ComplexCompressionSettings>
+    Presets:
+      None Compression: !<FileCompressionSettings>
+        {}
+    ExtensionMappings:
+      mesh: None Compression
+    Overrides:
+      {}
+- !<RenderMeshVisual/05322eb4-c1b8-45ef-70c7-32aca644aaee>
+  PrefabRemaps:
+    []
+  Name: Cleaved ice prism.007
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> fae5151a-fae7-4a60-a4c1-22ff868c038e
+  Mesh: !<reference> 681b3b3f-2caa-4f24-bc42-9d3de7cbdf78
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<RenderMeshVisual/056aa537-6329-41b4-6919-525490b0e46b>
+  PrefabRemaps:
+    []
+  Name: Cleaved ice prism.002
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> fae5151a-fae7-4a60-a4c1-22ff868c038e
+  Mesh: !<reference> 69ae6d3c-b327-4fc0-9daa-bedf43c17ec9
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<RenderMeshVisual/0b74f9c4-bb75-4a9a-7e07-60071bf6d451>
+  PrefabRemaps:
+    []
+  Name: Sphere.001
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 9b1bf07f-08f7-4f04-912a-d73165f31a33
+  Mesh: !<reference> 48532617-957a-41da-8acb-e213ddaba0b3
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<RenderMeshVisual/151177dd-1bed-4150-4748-0b52a9350298>
+  PrefabRemaps:
+    []
+  Name: Cleaved ice prism.003
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> e6a37f3c-a04b-4c93-8beb-915eb6e3bda8
+  Mesh: !<reference> 3129c79b-cb6a-4258-92d6-491df28a2a1f
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/194f71d5-64a7-4c38-6496-f6b729bd8866>
+  PrefabRemaps:
+    []
+  Name: Cleaved ice prism.006
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> f65beea9-1e36-4073-4ea5-bd1e9a89cf5b
+    - !<own> 6e74f4c9-937c-476f-7272-5d723dbbe3c0
+    - !<own> 64ed38d5-47df-4f5b-58bc-4e2c0924692c
+- !<RenderMeshVisual/1988c006-c7a2-4e43-783b-73e26278e806>
+  PrefabRemaps:
+    []
+  Name: Cleaved ice prism.004
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> fae5151a-fae7-4a60-a4c1-22ff868c038e
+  Mesh: !<reference> 6b081d4b-cdff-4e9c-b377-3ba6fa06d2c4
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<RenderMeshVisual/28273748-7fee-4435-4cbf-f98629549248>
+  PrefabRemaps:
+    []
+  Name: Cleaved ice prism.009
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 9b1bf07f-08f7-4f04-912a-d73165f31a33
+  Mesh: !<reference> 0867aa96-4811-43a7-9cef-9e10ef4e782d
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<RenderMeshVisual/29671d17-7946-4f97-4812-f75d52526b5e>
+  PrefabRemaps:
+    []
+  Name: Cleaved ice prism.008
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> e6a37f3c-a04b-4c93-8beb-915eb6e3bda8
+  Mesh: !<reference> 3699db7a-d8ab-47f0-b6de-1806df48b2d7
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<RenderMeshVisual/29c34fe2-c8bf-4756-4244-05be21de860e>
+  PrefabRemaps:
+    []
+  Name: Sphere.005
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 9b1bf07f-08f7-4f04-912a-d73165f31a33
+  Mesh: !<reference> e82ae065-12d6-4764-89f7-39de2aa0fe35
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<RenderMeshVisual/335ef4d9-20ab-4849-563a-08ab09a94115>
+  PrefabRemaps:
+    []
+  Name: Cleaved ice prism.002
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 9b1bf07f-08f7-4f04-912a-d73165f31a33
+  Mesh: !<reference> bf72c4af-6e1e-4e3e-97bc-93dc37c549ef
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<RenderMeshVisual/36b434f4-572e-45f2-64f4-2b077dadcc39>
+  PrefabRemaps:
+    []
+  Name: Cleaved ice prism.004
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> e6a37f3c-a04b-4c93-8beb-915eb6e3bda8
+  Mesh: !<reference> 9de43b11-caa0-401b-9a86-5c01902f9acb
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/38a56de9-c88f-448c-64fe-d9350f96e960>
+  PrefabRemaps:
+    []
+  Name: Cleaved ice prism.004
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 1988c006-c7a2-4e43-783b-73e26278e806
+    - !<own> a903778b-6ac5-4c05-64f1-941d50cf4f25
+    - !<own> 36b434f4-572e-45f2-64f4-2b077dadcc39
+- !<SceneObject/3b678831-c8ed-4b0f-6cc3-0eb25a58865c>
+  PrefabRemaps:
+    []
+  Name: Frozen salt pearl.001
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: -0.870093, y: 0.120000, z: -0.560659}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 0.250000, y: 0.120000, z: 0.160000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 3fa922c8-f528-4d02-7438-93ba328e2b49
+- !<RenderMeshVisual/3fa922c8-f528-4d02-7438-93ba328e2b49>
+  PrefabRemaps:
+    []
+  Name: Sphere.002
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 9b1bf07f-08f7-4f04-912a-d73165f31a33
+  Mesh: !<reference> 8a5e3e89-76a4-4342-b517-31e6f02d0a82
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/499c775c-763b-444b-7576-f537400846bc>
+  PrefabRemaps:
+    []
+  Name: Frozen salt pearl.006
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: -0.306311, y: 0.120000, z: -0.801548}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 0.250000, y: 0.120000, z: 0.160000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 8cc6744c-48de-4625-56d7-9ba85cb9a9d3
+- !<SceneObject/4ae777ad-d5db-466b-7956-7da8ab34f9ab>
+  PrefabRemaps:
+    []
+  Name: Frozen salt pearl.003
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.717967, y: 0.120000, z: -0.658684}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 0.250000, y: 0.120000, z: 0.160000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 6d5f839a-0bd2-454b-42d4-69b8bb8d5bf5
+- !<RenderMeshVisual/4df08477-6d3c-4ee1-654f-77b87fcc3a28>
+  PrefabRemaps:
+    []
+  Name: Cleaved ice prism.010
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> e6a37f3c-a04b-4c93-8beb-915eb6e3bda8
+  Mesh: !<reference> d5ee840a-43b3-4c25-8cb6-c447d0572ba4
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/4ff72425-1eab-42e0-6895-7f2ea7409ce3>
+  PrefabRemaps:
+    []
+  Name: Frozen salt pearl.002
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.103155, y: 0.120000, z: 0.826822}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 0.250000, y: 0.120000, z: 0.160000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> a831111b-2fdf-4699-6307-4f0911a43a08
+- !<RenderMeshVisual/505fdf30-2dd9-4a2b-40a4-4883fcc9e39a>
+  PrefabRemaps:
+    []
+  Name: Cleaved ice prism.008
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> fae5151a-fae7-4a60-a4c1-22ff868c038e
+  Mesh: !<reference> ef8a97eb-ab68-4b62-8076-83b738c01bab
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/55676c51-3f7c-4b49-4d03-01bcb7b41f0d>
+  PrefabRemaps:
+    []
+  Name: Cleaved ice prism.011
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 83efd5df-d7de-4fa7-65a4-36a38226de55
+    - !<own> 76f62fcb-d314-453a-791d-b91eeeb5fcb2
+    - !<own> 97588281-c7e8-4658-6683-eb4e96d01030
+- !<RenderMeshVisual/636c2693-b0f4-4c4b-6fac-70feb3f456d7>
+  PrefabRemaps:
+    []
+  Name: Cleaved ice prism.009
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> e6a37f3c-a04b-4c93-8beb-915eb6e3bda8
+  Mesh: !<reference> 72f4d183-3ef7-4c05-9bea-5bf3e4e7ecc0
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<RenderMeshVisual/64ed38d5-47df-4f5b-58bc-4e2c0924692c>
+  PrefabRemaps:
+    []
+  Name: Cleaved ice prism.006
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> e6a37f3c-a04b-4c93-8beb-915eb6e3bda8
+  Mesh: !<reference> 010226d4-73ab-4151-8034-23ee0bc206eb
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/679480cc-3f00-4c83-7514-be2dedf15839>
+  PrefabRemaps:
+    []
+  Name: Glacial casing
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 0.010000, y: 0.010000, z: 0.010000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> b1047b0e-83ad-4bcb-48c9-28b2af3a5323
+    - !<own> be2747d2-b765-4388-4e76-17f650692683
+    - !<own> d3686d18-77d8-4a41-7b45-8959d80521cb
+    - !<own> 8cfd3920-4b52-461e-69d9-42574f190b71
+    - !<own> 38a56de9-c88f-448c-64fe-d9350f96e960
+    - !<own> 71789865-d090-4331-43df-f51a8c01b516
+    - !<own> 194f71d5-64a7-4c38-6496-f6b729bd8866
+    - !<own> 7841c449-68a3-4977-669d-935a434ee369
+    - !<own> eeb2011a-2cd9-40a5-5f45-08f3c4cbb97f
+    - !<own> c6b998de-4d43-4e3a-75d8-81dc8eefec28
+    - !<own> e0a38b07-78b1-4cf9-637e-dcbfbe445689
+    - !<own> 55676c51-3f7c-4b49-4d03-01bcb7b41f0d
+    - !<own> dd8df47a-c23c-4e68-7d06-c787302d8907
+    - !<own> 3b678831-c8ed-4b0f-6cc3-0eb25a58865c
+    - !<own> 4ff72425-1eab-42e0-6895-7f2ea7409ce3
+    - !<own> 4ae777ad-d5db-466b-7956-7da8ab34f9ab
+    - !<own> 6ab5975a-6930-4293-597d-bcc12df3ceb6
+    - !<own> 7acb60b1-edc2-43c3-472f-4b829c0b7429
+    - !<own> 499c775c-763b-444b-7576-f537400846bc
+    - !<own> 90148231-3370-4187-591a-a950ec2d4797
+  Components:
+    []
+- !<SceneObject/6ab5975a-6930-4293-597d-bcc12df3ceb6>
+  PrefabRemaps:
+    []
+  Name: Frozen salt pearl.004
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: -1.161965, y: 0.120000, z: 0.144560}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 0.250000, y: 0.120000, z: 0.160000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 29c34fe2-c8bf-4756-4244-05be21de860e
+- !<RenderMeshVisual/6d5f839a-0bd2-454b-42d4-69b8bb8d5bf5>
+  PrefabRemaps:
+    []
+  Name: Sphere.004
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 9b1bf07f-08f7-4f04-912a-d73165f31a33
+  Mesh: !<reference> 021f33ca-f85c-4917-b065-ac120f5e7f80
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<RenderMeshVisual/6e74f4c9-937c-476f-7272-5d723dbbe3c0>
+  PrefabRemaps:
+    []
+  Name: Cleaved ice prism.006
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 9b1bf07f-08f7-4f04-912a-d73165f31a33
+  Mesh: !<reference> 904e7532-1848-42c3-8ec4-14e1ce1a8d03
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<RenderMeshVisual/6ed7f638-4b42-466a-5ec5-0c61e60673df>
+  PrefabRemaps:
+    []
+  Name: Sphere.008
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 9b1bf07f-08f7-4f04-912a-d73165f31a33
+  Mesh: !<reference> f8da0c10-7652-4758-8a9b-832dab49af04
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<RenderMeshVisual/711f6b22-4df2-4475-4a32-2baea6c94b8a>
+  PrefabRemaps:
+    []
+  Name: Cleaved ice prism.008
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 9b1bf07f-08f7-4f04-912a-d73165f31a33
+  Mesh: !<reference> 3361d3dd-30b9-46b6-be51-ee8bb568bac5
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/71789865-d090-4331-43df-f51a8c01b516>
+  PrefabRemaps:
+    []
+  Name: Cleaved ice prism.005
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 96b013d0-b5e1-4d0d-7043-996b58393ef9
+    - !<own> bec73d44-7697-4a2e-6c20-553e47b4b379
+    - !<own> fe362801-6934-474f-55bf-f6117d76df15
+- !<RenderMeshVisual/76bad129-570a-4e96-4dee-ddf741c77efb>
+  PrefabRemaps:
+    []
+  Name: Cleaved ice prism
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> fae5151a-fae7-4a60-a4c1-22ff868c038e
+  Mesh: !<reference> e6920a01-cb16-4708-a008-62f54818d371
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<RenderMeshVisual/76f62fcb-d314-453a-791d-b91eeeb5fcb2>
+  PrefabRemaps:
+    []
+  Name: Cleaved ice prism.011
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 9b1bf07f-08f7-4f04-912a-d73165f31a33
+  Mesh: !<reference> c99fae21-68c2-452f-9b71-01dc796ae360
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/7841c449-68a3-4977-669d-935a434ee369>
+  PrefabRemaps:
+    []
+  Name: Cleaved ice prism.007
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 05322eb4-c1b8-45ef-70c7-32aca644aaee
+    - !<own> c1f1084b-8c81-4970-6bca-90cab7d03cf1
+    - !<own> 78455a66-ef2b-4eac-53cc-c00d18063bd2
+- !<RenderMeshVisual/78455a66-ef2b-4eac-53cc-c00d18063bd2>
+  PrefabRemaps:
+    []
+  Name: Cleaved ice prism.007
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> e6a37f3c-a04b-4c93-8beb-915eb6e3bda8
+  Mesh: !<reference> 17dbeeff-c03f-4722-8884-5b31d670cb46
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<RenderMeshVisual/79f9e57d-6fa9-4348-444b-3a3e4bcb2c31>
+  PrefabRemaps:
+    []
+  Name: Cleaved ice prism.003
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> fae5151a-fae7-4a60-a4c1-22ff868c038e
+  Mesh: !<reference> 2d6b78d6-3b41-4066-a74e-892ea83fbfdd
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/7acb60b1-edc2-43c3-472f-4b829c0b7429>
+  PrefabRemaps:
+    []
+  Name: Frozen salt pearl.005
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.995621, y: 0.120000, z: 0.445496}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 0.250000, y: 0.120000, z: 0.160000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 9988f481-4160-4d0a-69c0-5518a28ba58c
+- !<RenderMeshVisual/7c8e65ce-4218-409a-62bc-cb8733e711fd>
+  PrefabRemaps:
+    []
+  Name: Cleaved ice prism.009
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> fae5151a-fae7-4a60-a4c1-22ff868c038e
+  Mesh: !<reference> 5cb2df38-e2e0-4bbd-8c92-18ae4293ef8a
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<RenderMeshVisual/83efd5df-d7de-4fa7-65a4-36a38226de55>
+  PrefabRemaps:
+    []
+  Name: Cleaved ice prism.011
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> fae5151a-fae7-4a60-a4c1-22ff868c038e
+  Mesh: !<reference> d0351d12-f204-4364-a678-736a4756ed6e
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/8aab68a5-2273-49b3-5d41-c7ae04215e6c>
+  PrefabRemaps:
+    []
+  Name: Scene
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> 679480cc-3f00-4c83-7514-be2dedf15839
+  Components:
+    []
+- !<RenderMeshVisual/8cc6744c-48de-4625-56d7-9ba85cb9a9d3>
+  PrefabRemaps:
+    []
+  Name: Sphere.007
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 9b1bf07f-08f7-4f04-912a-d73165f31a33
+  Mesh: !<reference> 477acfce-3f7c-4a1f-a57c-f046b928670d
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/8cfd3920-4b52-461e-69d9-42574f190b71>
+  PrefabRemaps:
+    []
+  Name: Cleaved ice prism.003
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 79f9e57d-6fa9-4348-444b-3a3e4bcb2c31
+    - !<own> eb16d28e-097c-4417-50f6-b08e6aeb99b5
+    - !<own> 151177dd-1bed-4150-4748-0b52a9350298
+- !<SceneObject/90148231-3370-4187-591a-a950ec2d4797>
+  PrefabRemaps:
+    []
+  Name: Frozen salt pearl.007
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: -0.543894, y: 0.120000, z: 0.736574}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 0.250000, y: 0.120000, z: 0.160000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 6ed7f638-4b42-466a-5ec5-0c61e60673df
+- !<RenderMeshVisual/9297bf9b-ba73-4013-7e24-425927305b3e>
+  PrefabRemaps:
+    []
+  Name: Cleaved ice prism.010
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> fae5151a-fae7-4a60-a4c1-22ff868c038e
+  Mesh: !<reference> ab127d8f-35dc-4741-a5cc-cf76955c72ba
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<RenderMeshVisual/96b013d0-b5e1-4d0d-7043-996b58393ef9>
+  PrefabRemaps:
+    []
+  Name: Cleaved ice prism.005
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> fae5151a-fae7-4a60-a4c1-22ff868c038e
+  Mesh: !<reference> ba752622-86e1-4c2d-8a65-c23636624c22
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<RenderMeshVisual/97588281-c7e8-4658-6683-eb4e96d01030>
+  PrefabRemaps:
+    []
+  Name: Cleaved ice prism.011
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> e6a37f3c-a04b-4c93-8beb-915eb6e3bda8
+  Mesh: !<reference> 8a06fdf2-488d-445b-8242-119bb7800dd2
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<RenderMeshVisual/9988f481-4160-4d0a-69c0-5518a28ba58c>
+  PrefabRemaps:
+    []
+  Name: Sphere.006
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 9b1bf07f-08f7-4f04-912a-d73165f31a33
+  Mesh: !<reference> fe02ca9d-43ef-403f-871d-a930392daa69
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<RenderMeshVisual/a1a66ac3-59ca-481e-4c6e-e664a9c45de9>
+  PrefabRemaps:
+    []
+  Name: Cleaved ice prism.001
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> e6a37f3c-a04b-4c93-8beb-915eb6e3bda8
+  Mesh: !<reference> 359efb0c-528b-48f7-8910-3c64fb8bece5
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<RenderMeshVisual/a831111b-2fdf-4699-6307-4f0911a43a08>
+  PrefabRemaps:
+    []
+  Name: Sphere.003
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 9b1bf07f-08f7-4f04-912a-d73165f31a33
+  Mesh: !<reference> 1aa58e61-cb94-49f8-8a00-0b5b348fc24a
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<RenderMeshVisual/a903778b-6ac5-4c05-64f1-941d50cf4f25>
+  PrefabRemaps:
+    []
+  Name: Cleaved ice prism.004
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 9b1bf07f-08f7-4f04-912a-d73165f31a33
+  Mesh: !<reference> 4d696c9e-be06-46a5-a7b4-b00fce9ca88b
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/b1047b0e-83ad-4bcb-48c9-28b2af3a5323>
+  PrefabRemaps:
+    []
+  Name: Cleaved ice prism
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 76bad129-570a-4e96-4dee-ddf741c77efb
+    - !<own> cb5b003f-f9ec-458f-699c-b15f1fc00183
+    - !<own> c7154642-ca7c-4b16-4d72-929c645f1c95
+- !<RenderMeshVisual/b81f03cb-5d78-4258-7913-16a1224dfdba>
+  PrefabRemaps:
+    []
+  Name: Cleaved ice prism.001
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 9b1bf07f-08f7-4f04-912a-d73165f31a33
+  Mesh: !<reference> 940bcfc9-739c-4d1d-b072-2879e1cb10e7
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/be2747d2-b765-4388-4e76-17f650692683>
+  PrefabRemaps:
+    []
+  Name: Cleaved ice prism.001
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> fa16fac9-665a-4784-58ee-343d56dec23e
+    - !<own> b81f03cb-5d78-4258-7913-16a1224dfdba
+    - !<own> a1a66ac3-59ca-481e-4c6e-e664a9c45de9
+- !<RenderMeshVisual/bec73d44-7697-4a2e-6c20-553e47b4b379>
+  PrefabRemaps:
+    []
+  Name: Cleaved ice prism.005
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 9b1bf07f-08f7-4f04-912a-d73165f31a33
+  Mesh: !<reference> a62305b5-9de8-442b-b7cf-ec62bac8eb4b
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<RenderMeshVisual/c1f1084b-8c81-4970-6bca-90cab7d03cf1>
+  PrefabRemaps:
+    []
+  Name: Cleaved ice prism.007
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 9b1bf07f-08f7-4f04-912a-d73165f31a33
+  Mesh: !<reference> ee0cc377-192e-4497-b0ef-368829f915ef
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/c6b998de-4d43-4e3a-75d8-81dc8eefec28>
+  PrefabRemaps:
+    []
+  Name: Cleaved ice prism.009
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 7c8e65ce-4218-409a-62bc-cb8733e711fd
+    - !<own> 28273748-7fee-4435-4cbf-f98629549248
+    - !<own> 636c2693-b0f4-4c4b-6fac-70feb3f456d7
+- !<RenderMeshVisual/c7154642-ca7c-4b16-4d72-929c645f1c95>
+  PrefabRemaps:
+    []
+  Name: Cleaved ice prism
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> e6a37f3c-a04b-4c93-8beb-915eb6e3bda8
+  Mesh: !<reference> 5bb09a04-3548-47e2-99ce-8ef34c48a6a1
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<RenderMeshVisual/cb5b003f-f9ec-458f-699c-b15f1fc00183>
+  PrefabRemaps:
+    []
+  Name: Cleaved ice prism
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 9b1bf07f-08f7-4f04-912a-d73165f31a33
+  Mesh: !<reference> c53620fb-081d-4008-a07f-cc106cc5962b
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<RenderMeshVisual/cf6afc1f-3c57-41be-5e79-382509dbd4f4>
+  PrefabRemaps:
+    []
+  Name: Cleaved ice prism.002
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> e6a37f3c-a04b-4c93-8beb-915eb6e3bda8
+  Mesh: !<reference> 2d1dc982-0c3f-479a-8bcf-2e788e2b40ce
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/d3686d18-77d8-4a41-7b45-8959d80521cb>
+  PrefabRemaps:
+    []
+  Name: Cleaved ice prism.002
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 056aa537-6329-41b4-6919-525490b0e46b
+    - !<own> 335ef4d9-20ab-4849-563a-08ab09a94115
+    - !<own> cf6afc1f-3c57-41be-5e79-382509dbd4f4
+- !<SceneObject/d6612530-6c36-459f-54d2-e3ae8457fc64>
+  PrefabRemaps:
+    []
+  Name: Scenes
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> 8aab68a5-2273-49b3-5d41-c7ae04215e6c
+  Components:
+    []
+- !<SceneObject/dd8df47a-c23c-4e68-7d06-c787302d8907>
+  PrefabRemaps:
+    []
+  Name: Frozen salt pearl
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 1.180000, y: 0.120000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 0.250000, y: 0.120000, z: 0.160000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 0b74f9c4-bb75-4a9a-7e07-60071bf6d451
+- !<SceneObject/e0a38b07-78b1-4cf9-637e-dcbfbe445689>
+  PrefabRemaps:
+    []
+  Name: Cleaved ice prism.010
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 9297bf9b-ba73-4013-7e24-425927305b3e
+    - !<own> fdeb05da-7bef-4c40-55be-efb66440e85a
+    - !<own> 4df08477-6d3c-4ee1-654f-77b87fcc3a28
+- !<ObjectPrefabAssetData/e4134b65-2470-435f-83d1-64d86596ffa8>
+  Prototype: !<ObjectOwner/6ab17305-24e6-4a7e-9312-637fb9374fd1>
+    PackagePath: ""
+    objects:
+      - !<own> f5448f2d-f682-4cae-5eb0-8b91291b198a
+- !<RenderMeshVisual/eb16d28e-097c-4417-50f6-b08e6aeb99b5>
+  PrefabRemaps:
+    []
+  Name: Cleaved ice prism.003
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 9b1bf07f-08f7-4f04-912a-d73165f31a33
+  Mesh: !<reference> 52b08891-0017-478e-b158-f46d03e898a6
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/eeb2011a-2cd9-40a5-5f45-08f3c4cbb97f>
+  PrefabRemaps:
+    []
+  Name: Cleaved ice prism.008
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 505fdf30-2dd9-4a2b-40a4-4883fcc9e39a
+    - !<own> 711f6b22-4df2-4475-4a32-2baea6c94b8a
+    - !<own> 29671d17-7946-4f97-4812-f75d52526b5e
+- !<SceneObject/f5448f2d-f682-4cae-5eb0-8b91291b198a>
+  PrefabRemaps:
+    []
+  Name: glacial-casing
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 100.000000, y: 100.000000, z: 100.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> d6612530-6c36-459f-54d2-e3ae8457fc64
+  Components:
+    []
+- !<RenderMeshVisual/f65beea9-1e36-4073-4ea5-bd1e9a89cf5b>
+  PrefabRemaps:
+    []
+  Name: Cleaved ice prism.006
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> fae5151a-fae7-4a60-a4c1-22ff868c038e
+  Mesh: !<reference> 0a80c4c1-03a0-460d-b0e7-b71da1ca3527
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<RenderMeshVisual/fa16fac9-665a-4784-58ee-343d56dec23e>
+  PrefabRemaps:
+    []
+  Name: Cleaved ice prism.001
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> fae5151a-fae7-4a60-a4c1-22ff868c038e
+  Mesh: !<reference> a2eb5cb2-7607-4764-b2db-f88e0dae46aa
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<RenderMeshVisual/fdeb05da-7bef-4c40-55be-efb66440e85a>
+  PrefabRemaps:
+    []
+  Name: Cleaved ice prism.010
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 9b1bf07f-08f7-4f04-912a-d73165f31a33
+  Mesh: !<reference> 33530182-74ba-47b9-8d49-6eff61770763
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<RenderMeshVisual/fe362801-6934-474f-55bf-f6117d76df15>
+  PrefabRemaps:
+    []
+  Name: Cleaved ice prism.005
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> e6a37f3c-a04b-4c93-8beb-915eb6e3bda8
+  Mesh: !<reference> be1488e4-b6ad-420e-8259-8e55ddc42345
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}

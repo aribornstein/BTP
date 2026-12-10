@@ -1,0 +1,752 @@
+- !<AssetImportMetadata/41626282-90fa-49b7-916d-d4492634ab5d>
+  ImportedAssetIds:
+    .hidden/Brass: !<reference> 2414a31d-c24b-440b-8bab-c3678bbbb007
+    0878b6173838d729: !<reference> fe56f7bf-fc54-4957-9b72-5951c6d778f9
+    26ba073d67b9d0dd: !<reference> b0579ade-6d00-497a-945e-ba5a944be10b
+    2bff3150fdd07309: !<reference> debf91b4-b1d6-41aa-a747-c7c86b0286ff
+    2c82d1168b8c9217: !<reference> 09429ba1-c6ec-4cbf-a5e6-b022688d2e55
+    34f16b9214805a2c: !<reference> f4c22d4c-c07c-45bd-a604-487d636ff2b1
+    48e26b887c168bee: !<reference> 748ae6df-7e6a-44db-8f9f-5490f6cbc9d8
+    507babb53b6e9880: !<reference> d546e886-d270-42f4-9c8b-c97f706527f6
+    56ad584c61553626: !<reference> 8388603a-55d4-4538-8744-dfb0a3ed6134
+    61ecfa15c1d8ecb1: !<reference> c46ed957-a387-442b-84b2-5688a3ae5745
+    657c264db4d38ac9: !<reference> 4fd30741-7ede-4211-90f8-18169e31b255
+    66f3a73548552290: !<reference> c21f4550-6b55-4203-938a-0d813c9f32b0
+    84ee848b9cfb2ecd: !<reference> 4caa5b79-3d25-4aeb-a698-87bd852d3c0e
+    86d12039d8e2fbe9: !<reference> c3f6a2fc-3411-4281-842b-a743306ab250
+    88ab437fd121cc69: !<reference> 409777f3-5a86-4f93-a9fe-8d22d0ef9b7e
+    8b526143058dafb0: !<reference> de6afd24-e5a2-45b7-b026-c43a84355949
+    8f1e120c9d93d58a: !<reference> 8d9888f5-f8fc-4128-bfd2-c95dd51d7b41
+    9269f673639f6eb3: !<reference> 304fdaaf-c598-4bae-9afa-a06b3e9f33d2
+    93f6862de1d9ac96: !<reference> f13ae3b3-1324-49a3-89d4-06af6a98454b
+    9aa6b2392eef0d8c: !<reference> 6a447731-4119-4ecd-b575-90c3d3cc2a9c
+    9f5c714e5506c05f: !<reference> becee30f-c0eb-46e7-8549-32ae0aaf46d1
+    Materials/Brass: !<reference> 2491ace6-3f9b-4244-92bf-64306e3c85ef
+    Materials/Brass|Brass|GraphPassInfo: !<reference> d012f6e5-cd96-41c1-aa62-9a7c327d89eb
+    Materials/Oil-darkized casting: !<reference> ce7d8c42-4e66-4eed-b6b7-2fd2561c30fc
+    Materials/Oil-darkized casting|Oil-darkized casting|GraphPassInfo: !<reference> 53ecb928-9f8c-462f-b011-661df15b7045
+    Meshes/Cast spoke: !<reference> 956b6548-55c3-43c7-a1e9-2682e45220fd
+    Meshes/Cast spoke.001: !<reference> e50343dd-0d15-40c3-ac9b-3dd78dc7581e
+    Meshes/Cast spoke.002: !<reference> cae6fddd-08d2-4b36-8992-deecff2d56d4
+    Meshes/Cast spoke.003: !<reference> 01fbd77d-4262-4e3f-b4ef-b44ff5fc415d
+    Meshes/Cast spoke.004: !<reference> 8bc3f07d-4fdf-4b0b-b3aa-2018576448db
+    Meshes/Cast spoke.005: !<reference> c1686007-ce05-445d-9b07-5b7b905a9fe0
+    Meshes/Cone.002: !<reference> 559ac679-c1fb-42f9-8919-9def67cf364f
+    Meshes/Cone.003: !<reference> f8a6a12c-644d-4f85-a3ff-1e7a1d736196
+    Meshes/Cube: !<reference> 225ef9cb-a549-4672-a34b-a70c62070222
+    Meshes/Six-spoke handwheel: !<reference> 7d459a38-8e72-42ea-a528-90a58bce00b6
+    Meshes/Sphere.009: !<reference> 090cf528-df1d-44e4-a22f-c5347e58cd2d
+    Meshes/Sphere.010: !<reference> 6ba55474-7911-4f15-9b97-f7644d015618
+    Meshes/Sphere.011: !<reference> eb8265d8-5dcd-47a7-aa18-bfb3cfe2b9cd
+    Meshes/Sphere.012: !<reference> def009de-1b8a-4f29-ae8f-c5a2d9471b3e
+    Meshes/Sphere.013: !<reference> 5fcd0f74-0cef-4cb9-b056-2b8cc6b5e3eb
+    Meshes/Sphere.014: !<reference> 00c530c3-a673-4ab1-a3ae-ad0a33f5e9f9
+    Scene: !<reference> 5cd47578-30d2-4cd1-89d0-bafe22d22776
+    Textures/brass: !<reference> 14328782-1290-41f3-89b0-4f463fc696d0
+    abe69321e2d71924: !<reference> 44d45e31-cae7-4efb-acab-ea0955069dd1
+    b57f278b8ceb7d30: !<reference> 5123ae77-6e1d-43c2-bb1a-53e5448a7fe5
+    bce53233c3baede0: !<reference> 5cc0f1eb-4bcc-48dd-aa83-45e67f410480
+    c002af4c6b41d3d9: !<reference> 44155e6c-c1f0-4565-b6f0-98bca0d09167
+    c0534aef2e17f10f: !<reference> 4ed4a360-3fb2-4a77-b27a-6d7c132c869e
+    c26fdc31fec7f80c: !<reference> 550591c0-c951-42dd-8be3-01cf096cde7a
+    c28a318887cf18a2: !<reference> 86507a78-82fe-43dc-9ea2-3c5804b4c9ae
+    c39b5a378c92045c: !<reference> 84f19eed-ee0c-49db-9dec-b490ad78fc91
+    c3e3c44aa4c8c0e0: !<reference> 95f42d08-c556-4269-8575-0c9f738ba42a
+    c40724f7f9059f29: !<reference> da7a05e9-ddef-463f-b85f-f39a82d0b16a
+    c448595be415a012: !<reference> 19538013-5e7d-4ab0-85c8-a5a41599c8dd
+    cc287cd2ee629479: !<reference> b6a813a1-1f16-4ad3-a413-2834e39d737d
+    cc94f25627661878: !<reference> 63a5ffef-5445-41e7-92f9-84f3c768415a
+    cebfbc723fa625d7: !<reference> 58dee20f-22df-4935-a8a5-32d7bb8215b0
+    d1eedfd826aad650: !<reference> 36440e1a-7867-495f-aaaf-d8c775755850
+    e6a869f6d6c9b178: !<reference> 0aa879ab-161a-46e5-975e-db9f561ca08c
+    f76d225fecb1f7f9: !<reference> d21e2bd3-daad-49bf-b584-1b813fbd30f9
+  ImporterName: GltfImporter
+  PrimaryAsset: !<reference> 5cd47578-30d2-4cd1-89d0-bafe22d22776
+  PackageType: LegacyPackage
+  LegacyPackagePolicy: CanBeUnpackedTransparent
+  ExtraData:
+    {}
+  AssetDataMap:
+    Scene: !<own> bb107e6b-52d1-4f74-956b-ef99f4badba9
+  DependentFiles:
+    []
+  ImporterSettings: !<GltfImporterSettings>
+    UseLegacyImporter: false
+    WithMaterials: true
+    NamingConvention: ByCategorySanitizeV2
+    PersistentIdGenerationAlgorithm: DescriptorBasedV2
+    AnimationCurveOptimization: true
+    CustomAnimationSamplingRate: 30.000000
+    ImportVertexColor: true
+    ImportTangents: true
+    ImportMorphTargetAnimation: true
+    ConvertMetersToCentimeters: true
+    RegenerateTangents: false
+    OptimizeMesh: true
+  CompressionSettings: !<ComplexCompressionSettings>
+    Presets:
+      None Compression: !<FileCompressionSettings>
+        {}
+      Performance Compression: !<PerformanceCompressionSettings>
+        Level: Medium
+        Mipmap: false
+    ExtensionMappings:
+      mesh: None Compression
+      png: Performance Compression
+    Overrides:
+      {}
+- !<SceneObject/09429ba1-c6ec-4cbf-5a19-4fdd9772d1aa>
+  PrefabRemaps:
+    []
+  Name: Brass heat valve
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 0.010000, y: 0.010000, z: 0.010000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> c3f6a2fc-3411-4281-7bd4-58bccf954daf
+    - !<own> 44d45e31-cae7-4efb-5354-15f6aaf9622e
+    - !<own> f13ae3b3-1324-49a3-762b-f9509567bab4
+  Components:
+    []
+- !<SceneObject/0aa879ab-161a-46e5-68a1-2460a9e35f73>
+  PrefabRemaps:
+    []
+  Name: Cast spoke.003
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 95f42d08-c556-4269-7a8a-f3608c745bd5
+- !<RenderMeshVisual/19538013-5e7d-4ab0-7a37-5a5bea663722>
+  PrefabRemaps:
+    []
+  Name: Cast spoke.005
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 2491ace6-3f9b-4244-92bf-64306e3c85ef
+  Mesh: !<reference> c1686007-ce05-445d-9b07-5b7b905a9fe0
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<RenderMeshVisual/304fdaaf-c598-4bae-6505-5f94c160cc2d>
+  PrefabRemaps:
+    []
+  Name: Sphere.012
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 2491ace6-3f9b-4244-92bf-64306e3c85ef
+  Mesh: !<reference> def009de-1b8a-4f29-ae8f-c5a2d9471b3e
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<RenderMeshVisual/36440e1a-7867-495f-5550-27388a8aa7af>
+  PrefabRemaps:
+    []
+  Name: Cube
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> ce7d8c42-4e66-4eed-b6b7-2fd2561c30fc
+  Mesh: !<reference> 225ef9cb-a549-4672-a34b-a70c62070222
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/409777f3-5a86-4f93-5601-72dd2f106481>
+  PrefabRemaps:
+    []
+  Name: Scenes
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> 4fd30741-7ede-4211-6f07-e7e961ce4daa
+  Components:
+    []
+- !<RenderMeshVisual/44155e6c-c1f0-4565-490f-67435f2f6e98>
+  PrefabRemaps:
+    []
+  Name: Sphere.009
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 2491ace6-3f9b-4244-92bf-64306e3c85ef
+  Mesh: !<reference> 090cf528-df1d-44e4-a22f-c5347e58cd2d
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/44d45e31-cae7-4efb-5354-15f6aaf9622e>
+  PrefabRemaps:
+    []
+  Name: Pivot - heat valve wheel
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 1.480000, z: 0.300000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> 4caa5b79-3d25-4aeb-5967-78427ad2c3f1
+    - !<own> 8d9888f5-f8fc-4128-402d-36a22ae284be
+    - !<own> 63a5ffef-5445-41e7-6d06-7b0c3897bea5
+    - !<own> 0aa879ab-161a-46e5-68a1-2460a9e35f73
+    - !<own> debf91b4-b1d6-41aa-58b8-383794fd7900
+    - !<own> 6a447731-4119-4ecd-4a8a-6f3c2c33d563
+    - !<own> 5cc0f1eb-4bcc-48dd-557c-ba1980befb7f
+    - !<own> fe56f7bf-fc54-4957-648d-a6ae39288706
+    - !<own> 8388603a-55d4-4538-78bb-204f5c129ecb
+    - !<own> d546e886-d270-42f4-6374-36808f9ad809
+    - !<own> d21e2bd3-daad-49bf-4a7b-e47ec042cf06
+    - !<own> becee30f-c0eb-46e7-7ab6-cd51f550b92e
+    - !<own> 4ed4a360-3fb2-4a77-4d85-9283ecd37961
+    - !<own> 5123ae77-6e1d-43c2-44e5-ac1abb75801a
+  Components:
+    []
+- !<SceneObject/4caa5b79-3d25-4aeb-5967-78427ad2c3f1>
+  PrefabRemaps:
+    []
+  Name: Cast spoke
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 58dee20f-22df-4935-575a-cd28447dea4f
+- !<SceneObject/4ed4a360-3fb2-4a77-4d85-9283ecd37961>
+  PrefabRemaps:
+    []
+  Name: Wheel joint.004
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: -0.610000, y: -1.056551, z: 0.195000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 0.150000, y: 0.150000, z: 0.105000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> f4c22d4c-c07c-45bd-59fb-b7829c900d4e
+- !<SceneObject/4fd30741-7ede-4211-6f07-e7e961ce4daa>
+  PrefabRemaps:
+    []
+  Name: Scene
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> 09429ba1-c6ec-4cbf-5a19-4fdd9772d1aa
+  Components:
+    []
+- !<SceneObject/5123ae77-6e1d-43c2-44e5-ac1abb75801a>
+  PrefabRemaps:
+    []
+  Name: Wheel joint.005
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.610000, y: -1.056551, z: 0.195000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 0.150000, y: 0.150000, z: 0.105000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> c46ed957-a387-442b-7b4d-a9775c51a8ba
+- !<RenderMeshVisual/550591c0-c951-42dd-741c-fe30f6932185>
+  PrefabRemaps:
+    []
+  Name: Cone.003
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 2491ace6-3f9b-4244-92bf-64306e3c85ef
+  Mesh: !<reference> f8a6a12c-644d-4f85-a3ff-1e7a1d736196
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<RenderMeshVisual/58dee20f-22df-4935-575a-cd28447dea4f>
+  PrefabRemaps:
+    []
+  Name: Cast spoke
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 2491ace6-3f9b-4244-92bf-64306e3c85ef
+  Mesh: !<reference> 956b6548-55c3-43c7-a1e9-2682e45220fd
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/5cc0f1eb-4bcc-48dd-557c-ba1980befb7f>
+  PrefabRemaps:
+    []
+  Name: Hexagonal hub
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.145000}
+    Rotation: {x: 90.000000, y: -0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 550591c0-c951-42dd-741c-fe30f6932185
+- !<SceneObject/63a5ffef-5445-41e7-6d06-7b0c3897bea5>
+  PrefabRemaps:
+    []
+  Name: Cast spoke.002
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> da7a05e9-ddef-463f-47a0-0c657d2f4e95
+- !<SceneObject/6a447731-4119-4ecd-4a8a-6f3c2c33d563>
+  PrefabRemaps:
+    []
+  Name: Cast spoke.005
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 19538013-5e7d-4ab0-7a37-5a5bea663722
+- !<RenderMeshVisual/748ae6df-7e6a-44db-7060-ab6f09343627>
+  PrefabRemaps:
+    []
+  Name: Sphere.011
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 2491ace6-3f9b-4244-92bf-64306e3c85ef
+  Mesh: !<reference> eb8265d8-5dcd-47a7-aa18-bfb3cfe2b9cd
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/8388603a-55d4-4538-78bb-204f5c129ecb>
+  PrefabRemaps:
+    []
+  Name: Wheel joint
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 1.220000, y: 0.000000, z: 0.195000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 0.150000, y: 0.150000, z: 0.105000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 44155e6c-c1f0-4565-490f-67435f2f6e98
+- !<RenderMeshVisual/84f19eed-ee0c-49db-6213-4b6f5287036e>
+  PrefabRemaps:
+    []
+  Name: Cast spoke.004
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 2491ace6-3f9b-4244-92bf-64306e3c85ef
+  Mesh: !<reference> 8bc3f07d-4fdf-4b0b-b3aa-2018576448db
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<RenderMeshVisual/86507a78-82fe-43dc-615d-c3a7fb4b3651>
+  PrefabRemaps:
+    []
+  Name: Sphere.010
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 2491ace6-3f9b-4244-92bf-64306e3c85ef
+  Mesh: !<reference> 6ba55474-7911-4f15-9b97-f7644d015618
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/8d9888f5-f8fc-4128-402d-36a22ae284be>
+  PrefabRemaps:
+    []
+  Name: Cast spoke.001
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> b6a813a1-1f16-4ad3-5bec-d7cb1c628c82
+- !<RenderMeshVisual/95f42d08-c556-4269-7a8a-f3608c745bd5>
+  PrefabRemaps:
+    []
+  Name: Cast spoke.003
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 2491ace6-3f9b-4244-92bf-64306e3c85ef
+  Mesh: !<reference> 01fbd77d-4262-4e3f-b4ef-b44ff5fc415d
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/b0579ade-6d00-497a-6ba1-45a56bb41ef4>
+  PrefabRemaps:
+    []
+  Name: brass-heat-valve
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 100.000000, y: 100.000000, z: 100.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> 409777f3-5a86-4f93-5601-72dd2f106481
+  Components:
+    []
+- !<RenderMeshVisual/b6a813a1-1f16-4ad3-5bec-d7cb1c628c82>
+  PrefabRemaps:
+    []
+  Name: Cast spoke.001
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 2491ace6-3f9b-4244-92bf-64306e3c85ef
+  Mesh: !<reference> e50343dd-0d15-40c3-ac9b-3dd78dc7581e
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<ObjectPrefabAssetData/bb107e6b-52d1-4f74-956b-ef99f4badba9>
+  Prototype: !<ObjectOwner/58ad987d-02fb-46da-8c4d-180b7297bcff>
+    PackagePath: ""
+    objects:
+      - !<own> b0579ade-6d00-497a-6ba1-45a56bb41ef4
+- !<SceneObject/becee30f-c0eb-46e7-7ab6-cd51f550b92e>
+  PrefabRemaps:
+    []
+  Name: Wheel joint.003
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: -1.220000, y: 0.000000, z: 0.195000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 0.150000, y: 0.150000, z: 0.105000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 304fdaaf-c598-4bae-6505-5f94c160cc2d
+- !<RenderMeshVisual/c21f4550-6b55-4203-6c75-f27ec360cd4f>
+  PrefabRemaps:
+    []
+  Name: Cone.002
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> ce7d8c42-4e66-4eed-b6b7-2fd2561c30fc
+  Mesh: !<reference> 559ac679-c1fb-42f9-8919-9def67cf364f
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/c3f6a2fc-3411-4281-7bd4-58bccf954daf>
+  PrefabRemaps:
+    []
+  Name: Mounting shoe
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.220000, z: -0.170000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 36440e1a-7867-495f-5550-27388a8aa7af
+- !<RenderMeshVisual/c46ed957-a387-442b-7b4d-a9775c51a8ba>
+  PrefabRemaps:
+    []
+  Name: Sphere.014
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 2491ace6-3f9b-4244-92bf-64306e3c85ef
+  Mesh: !<reference> 00c530c3-a673-4ab1-a3ae-ad0a33f5e9f9
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/d21e2bd3-daad-49bf-4a7b-e47ec042cf06>
+  PrefabRemaps:
+    []
+  Name: Wheel joint.002
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: -0.610000, y: 1.056551, z: 0.195000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 0.150000, y: 0.150000, z: 0.105000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 748ae6df-7e6a-44db-7060-ab6f09343627
+- !<SceneObject/d546e886-d270-42f4-6374-36808f9ad809>
+  PrefabRemaps:
+    []
+  Name: Wheel joint.001
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.610000, y: 1.056551, z: 0.195000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 0.150000, y: 0.150000, z: 0.105000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 86507a78-82fe-43dc-615d-c3a7fb4b3651
+- !<RenderMeshVisual/da7a05e9-ddef-463f-47a0-0c657d2f4e95>
+  PrefabRemaps:
+    []
+  Name: Cast spoke.002
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 2491ace6-3f9b-4244-92bf-64306e3c85ef
+  Mesh: !<reference> cae6fddd-08d2-4b36-8992-deecff2d56d4
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<RenderMeshVisual/de6afd24-e5a2-45b7-4fd9-3bc57bcaa6b6>
+  PrefabRemaps:
+    []
+  Name: Six-spoke handwheel
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 2491ace6-3f9b-4244-92bf-64306e3c85ef
+  Mesh: !<reference> 7d459a38-8e72-42ea-a528-90a58bce00b6
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/debf91b4-b1d6-41aa-58b8-383794fd7900>
+  PrefabRemaps:
+    []
+  Name: Cast spoke.004
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 84f19eed-ee0c-49db-6213-4b6f5287036e
+- !<SceneObject/f13ae3b3-1324-49a3-762b-f9509567bab4>
+  PrefabRemaps:
+    []
+  Name: Rear mounting shaft
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 1.480000, z: -0.010000}
+    Rotation: {x: 90.000023, y: -0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> c21f4550-6b55-4203-6c75-f27ec360cd4f
+- !<RenderMeshVisual/f4c22d4c-c07c-45bd-59fb-b7829c900d4e>
+  PrefabRemaps:
+    []
+  Name: Sphere.013
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 2491ace6-3f9b-4244-92bf-64306e3c85ef
+  Mesh: !<reference> 5fcd0f74-0cef-4cb9-b056-2b8cc6b5e3eb
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/fe56f7bf-fc54-4957-648d-a6ae39288706>
+  PrefabRemaps:
+    []
+  Name: Six-spoke handwheel
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> de6afd24-e5a2-45b7-4fd9-3bc57bcaa6b6

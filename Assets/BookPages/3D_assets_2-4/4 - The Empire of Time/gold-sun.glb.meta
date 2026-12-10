@@ -1,0 +1,1121 @@
+- !<AssetImportMetadata/fb43c555-d343-4a80-b19a-b767ea9c4e4f>
+  ImportedAssetIds:
+    .hidden/Solar ochre: !<reference> bfb2f107-bcc1-4c25-9dd4-f75ee0cdff14
+    09e417e8285154b6: !<reference> b7742210-8322-4f7a-be57-7452e10d029d
+    187b70c7258f5782: !<reference> e38f5d67-0bd7-4b6f-b092-00b370db0fc2
+    19c7e5351b3f03da: !<reference> 2f254ee3-eb32-4328-aae9-e6c099bc3ee0
+    22178590054f091d: !<reference> fce890fc-75c5-41fd-9c61-f9ee0049a258
+    26ba073d67b9d0dd: !<reference> dcdcd068-5374-42dd-9b88-896e04c027c2
+    2b0043e3267b140a: !<reference> 09974d87-66e3-4036-8b41-49ca831b6a8c
+    2c86d5ae8cc0f012: !<reference> 8b6417a1-f8bf-4208-95f3-c452cafd41af
+    3201ef0caea57e1c: !<reference> cd20adcb-8e97-47d4-848b-72a18767d4ff
+    3dbcce4b4d5ab19b: !<reference> dea1c537-04d9-4673-be20-bd24ac5ed29e
+    3ec7f977621cd6bb: !<reference> d614901f-39a1-4852-a841-3b80ba127519
+    3f28ed9fe56b64ab: !<reference> 201d3899-e514-4a3d-8545-097152034c89
+    40ee505b0cc5729f: !<reference> eb61ec5a-fec4-4927-aee8-1eb355432b44
+    4483c4c0199a5a8e: !<reference> 267ce082-b969-4145-85d0-3c95c22196f6
+    4debcdf57ef13bc1: !<reference> 3c1b75d1-38b9-4559-b370-fd737ebf7b0b
+    4f67f54ced020e09: !<reference> 7a7d0f03-0649-4142-af99-b3553fc24ea0
+    52106b565c0b8f8c: !<reference> 2050828b-2d03-4591-8003-3db3e5c7cfac
+    57758fd53cd77a63: !<reference> f0c0690d-7029-44b4-8089-f41fba30bd70
+    57b9b154b8bc14d6: !<reference> dfdcff7c-50d4-4708-b6e4-b58d58421008
+    581cd766d4527f41: !<reference> 06686930-bf6a-4e88-9c0a-24c74739e333
+    60b88757cc2a55b1: !<reference> 4ceaf936-155b-4e31-abcc-836fed5302bb
+    657c264db4d38ac9: !<reference> 39335951-4476-4cc1-9c36-a792c9d49ada
+    6d9011c22a8e0089: !<reference> ea75edc6-f72c-4955-98cf-3e7c1cb93235
+    738cc5c9d0b42023: !<reference> 704553dd-f153-4c52-8a72-984b487e76c9
+    745f383f97c9be00: !<reference> f9cb73d9-0706-496e-b73f-3717476dd13d
+    77d2cfcdb8d08052: !<reference> a3458081-2fe3-479f-8b5b-f99fc5d7b5e7
+    7ac11025d00d897b: !<reference> c1faa6c5-fef2-417c-b37e-0e3400c17095
+    7de174f16dedf535: !<reference> 576e2d0f-c908-44db-839b-bec9eaecbdbd
+    80340ce4ebd57c6a: !<reference> a919ac12-0a00-4831-90d5-d2b5a2ccacd2
+    8789d7f92e494b6e: !<reference> b3ce3d81-87c0-49a5-a3b0-0bfcdafb1065
+    882ca72ce13b5086: !<reference> c94c68bf-07dc-4a71-93fa-2bd32e196e04
+    88783386f845a69c: !<reference> 43aecc8f-dfd2-4fa8-91ed-3bba0924a89e
+    88ab437fd121cc69: !<reference> c9ba9c49-af39-4ea5-84e1-55d06c150e30
+    8c4810278f981e0f: !<reference> 60475571-0522-4c8c-a1ac-8a9745c4486f
+    8d80020ad2802371: !<reference> c942adf5-bfcd-44cf-a8c3-9ec5758f58c5
+    913506829c20c008: !<reference> 4b853fe0-88e6-41bc-8910-211834a20af1
+    984ff092434a9b69: !<reference> b5a29165-8982-42f8-b29a-586abbd25dff
+    9f3ee149fd9d7a48: !<reference> d33b2b1f-b2da-4baa-a297-80968124fc98
+    Materials/Solar ochre: !<reference> ebcf33cc-2b80-4567-ba1f-753bb756065d
+    Materials/Solar ochre|Solar ochre|GraphPassInfo: !<reference> ce051efb-20e3-4ac2-8036-5b9ec51384d9
+    Materials/Sunlit glaze: !<reference> b7a5cde9-a97e-464f-af0e-5fd8620fb791
+    Materials/Sunlit glaze|Sunlit glaze|GraphPassInfo: !<reference> c1bf63c2-478a-4c4b-a4cd-364973def76f
+    Meshes/Gold solar rim: !<reference> d71793e9-3471-4beb-9b93-5eeacb2b75c5
+    Meshes/Sphere.036: !<reference> 9a2a0505-bad7-443e-bbe4-e21dddac3bbd
+    Meshes/Tapered sunray: !<reference> f9ecdde0-b73a-43f1-9b31-6d0a37c3a0fa
+    Meshes/Tapered sunray.001: !<reference> 8d4ed043-4bc5-4b2f-934a-cf617d1bc489
+    Meshes/Tapered sunray.002: !<reference> 46f4709a-e9b3-4af1-82de-c601967c6e5c
+    Meshes/Tapered sunray.003: !<reference> ca7cea16-c27f-4fae-8e06-85b590847f72
+    Meshes/Tapered sunray.004: !<reference> 5a22f88a-8184-4890-a8de-290e1349c32a
+    Meshes/Tapered sunray.005: !<reference> 5df2d830-18c1-4e5d-8f96-31027f120992
+    Meshes/Tapered sunray.006: !<reference> e0203e4c-cc64-414c-8fc5-764bdbac4ce8
+    Meshes/Tapered sunray.007: !<reference> 1c932f5c-3496-4901-9ef0-17c690fde0c3
+    Meshes/Tapered sunray.008: !<reference> 7976af6e-f3c9-4821-bf9b-4b25d40a15be
+    Meshes/Tapered sunray.009: !<reference> aca1d770-e4f1-4769-a40e-2e9ce45144d0
+    Meshes/Tapered sunray.010: !<reference> 9f5773fb-57e6-487e-a250-dbf114317416
+    Meshes/Tapered sunray.011: !<reference> 40338780-b33c-4244-99e3-ca1898252ae4
+    Meshes/Tapered sunray.012: !<reference> f7b4b8c9-8ed9-41d0-a30e-d55ddbdf1299
+    Meshes/Tapered sunray.013: !<reference> 38d8078c-e46e-4858-8533-c2a2e2eabad7
+    Meshes/Tapered sunray.014: !<reference> 6a8edf5c-5073-4c6b-b836-588f4cfefbba
+    Meshes/Tapered sunray.015: !<reference> 8e601c3f-7940-4aa8-a77f-d9d73e1b546a
+    Meshes/Tapered sunray.016: !<reference> ddec20a8-f0ad-4fe4-b8d7-670759d257fc
+    Meshes/Tapered sunray.017: !<reference> b59fa3ae-d036-4200-a5c8-24e2db7b2fa0
+    Meshes/Tapered sunray.018: !<reference> 9dcc558e-b0d8-40c6-b5a0-c17d99518f46
+    Meshes/Tapered sunray.019: !<reference> fb96b8b4-5e93-4202-a512-9d8c4957d32c
+    Meshes/Tapered sunray.020: !<reference> 8cf06779-6489-44f1-8ec9-4af6c4cb4ca6
+    Meshes/Tapered sunray.021: !<reference> 62df5002-6ffd-48e2-a6f4-f8a8bd5d049c
+    Meshes/Tapered sunray.022: !<reference> 7753eb10-6e42-4767-b560-93bed4f05423
+    Meshes/Tapered sunray.023: !<reference> 6a33d86d-396d-499a-ba55-0675770aec89
+    Scene: !<reference> 16fbd088-2b4e-42ab-9ed1-5ad760ec4de4
+    ae04b32b9cce2856: !<reference> 76646926-8fd9-4e20-be62-dcf8de490032
+    b807d63769013681: !<reference> ea532066-02f0-4bd3-bbc9-4c95ce5f7a54
+    bed2c81d08b7fc1f: !<reference> 9b50840b-d491-4456-8add-d148ae34446a
+    c7b0d59be70f18a8: !<reference> 91e647e0-f41c-4add-96ff-b5526a729f2c
+    cfdf1a65a8b1ecbf: !<reference> a0a5a08d-b025-4fc9-8ea5-4b8b4018eae3
+    d2b709038ae0fa37: !<reference> f9d1bfd4-5225-4a02-9a7f-e6b543af9314
+    d44707fd88fb4043: !<reference> a4881620-f88e-4b16-8b66-e8414c85bf2b
+    dd6b849ad779f611: !<reference> cb90ec1a-8442-43ad-aebc-9c6eae49be76
+    de7e72a1f04a90d8: !<reference> 868f79b1-7b23-4c9e-a081-2575251e129b
+    df94052b9bcdb85f: !<reference> 362cd150-01aa-410e-9ca9-89e67ad8cae8
+    e2e12bacd3011ea1: !<reference> a8edb549-331c-46bf-897a-26e3ea634332
+    e41b7a0280b81835: !<reference> 2225a42b-5319-4f01-8c9e-f11268d0c9e6
+    e4fd42062fe24927: !<reference> ce9362e5-5668-4ce1-a918-4bf589deee07
+    e5c799912e239cea: !<reference> 2cc0ed32-9526-491c-a914-7fd1991dca07
+    ee530b13be45f673: !<reference> 796f35cf-5b9e-44b3-a4fb-19d785ef4e25
+    f44fbcc8f65a02d2: !<reference> b9e1b7ee-62c1-4a5f-8f0d-e0cf50c266ff
+    f67d5923cb532e3a: !<reference> 0bc3e09a-4547-4275-aca2-dadef565b41e
+    fb443a76427ce578: !<reference> 5da02c87-378d-40fe-a770-e67370180a99
+    febc78c421763012: !<reference> 8c338478-c74b-4e45-8e45-05eb78d5e724
+  ImporterName: GltfImporter
+  PrimaryAsset: !<reference> 16fbd088-2b4e-42ab-9ed1-5ad760ec4de4
+  PackageType: LegacyPackage
+  LegacyPackagePolicy: CanBeUnpackedTransparent
+  ExtraData:
+    {}
+  AssetDataMap:
+    Scene: !<own> 66d7c8d3-c820-4bd1-8d05-7b5e4f923463
+  DependentFiles:
+    []
+  ImporterSettings: !<GltfImporterSettings>
+    UseLegacyImporter: false
+    WithMaterials: true
+    NamingConvention: ByCategorySanitizeV2
+    PersistentIdGenerationAlgorithm: DescriptorBasedV2
+    AnimationCurveOptimization: true
+    CustomAnimationSamplingRate: 30.000000
+    ImportVertexColor: true
+    ImportTangents: true
+    ImportMorphTargetAnimation: true
+    ConvertMetersToCentimeters: true
+    RegenerateTangents: false
+    OptimizeMesh: true
+  CompressionSettings: !<ComplexCompressionSettings>
+    Presets:
+      None Compression: !<FileCompressionSettings>
+        {}
+    ExtensionMappings:
+      mesh: None Compression
+    Overrides:
+      {}
+- !<RenderMeshVisual/06686930-bf6a-4e88-63f5-db38b8c61ccc>
+  PrefabRemaps:
+    []
+  Name: Tapered sunray.015
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> ebcf33cc-2b80-4567-ba1f-753bb756065d
+  Mesh: !<reference> 8e601c3f-7940-4aa8-a77f-d9d73e1b546a
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/09974d87-66e3-4036-74be-b6357ce49573>
+  PrefabRemaps:
+    []
+  Name: Tapered sunray.016
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 576e2d0f-c908-44db-7c64-413615134242
+- !<SceneObject/0bc3e09a-4547-4275-535d-25210a9a4be1>
+  PrefabRemaps:
+    []
+  Name: Tapered sunray.014
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> f9d1bfd4-5225-4a02-6580-194abc506ceb
+- !<RenderMeshVisual/201d3899-e514-4a3d-7aba-f68eadfcb376>
+  PrefabRemaps:
+    []
+  Name: Tapered sunray.001
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> ebcf33cc-2b80-4567-ba1f-753bb756065d
+  Mesh: !<reference> 8d4ed043-4bc5-4b2f-934a-cf617d1bc489
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<RenderMeshVisual/2050828b-2d03-4591-7ffc-c24c1a383053>
+  PrefabRemaps:
+    []
+  Name: Tapered sunray.019
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> ebcf33cc-2b80-4567-ba1f-753bb756065d
+  Mesh: !<reference> fb96b8b4-5e93-4202-a512-9d8c4957d32c
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/2225a42b-5319-4f01-7361-0eed972f3619>
+  PrefabRemaps:
+    []
+  Name: Tapered sunray.003
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> a8edb549-331c-46bf-7685-d91c159cbccd
+- !<RenderMeshVisual/267ce082-b969-4145-7a2f-c36a3dde6909>
+  PrefabRemaps:
+    []
+  Name: Tapered sunray.010
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> ebcf33cc-2b80-4567-ba1f-753bb756065d
+  Mesh: !<reference> 9f5773fb-57e6-487e-a250-dbf114317416
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/2cc0ed32-9526-491c-56eb-802e66e235f8>
+  PrefabRemaps:
+    []
+  Name: Tapered sunray.011
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> c1faa6c5-fef2-417c-4c81-f1cbff3e8f6a
+- !<RenderMeshVisual/2f254ee3-eb32-4328-5516-193f6643c11f>
+  PrefabRemaps:
+    []
+  Name: Tapered sunray
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> ebcf33cc-2b80-4567-ba1f-753bb756065d
+  Mesh: !<reference> f9ecdde0-b73a-43f1-9b31-6d0a37c3a0fa
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/362cd150-01aa-410e-6356-761985273517>
+  PrefabRemaps:
+    []
+  Name: Tapered sunray.001
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 201d3899-e514-4a3d-7aba-f68eadfcb376
+- !<SceneObject/39335951-4476-4cc1-63c9-586d362b6525>
+  PrefabRemaps:
+    []
+  Name: Scene
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> 9b50840b-d491-4456-7522-2eb751cbbb95
+  Components:
+    []
+- !<SceneObject/3c1b75d1-38b9-4559-4c8f-028c814084f4>
+  PrefabRemaps:
+    []
+  Name: Tapered sunray.002
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> e38f5d67-0bd7-4b6f-4f6d-ff4c8f24f03d
+- !<RenderMeshVisual/43aecc8f-dfd2-4fa8-6e12-c445f6db5761>
+  PrefabRemaps:
+    []
+  Name: Tapered sunray.007
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> ebcf33cc-2b80-4567-ba1f-753bb756065d
+  Mesh: !<reference> 1c932f5c-3496-4901-9ef0-17c690fde0c3
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/4b853fe0-88e6-41bc-76ef-dee7cb5df50e>
+  PrefabRemaps:
+    []
+  Name: Tapered sunray.013
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> c942adf5-bfcd-44cf-573c-613a8a70a73a
+- !<RenderMeshVisual/4ceaf936-155b-4e31-5433-7c9012acfd44>
+  PrefabRemaps:
+    []
+  Name: Tapered sunray.008
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> ebcf33cc-2b80-4567-ba1f-753bb756065d
+  Mesh: !<reference> 7976af6e-f3c9-4821-bf9b-4b25d40a15be
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<RenderMeshVisual/576e2d0f-c908-44db-7c64-413615134242>
+  PrefabRemaps:
+    []
+  Name: Tapered sunray.016
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> ebcf33cc-2b80-4567-ba1f-753bb756065d
+  Mesh: !<reference> ddec20a8-f0ad-4fe4-b8d7-670759d257fc
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/5da02c87-378d-40fe-588f-198c8fe7f566>
+  PrefabRemaps:
+    []
+  Name: Tapered sunray.012
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 60475571-0522-4c8c-5e53-7568ba3bb790
+- !<RenderMeshVisual/60475571-0522-4c8c-5e53-7568ba3bb790>
+  PrefabRemaps:
+    []
+  Name: Tapered sunray.012
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> ebcf33cc-2b80-4567-ba1f-753bb756065d
+  Mesh: !<reference> f7b4b8c9-8ed9-41d0-a30e-d55ddbdf1299
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<ObjectPrefabAssetData/66d7c8d3-c820-4bd1-8d05-7b5e4f923463>
+  Prototype: !<ObjectOwner/ef15cf44-5047-4512-a837-228a2bcfad6f>
+    PackagePath: ""
+    objects:
+      - !<own> dcdcd068-5374-42dd-6477-7691fb3fd83d
+- !<SceneObject/704553dd-f153-4c52-758d-67b4b7818936>
+  PrefabRemaps:
+    []
+  Name: Tapered sunray.015
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 06686930-bf6a-4e88-63f5-db38b8c61ccc
+- !<SceneObject/76646926-8fd9-4e20-419d-230721b6ffcd>
+  PrefabRemaps:
+    []
+  Name: Gold solar rim
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> a0a5a08d-b025-4fc9-715a-b474bfe7151c
+- !<SceneObject/796f35cf-5b9e-44b3-5b04-e6287a10b1da>
+  PrefabRemaps:
+    []
+  Name: Tapered sunray.004
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> a919ac12-0a00-4831-6f2a-2d4a5d33532d
+- !<SceneObject/7a7d0f03-0649-4142-5066-4caac03db15f>
+  PrefabRemaps:
+    []
+  Name: Convex painted solar disk
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 1.380000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.280000, y: 1.280000, z: 0.190000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 8c338478-c74b-4e45-71ba-fa14872a18db
+- !<RenderMeshVisual/868f79b1-7b23-4c9e-5f7e-da8adae1ed64>
+  PrefabRemaps:
+    []
+  Name: Tapered sunray.020
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> ebcf33cc-2b80-4567-ba1f-753bb756065d
+  Mesh: !<reference> 8cf06779-6489-44f1-8ec9-4af6c4cb4ca6
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<RenderMeshVisual/8b6417a1-f8bf-4208-6a0c-3bad3502be50>
+  PrefabRemaps:
+    []
+  Name: Tapered sunray.017
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> ebcf33cc-2b80-4567-ba1f-753bb756065d
+  Mesh: !<reference> b59fa3ae-d036-4200-a5c8-24e2db7b2fa0
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<RenderMeshVisual/8c338478-c74b-4e45-71ba-fa14872a18db>
+  PrefabRemaps:
+    []
+  Name: Sphere.036
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> b7a5cde9-a97e-464f-af0e-5fd8620fb791
+  Mesh: !<reference> 9a2a0505-bad7-443e-bbe4-e21dddac3bbd
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<RenderMeshVisual/91e647e0-f41c-4add-6900-4aad958d60d3>
+  PrefabRemaps:
+    []
+  Name: Tapered sunray.022
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> ebcf33cc-2b80-4567-ba1f-753bb756065d
+  Mesh: !<reference> 7753eb10-6e42-4767-b560-93bed4f05423
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/9b50840b-d491-4456-7522-2eb751cbbb95>
+  PrefabRemaps:
+    []
+  Name: Gold sun
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 0.010000, y: 0.010000, z: 0.010000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> 7a7d0f03-0649-4142-5066-4caac03db15f
+    - !<own> 76646926-8fd9-4e20-419d-230721b6ffcd
+    - !<own> d33b2b1f-b2da-4baa-5d68-7f697edb0367
+    - !<own> 362cd150-01aa-410e-6356-761985273517
+    - !<own> 3c1b75d1-38b9-4559-4c8f-028c814084f4
+    - !<own> 2225a42b-5319-4f01-7361-0eed972f3619
+    - !<own> 796f35cf-5b9e-44b3-5b04-e6287a10b1da
+    - !<own> cd20adcb-8e97-47d4-7b74-8d5e78982b00
+    - !<own> a3458081-2fe3-479f-74a4-06603a284a18
+    - !<own> f0c0690d-7029-44b4-7f76-0be045cf428f
+    - !<own> dea1c537-04d9-4673-41df-42db53a12d61
+    - !<own> eb61ec5a-fec4-4927-5117-e14caabcd4bb
+    - !<own> dfdcff7c-50d4-4708-491b-4a72a7bdeff7
+    - !<own> 2cc0ed32-9526-491c-56eb-802e66e235f8
+    - !<own> 5da02c87-378d-40fe-588f-198c8fe7f566
+    - !<own> 4b853fe0-88e6-41bc-76ef-dee7cb5df50e
+    - !<own> 0bc3e09a-4547-4275-535d-25210a9a4be1
+    - !<own> 704553dd-f153-4c52-758d-67b4b7818936
+    - !<own> 09974d87-66e3-4036-74be-b6357ce49573
+    - !<own> cb90ec1a-8442-43ad-5143-639151b64189
+    - !<own> ce9362e5-5668-4ce1-56e7-b40a762111f8
+    - !<own> b7742210-8322-4f7a-41a8-8bad1ef2fd62
+    - !<own> f9cb73d9-0706-496e-48c0-c8e8b8922ec2
+    - !<own> ea75edc6-f72c-4955-6730-c183e346cdca
+    - !<own> b9e1b7ee-62c1-4a5f-70f2-1f30af3d9900
+    - !<own> b5a29165-8982-42f8-4d65-a795442da200
+  Components:
+    []
+- !<RenderMeshVisual/a0a5a08d-b025-4fc9-715a-b474bfe7151c>
+  PrefabRemaps:
+    []
+  Name: Gold solar rim
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> ebcf33cc-2b80-4567-ba1f-753bb756065d
+  Mesh: !<reference> d71793e9-3471-4beb-9b93-5eeacb2b75c5
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/a3458081-2fe3-479f-74a4-06603a284a18>
+  PrefabRemaps:
+    []
+  Name: Tapered sunray.006
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> b3ce3d81-87c0-49a5-5c4f-f4032504ef9a
+- !<RenderMeshVisual/a4881620-f88e-4b16-7499-17beb37a40d4>
+  PrefabRemaps:
+    []
+  Name: Tapered sunray.021
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> ebcf33cc-2b80-4567-ba1f-753bb756065d
+  Mesh: !<reference> 62df5002-6ffd-48e2-a6f4-f8a8bd5d049c
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<RenderMeshVisual/a8edb549-331c-46bf-7685-d91c159cbccd>
+  PrefabRemaps:
+    []
+  Name: Tapered sunray.003
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> ebcf33cc-2b80-4567-ba1f-753bb756065d
+  Mesh: !<reference> ca7cea16-c27f-4fae-8e06-85b590847f72
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<RenderMeshVisual/a919ac12-0a00-4831-6f2a-2d4a5d33532d>
+  PrefabRemaps:
+    []
+  Name: Tapered sunray.004
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> ebcf33cc-2b80-4567-ba1f-753bb756065d
+  Mesh: !<reference> 5a22f88a-8184-4890-a8de-290e1349c32a
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<RenderMeshVisual/b3ce3d81-87c0-49a5-5c4f-f4032504ef9a>
+  PrefabRemaps:
+    []
+  Name: Tapered sunray.006
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> ebcf33cc-2b80-4567-ba1f-753bb756065d
+  Mesh: !<reference> e0203e4c-cc64-414c-8fc5-764bdbac4ce8
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/b5a29165-8982-42f8-4d65-a795442da200>
+  PrefabRemaps:
+    []
+  Name: Tapered sunray.023
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> fce890fc-75c5-41fd-639e-0611ffb65da7
+- !<SceneObject/b7742210-8322-4f7a-41a8-8bad1ef2fd62>
+  PrefabRemaps:
+    []
+  Name: Tapered sunray.019
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 2050828b-2d03-4591-7ffc-c24c1a383053
+- !<SceneObject/b9e1b7ee-62c1-4a5f-70f2-1f30af3d9900>
+  PrefabRemaps:
+    []
+  Name: Tapered sunray.022
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 91e647e0-f41c-4add-6900-4aad958d60d3
+- !<RenderMeshVisual/c1faa6c5-fef2-417c-4c81-f1cbff3e8f6a>
+  PrefabRemaps:
+    []
+  Name: Tapered sunray.011
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> ebcf33cc-2b80-4567-ba1f-753bb756065d
+  Mesh: !<reference> 40338780-b33c-4244-99e3-ca1898252ae4
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<RenderMeshVisual/c942adf5-bfcd-44cf-573c-613a8a70a73a>
+  PrefabRemaps:
+    []
+  Name: Tapered sunray.013
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> ebcf33cc-2b80-4567-ba1f-753bb756065d
+  Mesh: !<reference> 38d8078c-e46e-4858-8533-c2a2e2eabad7
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<RenderMeshVisual/c94c68bf-07dc-4a71-6c05-d42cd1e691fb>
+  PrefabRemaps:
+    []
+  Name: Tapered sunray.009
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> ebcf33cc-2b80-4567-ba1f-753bb756065d
+  Mesh: !<reference> aca1d770-e4f1-4769-a40e-2e9ce45144d0
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/c9ba9c49-af39-4ea5-7b1e-aa2f93eaf1cf>
+  PrefabRemaps:
+    []
+  Name: Scenes
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> 39335951-4476-4cc1-63c9-586d362b6525
+  Components:
+    []
+- !<SceneObject/cb90ec1a-8442-43ad-5143-639151b64189>
+  PrefabRemaps:
+    []
+  Name: Tapered sunray.017
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 8b6417a1-f8bf-4208-6a0c-3bad3502be50
+- !<SceneObject/cd20adcb-8e97-47d4-7b74-8d5e78982b00>
+  PrefabRemaps:
+    []
+  Name: Tapered sunray.005
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> d614901f-39a1-4852-57be-c47f45ed8ae6
+- !<SceneObject/ce9362e5-5668-4ce1-56e7-b40a762111f8>
+  PrefabRemaps:
+    []
+  Name: Tapered sunray.018
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> ea532066-02f0-4bd3-4436-b36a31a085ab
+- !<SceneObject/d33b2b1f-b2da-4baa-5d68-7f697edb0367>
+  PrefabRemaps:
+    []
+  Name: Tapered sunray
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 2f254ee3-eb32-4328-5516-193f6643c11f
+- !<RenderMeshVisual/d614901f-39a1-4852-57be-c47f45ed8ae6>
+  PrefabRemaps:
+    []
+  Name: Tapered sunray.005
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> ebcf33cc-2b80-4567-ba1f-753bb756065d
+  Mesh: !<reference> 5df2d830-18c1-4e5d-8f96-31027f120992
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/dcdcd068-5374-42dd-6477-7691fb3fd83d>
+  PrefabRemaps:
+    []
+  Name: gold-sun
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 100.000000, y: 100.000000, z: 100.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> c9ba9c49-af39-4ea5-7b1e-aa2f93eaf1cf
+  Components:
+    []
+- !<SceneObject/dea1c537-04d9-4673-41df-42db53a12d61>
+  PrefabRemaps:
+    []
+  Name: Tapered sunray.008
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 4ceaf936-155b-4e31-5433-7c9012acfd44
+- !<SceneObject/dfdcff7c-50d4-4708-491b-4a72a7bdeff7>
+  PrefabRemaps:
+    []
+  Name: Tapered sunray.010
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 267ce082-b969-4145-7a2f-c36a3dde6909
+- !<RenderMeshVisual/e38f5d67-0bd7-4b6f-4f6d-ff4c8f24f03d>
+  PrefabRemaps:
+    []
+  Name: Tapered sunray.002
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> ebcf33cc-2b80-4567-ba1f-753bb756065d
+  Mesh: !<reference> 46f4709a-e9b3-4af1-82de-c601967c6e5c
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<RenderMeshVisual/ea532066-02f0-4bd3-4436-b36a31a085ab>
+  PrefabRemaps:
+    []
+  Name: Tapered sunray.018
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> ebcf33cc-2b80-4567-ba1f-753bb756065d
+  Mesh: !<reference> 9dcc558e-b0d8-40c6-b5a0-c17d99518f46
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/ea75edc6-f72c-4955-6730-c183e346cdca>
+  PrefabRemaps:
+    []
+  Name: Tapered sunray.021
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> a4881620-f88e-4b16-7499-17beb37a40d4
+- !<SceneObject/eb61ec5a-fec4-4927-5117-e14caabcd4bb>
+  PrefabRemaps:
+    []
+  Name: Tapered sunray.009
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> c94c68bf-07dc-4a71-6c05-d42cd1e691fb
+- !<SceneObject/f0c0690d-7029-44b4-7f76-0be045cf428f>
+  PrefabRemaps:
+    []
+  Name: Tapered sunray.007
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 43aecc8f-dfd2-4fa8-6e12-c445f6db5761
+- !<SceneObject/f9cb73d9-0706-496e-48c0-c8e8b8922ec2>
+  PrefabRemaps:
+    []
+  Name: Tapered sunray.020
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 868f79b1-7b23-4c9e-5f7e-da8adae1ed64
+- !<RenderMeshVisual/f9d1bfd4-5225-4a02-6580-194abc506ceb>
+  PrefabRemaps:
+    []
+  Name: Tapered sunray.014
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> ebcf33cc-2b80-4567-ba1f-753bb756065d
+  Mesh: !<reference> 6a8edf5c-5073-4c6b-b836-588f4cfefbba
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<RenderMeshVisual/fce890fc-75c5-41fd-639e-0611ffb65da7>
+  PrefabRemaps:
+    []
+  Name: Tapered sunray.023
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> ebcf33cc-2b80-4567-ba1f-753bb756065d
+  Mesh: !<reference> 6a33d86d-396d-499a-ba55-0675770aec89
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}

@@ -1,0 +1,422 @@
+- !<AssetImportMetadata/0a65ef8b-67a2-426f-9369-b67024a2e4da>
+  ImportedAssetIds:
+    .hidden/Painted original Flame & Frost atlas.001: !<reference> 3a46cd78-d57a-4438-8b6d-67a54c8e9c89
+    02d5e9ceaf661581: !<reference> e79c7c28-e5ab-4734-9bd3-18d02690c5d9
+    050df56c9df94dd2: !<reference> 2c0564b3-6d62-4ef7-8363-266eb0b699bd
+    0f8ff3cb7d161942: !<reference> d65e1727-8850-4c0b-9aaf-6fe3002567e0
+    10eb8358210f0027: !<reference> ed14c400-b00a-409f-a341-62c4bcf74923
+    11610a47a5652d0f: !<reference> ba9d180e-8929-4e1c-9486-4378d8aa8e14
+    175f9463d278c765: !<reference> 8235770c-f033-4642-b8a6-3e3833ea62c1
+    1b8a8a0c1c537fab: !<reference> e993c048-42cb-4b1e-8d0e-c1a01b996760
+    26ba073d67b9d0dd: !<reference> 15772cc2-3b7e-475d-8f68-5ac3a7a34c31
+    44d0f1bfdd328cb2: !<reference> a2d203d2-0a9e-4976-b73c-7f130a65f415
+    44e14363761b0e41: !<reference> 8d95cdd2-76d2-41d3-8f1b-d989f10e24ea
+    657c264db4d38ac9: !<reference> 4127ff4d-28fb-4580-82b9-0081bd2f1bd3
+    68dcb502c381b85b: !<reference> 15736f4c-44c2-49e0-addd-4518582e526e
+    6ebf4ec00352f0fc: !<reference> d03cdfad-5f7f-477a-bdc7-51a245dbdaf2
+    88ab437fd121cc69: !<reference> 59d8ab7d-7e17-4ba0-bd68-ab1c8945343f
+    Materials/Painted original Flame & Frost atlas.001: !<reference> 10b42a89-b2cf-4796-9f4b-2d3f6ce4908d
+    Materials/Painted original Flame & Frost atlas.001|Painted original Flame & Frost atlas.001|GraphPassInfo: !<reference> fb87a95e-e2d2-46b5-955f-1fca20bea93f
+    Meshes/Flame woman arm paper.001: !<reference> fbbeeac4-725d-4c9c-a5ad-cd960b504760
+    Meshes/Flame woman arm.001: !<reference> 7afd53bd-479f-483c-b4d0-10c4503066a1
+    Meshes/Flame woman body paper.001: !<reference> 31c2ecae-d29a-4254-ab6b-da2472b85b94
+    Meshes/Flame woman body.001: !<reference> f9dd1f5f-d981-43f5-bbfd-cca3cf29ebc3
+    Meshes/Flame woman hair paper.001: !<reference> a3df06bb-b633-4e36-ad94-08f48aab72f3
+    Meshes/Flame woman hair.001: !<reference> 5165f0c3-69d6-4cde-abb0-917e695d7d07
+    Meshes/Flame woman head paper.001: !<reference> 47a83ddd-a777-4bc8-8004-d95001db90cd
+    Meshes/Flame woman head.001: !<reference> 023362b7-b3c9-4890-b766-0a8a8354e6d5
+    Scene: !<reference> fb16e3f6-7c91-45d6-a2cb-1afa016450aa
+    Textures/FlameFrostAtlas: !<reference> 947c75f6-6140-4a4b-9060-98ddc9e787a8
+    a89c809ddc6bb813: !<reference> 058e8f64-bc70-43ee-8893-c67b60e7ed07
+    b3f233996b719144: !<reference> 19e98f70-dd7a-4750-bd2b-e54113ff6f22
+    c878483070d9f907: !<reference> 9a7f81df-06de-47ae-8d4b-964cbd45bd75
+    c9b3506e952fb0b7: !<reference> d6fc1fb2-ce51-4d79-b4b2-c860bced97e4
+    cfa856a4eafb21f9: !<reference> 4b39163a-4deb-4460-8964-d2bd6d773d08
+    e6484447269afbdc: !<reference> 95ee0777-275d-4dc6-9efc-93c35c630834
+  ImporterName: GltfImporter
+  PrimaryAsset: !<reference> fb16e3f6-7c91-45d6-a2cb-1afa016450aa
+  PackageType: LegacyPackage
+  LegacyPackagePolicy: CanBeUnpackedTransparent
+  ExtraData:
+    {}
+  AssetDataMap:
+    Scene: !<own> 9b1409c9-d6e8-4786-a576-811d331c5039
+  DependentFiles:
+    []
+  ImporterSettings: !<GltfImporterSettings>
+    UseLegacyImporter: false
+    WithMaterials: true
+    NamingConvention: ByCategorySanitizeV2
+    PersistentIdGenerationAlgorithm: DescriptorBasedV2
+    AnimationCurveOptimization: true
+    CustomAnimationSamplingRate: 30.000000
+    ImportVertexColor: true
+    ImportTangents: true
+    ImportMorphTargetAnimation: true
+    ConvertMetersToCentimeters: true
+    RegenerateTangents: false
+    OptimizeMesh: true
+  CompressionSettings: !<ComplexCompressionSettings>
+    Presets:
+      None Compression: !<FileCompressionSettings>
+        {}
+      Performance Compression: !<PerformanceCompressionSettings>
+        Level: Medium
+        Mipmap: false
+    ExtensionMappings:
+      mesh: None Compression
+      png: Performance Compression
+    Overrides:
+      {}
+- !<SceneObject/058e8f64-bc70-43ee-776c-39849f1812f8>
+  PrefabRemaps:
+    []
+  Name: Flame woman arm
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 9a7f81df-06de-47ae-72b4-69b342ba428a
+- !<RenderMeshVisual/15736f4c-44c2-49e0-5222-bae7a7d1ad91>
+  PrefabRemaps:
+    []
+  Name: Flame woman body paper.001
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 10b42a89-b2cf-4796-9f4b-2d3f6ce4908d
+  Mesh: !<reference> 31c2ecae-d29a-4254-ab6b-da2472b85b94
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/15772cc2-3b7e-475d-7097-a53c585cb3ce>
+  PrefabRemaps:
+    []
+  Name: flame-woman-relief
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 100.000000, y: 100.000000, z: 100.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> 59d8ab7d-7e17-4ba0-4297-54e376bacbc0
+  Components:
+    []
+- !<SceneObject/19e98f70-dd7a-4750-42d4-1abeec0090dd>
+  PrefabRemaps:
+    []
+  Name: Flame woman body
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 2c0564b3-6d62-4ef7-7c9c-d9914f496642
+- !<RenderMeshVisual/2c0564b3-6d62-4ef7-7c9c-d9914f496642>
+  PrefabRemaps:
+    []
+  Name: Flame woman body.001
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 10b42a89-b2cf-4796-9f4b-2d3f6ce4908d
+  Mesh: !<reference> f9dd1f5f-d981-43f5-bbfd-cca3cf29ebc3
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/4127ff4d-28fb-4580-7d46-ff7e42d0e42c>
+  PrefabRemaps:
+    []
+  Name: Scene
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> 8235770c-f033-4642-4759-c1c7cc159d3e
+  Components:
+    []
+- !<RenderMeshVisual/4b39163a-4deb-4460-769b-2d429288c2f7>
+  PrefabRemaps:
+    []
+  Name: Flame woman head.001
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 10b42a89-b2cf-4796-9f4b-2d3f6ce4908d
+  Mesh: !<reference> 023362b7-b3c9-4890-b766-0a8a8354e6d5
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/59d8ab7d-7e17-4ba0-4297-54e376bacbc0>
+  PrefabRemaps:
+    []
+  Name: Scenes
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> 4127ff4d-28fb-4580-7d46-ff7e42d0e42c
+  Components:
+    []
+- !<SceneObject/8235770c-f033-4642-4759-c1c7cc159d3e>
+  PrefabRemaps:
+    []
+  Name: Flame woman relief
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 0.010000, y: 0.010000, z: 0.010000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> 058e8f64-bc70-43ee-776c-39849f1812f8
+    - !<own> d03cdfad-5f7f-477a-4238-ae5dba24250d
+    - !<own> 19e98f70-dd7a-4750-42d4-1abeec0090dd
+    - !<own> d6fc1fb2-ce51-4d79-4b4d-379f4312681b
+    - !<own> d65e1727-8850-4c0b-6550-901cffda981f
+    - !<own> ed14c400-b00a-409f-5cbe-9d3b4308b6dc
+    - !<own> e993c048-42cb-4b1e-72f1-3e5fe466989f
+    - !<own> a2d203d2-0a9e-4976-48c3-80ecf59a0bea
+  Components:
+    []
+- !<RenderMeshVisual/8d95cdd2-76d2-41d3-70e4-26760ef1db15>
+  PrefabRemaps:
+    []
+  Name: Flame woman hair.001
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 10b42a89-b2cf-4796-9f4b-2d3f6ce4908d
+  Mesh: !<reference> 5165f0c3-69d6-4cde-abb0-917e695d7d07
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<RenderMeshVisual/95ee0777-275d-4dc6-6103-6c3ca39cf7cb>
+  PrefabRemaps:
+    []
+  Name: Flame woman arm paper.001
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 10b42a89-b2cf-4796-9f4b-2d3f6ce4908d
+  Mesh: !<reference> fbbeeac4-725d-4c9c-a5ad-cd960b504760
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<RenderMeshVisual/9a7f81df-06de-47ae-72b4-69b342ba428a>
+  PrefabRemaps:
+    []
+  Name: Flame woman arm.001
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 10b42a89-b2cf-4796-9f4b-2d3f6ce4908d
+  Mesh: !<reference> 7afd53bd-479f-483c-b4d0-10c4503066a1
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<ObjectPrefabAssetData/9b1409c9-d6e8-4786-a576-811d331c5039>
+  Prototype: !<ObjectOwner/2ffda502-72d3-48bd-a3f9-c6acc2f916ba>
+    PackagePath: ""
+    objects:
+      - !<own> 15772cc2-3b7e-475d-7097-a53c585cb3ce
+- !<SceneObject/a2d203d2-0a9e-4976-48c3-80ecf59a0bea>
+  PrefabRemaps:
+    []
+  Name: Flame woman head paper
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> ba9d180e-8929-4e1c-6b79-bc87275571eb
+- !<RenderMeshVisual/ba9d180e-8929-4e1c-6b79-bc87275571eb>
+  PrefabRemaps:
+    []
+  Name: Flame woman head paper.001
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 10b42a89-b2cf-4796-9f4b-2d3f6ce4908d
+  Mesh: !<reference> 47a83ddd-a777-4bc8-8004-d95001db90cd
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/d03cdfad-5f7f-477a-4238-ae5dba24250d>
+  PrefabRemaps:
+    []
+  Name: Flame woman arm paper
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 95ee0777-275d-4dc6-6103-6c3ca39cf7cb
+- !<SceneObject/d65e1727-8850-4c0b-6550-901cffda981f>
+  PrefabRemaps:
+    []
+  Name: Flame woman hair
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 8d95cdd2-76d2-41d3-70e4-26760ef1db15
+- !<SceneObject/d6fc1fb2-ce51-4d79-4b4d-379f4312681b>
+  PrefabRemaps:
+    []
+  Name: Flame woman body paper
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 15736f4c-44c2-49e0-5222-bae7a7d1ad91
+- !<RenderMeshVisual/e79c7c28-e5ab-4734-642c-e72fd96f3a26>
+  PrefabRemaps:
+    []
+  Name: Flame woman hair paper.001
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 10b42a89-b2cf-4796-9f4b-2d3f6ce4908d
+  Mesh: !<reference> a3df06bb-b633-4e36-ad94-08f48aab72f3
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/e993c048-42cb-4b1e-72f1-3e5fe466989f>
+  PrefabRemaps:
+    []
+  Name: Flame woman head
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 4b39163a-4deb-4460-769b-2d429288c2f7
+- !<SceneObject/ed14c400-b00a-409f-5cbe-9d3b4308b6dc>
+  PrefabRemaps:
+    []
+  Name: Flame woman hair paper
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> e79c7c28-e5ab-4734-642c-e72fd96f3a26

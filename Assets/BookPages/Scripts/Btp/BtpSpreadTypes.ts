@@ -27,9 +27,13 @@ interface HandleBase {
 /** Motion along book x or y: `span` book units for a full 0..1, `sign` its direction. */
 export interface BtpSlideHandle extends HandleBase {
   kind: "slide";
-  axis: "x" | "y";
+  /** Book x or y (span in book units), or z: straight up off the page (span in cm). */
+  axis: "x" | "y" | "z";
   span: number;
   sign: number;
+  /** Detents: once the value comes within `within` of a stop's `to` (from outside it), it snaps
+   *  there and the drag ends, so the hand letting go cannot knock it off again. */
+  snaps?: { to: number; within: number }[];
 }
 
 /** A door: a pull along the knob's swing around `hinge`, from `closedDir` toward `openDir`. */
@@ -51,15 +55,20 @@ export interface BtpCarryHandle extends HandleBase {
 }
 
 /**
- * A dial turned around `center` (an axis along the page normal): spreads III-IV (the valve,
- * the time dial). `turnsPerUnit` full turns move the value by 1; `sign` +1 = clockwise seen
- * from above the page.
+ * A dial cranked around `center`: the hand circles the spin axis (by default straight down
+ * into the page, so "clockwise" is as seen from above). `turnsPerUnit` full turns move the
+ * value by 1; `sign` +1 = clockwise as seen looking along `axis`. The hand only counts once it
+ * is `crankCm` / 2 or more off the axis, so it pinches the part and circles it.
  */
 export interface BtpDialHandle extends HandleBase {
   kind: "dial";
   center: vec3;
   turnsPerUnit: number;
   sign: number;
+  /** Spin axis (world, unit). Default: into the page (-normal). */
+  axis?: vec3;
+  /** Radius of the crank circle shown to the player (cm). */
+  crankCm?: number;
 }
 
 export type BtpHandle = BtpSlideHandle | BtpHingeHandle | BtpCarryHandle | BtpDialHandle;
@@ -81,6 +90,8 @@ export interface BtpDragView {
 export interface BtpSpreadView {
   /** Build (once) and pose for this frame; called again after the book is re-framed. */
   place(frame: BtpBookFrame): void;
+  /** Optional: follow a tracking-nudged frame without snapping eases (BtpBook falls back to place()). */
+  repose?(frame: BtpBookFrame): void;
   /** Interactive handles this frame (only those the player may grab). */
   handles(state: SpreadState, derived: Derived): BtpHandle[];
   /** Is a carried object dropped at this book point accepted? */

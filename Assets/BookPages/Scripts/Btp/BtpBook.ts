@@ -23,9 +23,12 @@
  */
 
 import type { BookPagesSurfaceQuad } from "../BookPagesSceneContracts";
-import { BOOK_H, BOOK_W, BtpBookFrame, BtpViewBasis, SPINE_X } from "./BtpBookFrame";
-import { BtpAction, BtpSound, Derived, Level, SpreadState, blocked, derive, initial, meta, nextCue, reduce, soundFor } from "./BtpEngine";
-import { BtpPointer, BtpPointerSample } from "./BtpPointer";
+import { BOOK_H, BOOK_W, BtpBookFrame, SPINE_X } from "./BtpBookFrame";
+import type { BtpViewBasis } from "./BtpBookFrame";
+import { blocked, derive, initial, meta, nextCue, reduce, soundFor } from "./BtpEngine";
+import type { BtpAction, BtpSound, Derived, Level, SpreadState } from "./BtpEngine";
+import { BtpPointer } from "./BtpPointer";
+import type { BtpPointerSample } from "./BtpPointer";
 import {
   BRASS,
   LEFT_TINT,
@@ -46,18 +49,33 @@ import { hasSpreadView, spreadView } from "./BtpSpreads";
 
 const LOG_PREFIX = "[BtpBook] ";
 const ROMAN = ["I", "II", "III", "IV", "V"];
+/** Hints whose storyboard wording names a gesture the AR version does differently. */
+const AR_HINTS: { [key: string]: string } = {
+  "2:2": "Set the mirror shard on the baluster and slide it sideways until it throws the fire onto the ice. Then pull the casing left.",
+};
 /**
- * TEMPORARY (remove before merging): while II and III are still being drawn, the page turned
- * after spread I opens this spread instead, so it can be played. null = the real order.
+ * TEMPORARY (remove before merging): the page turned after spread I opens this spread instead,
+ * so a spread in progress can be played without solving II-IV first. null = the real order.
  */
-const DEV_PAGE_AFTER_I: Level | null = 3;
+const DEV_PAGE_AFTER_I: Level | null = 4;
 /** The first hint comes quickly (a show floor), later ones are spaced out. */
 const FIRST_HINT_AFTER_S = 8;
-const HINT_AFTER_S = 15;
+const HINT_AFTER_S = 10;
+const REPEAT_HINT_AFTER_S = 30;
 const MOVE_THRESHOLD_CM = 0.3;
+/** On device a pinch drifts ~1 cm as it closes: a hand must travel this far before a tap becomes a drag. */
+const HAND_MOVE_THRESHOLD_CM = 1.0;
+/** A dial ignores the hand closer than this to its axis (cm, at prop scale 1). */
+const DIAL_DEADZONE_CM = 1.2;
+/** updatePose() ignores tracker corrections smaller than this (cm): 1 mm of corner motion. */
+export const POSE_DEADBAND_CM = 0.1;
 const MOUSE_RADIUS_BONUS = 1.25;
-/** On device the pinch point jitters 1-2 cm: never ask for a smaller target than this. */
-const MIN_HAND_RADIUS_CM = 3;
+/** On device the pinch point jitters 1-2 cm and sits a little off the fingertips: never ask
+ *  for a smaller target than this, and give every hand target this much extra room. */
+const MIN_HAND_RADIUS_CM = 4.5;
+const HAND_RADIUS_BONUS = 1.5;
+/** A hand pinch that hits nothing takes the nearest handle within this distance (cm). */
+const HAND_FALLBACK_CM = 8;
 /** The cued handle wins a near-tie: its distance counts this much less when picking. */
 const CUE_PICK_BIAS = 0.7;
 /** The hover cursor shows while a hand is this close to the book (cm above the page / outside it). */
@@ -69,9 +87,10 @@ const CUE_AFTER_PLACE_S = 3.5;
 const BLOCKED_SOUND_GAP_S = 0.32;
 const MIN_CUE_CM = 0.8;
 const STUD_Y = [60, 100, 140, 180];
-const STUD_MIN_CM = 1.2;
+const STUD_MIN_CM = 1.8;
 /** The "turn the page" tab: a lifted corner of the right page (far side, clear of the wrist). */
-const PAGE_TAB_XY: [number, number] = [BOOK_W - 34, 34];
+/** The page-turn corner: the near right one, within easy reach. */
+const PAGE_TAB_XY: [number, number] = [BOOK_W - 34, BOOK_H - 34];
 const PAGE_TAB_AFTER_S = 2.6;
 const SPARK_S = 0.7;
 const GHOST = new vec4(0.85, 0.95, 1.0, 1);
@@ -85,7 +104,7 @@ const MISS = new vec4(0.8, 0.8, 0.8, 1);
 const LABEL_WIDTH_FRAC = 0.9;
 const FLASH_S = 0.8;
 /** World scale of the book text per unit of prop scale (Text.size 32 at this scale is ~1.4 cm caps). */
-const LABEL_SCALE = 3.4;
+const LABEL_SCALE = 3.8;
 /** The label leans back toward the eye, but never past this (deg from upright). */
 const LABEL_MAX_LEAN_DEG = 55;
 
@@ -168,11 +187,20 @@ export class BtpBook {
   private logHandlesIn = -1;
   /** Beats as of the last update: a diff against them finds the beat just earned (any order). */
   private seenBeats: boolean[] = [];
+  /** Reused every frame by dragView(); filled before it is first returned. */
+  private dragViewCache: BtpDragView | null = null;
   private hintsGiven = 0;
+  /** Playtest counters for the current spread: when it opened, and grabs made. */
+  private spreadStart = 0;
+  private grabs = 0;
   /** Why the last place() refused the quad ("" when it did not). */
   private refused: "" | "small" | "shape" | "noView" = "";
   private hoverCache: vec3[] = [];
+  /** World corners of the quad the book is currently posed on (for updatePose's deadband). */
+  private poseCorners: vec3[] | null = null;
   private grabPop = 0;
+  private lastStopSound = -10;
+  private lastHint = -1;
 
   // book-wide visuals
   private mats: (Material | null)[] = [];
@@ -186,6 +214,9 @@ export class BtpBook {
   private dotMat: Material | null;
   private cueGhost: SceneObject;
   private cueRing: SceneObject;
+  /** The circle a dial is cranked around: shown while it is cued or turned. */
+  private crank: SceneObject;
+  private crankMat: Material | null;
   private cueRingMat: Material | null;
   private cursor: SceneObject;
   private cursorMat: Material | null;
@@ -241,6 +272,9 @@ export class BtpBook {
     this.cueRingMat = this.glow(dim(CUE_LIGHT, 0.8));
     this.cueGhost = meshObject("CueGhost", this.root, sphere, this.glow(dim(CUE_LIGHT, 0.9)));
     this.cueRing = meshObject("CueRipple", this.root, ring, this.cueRingMat);
+    this.crankMat = this.glow(dim(CUE_LIGHT, 0));
+    this.crank = meshObject("DialCrank", this.root, ring, this.crankMat);
+    this.crank.enabled = false;
     this.cursorMat = this.glow(dim(CUE_LIGHT, 0.7));
     this.cursor = meshObject("PinchCursor", this.root, ring, this.cursorMat);
     this.cursor.enabled = false;
@@ -310,6 +344,7 @@ export class BtpBook {
       return false;
     }
     this.frame = frame;
+    this.poseCorners = quad.corners.map((c) => c);
     this.lifted = false;
     this.view.place(frame);
     this.view.setVisible(true);
@@ -332,6 +367,37 @@ export class BtpBook {
       LOG_PREFIX + "spread " + ROMAN[this.level] + " placed: page " + frame.pageWidthCm.toFixed(1) +
         " cm wide, prop scale " + frame.propScale.toFixed(2) + ", surface tilt " + frame.tiltDeg.toFixed(0) + " deg"
     );
+    return true;
+  }
+
+  /**
+   * Continuous-tracking pose update: re-poses the book on a slightly moved quad WITHOUT touching
+   * gestures, status text, cue timers, progress or the log. Ignores moves below POSE_DEADBAND_CM
+   * and quads that cannot carry a book. Returns true when the pose changed. Use place() for the
+   * initial placement or an explicit re-snap.
+   */
+  updatePose(quad: BookPagesSurfaceQuad): boolean {
+    if (!this.placed || !this.frame || !this.view || !quad || !quad.corners || quad.corners.length < 4) return false;
+    const prev = this.poseCorners;
+    if (prev) {
+      let moved = 0;
+      for (let i = 0; i < 4; i++) moved = Math.max(moved, quad.corners[i].distance(prev[i]));
+      if (!(moved >= POSE_DEADBAND_CM)) return false;
+    }
+    let view: BtpViewBasis | null = null;
+    if (this.camera) {
+      const ct = this.camera.getTransform();
+      view = { right: ct.right, up: ct.up };
+    }
+    const frame = new BtpBookFrame(quad, view);
+    if (!frame.valid) return false;
+    this.frame = frame;
+    this.poseCorners = quad.corners.map((c) => c);
+    // repose() (every BtpViewBase spread, I-IV) follows the frame without snapping in-flight eases.
+    if (this.view.repose) this.view.repose(frame);
+    else this.view.place(frame);
+    this.layoutStatic(frame);
+    this.handleCacheValid = false;
     return true;
   }
 
@@ -384,6 +450,7 @@ export class BtpBook {
       view.setVisible(this.placed);
     }
     this.announceGoal();
+    this.logHandlesIn = 1.2;
     return true;
   }
 
@@ -440,10 +507,15 @@ export class BtpBook {
     this.solvedAt = -1;
     this.hintIndex = 0;
     this.hintsGiven = 0;
+    this.spreadStart = this.time;
+    this.grabs = 0;
     this.idle = 0;
     this.seenBeats = this.derived.beats.slice();
     this.sparkT = -1;
     this.spark.enabled = false;
+    this.flash.t = -1;
+    this.grabPop = 0;
+    this.lastHint = -1;
     this.pageTab.enabled = false;
     this.lastMessage = "";
     for (const s of this.studs) s.pop = 0;
@@ -554,7 +626,7 @@ export class BtpBook {
   /** Distance from the pointer to a world point, and the radius that counts as a hit. */
   private reach(s: BtpPointerSample, p: vec3, radius: number): number {
     if (s.point) {
-      return s.point.distance(p) / Math.max(MIN_HAND_RADIUS_CM, radius);
+      return s.point.distance(p) / Math.max(MIN_HAND_RADIUS_CM, radius * HAND_RADIUS_BONUS);
     }
     const t = p.sub(s.rayOrigin).dot(s.rayDir);
     if (t <= 0) return Infinity;
@@ -566,11 +638,25 @@ export class BtpBook {
     let best: BtpHandle | null = null;
     let bestScore = 1;
     for (const h of this.handles()) {
-      let score = this.reach(s, h.grab, h.radiusCm) * (h.pickWeight || 1);
+      // A dial is caught anywhere on (or just past) its visible crank ring, not only at the hub.
+      const radius = h.kind === "dial" ? Math.max(h.radiusCm, this.crankCm(h) + 1) : h.radiusCm;
+      const at = h.kind === "dial" ? h.center : h.grab;
+      let score = this.reach(s, at, radius) * (h.pickWeight || 1);
       if (cue && cue[0] === h.key) score *= CUE_PICK_BIAS;
       if (score <= bestScore) {
         best = h;
         bestScore = score;
+      }
+    }
+    if (!best && s.point) {
+      // Missed every target: a pinch near the book still takes the closest thing in reach.
+      let bestCm = HAND_FALLBACK_CM;
+      for (const h of this.handles()) {
+        const cm = s.point.distance(h.kind === "dial" ? h.center : h.grab);
+        if (cm < bestCm) {
+          best = h;
+          bestCm = cm;
+        }
       }
     }
     return best;
@@ -580,7 +666,9 @@ export class BtpBook {
     if (!this.placed || !this.frame || !this.view) return;
     const f = this.frame;
     if (this.pageTab.enabled) {
-      if (this.reach(s, this.pageTab.getTransform().getWorldPosition(), 2.6 * f.propScale) <= 1) this.turnThePage();
+      const tab = this.pageTab.getTransform().getWorldPosition();
+      if (this.reach(s, tab, Math.max(4, 3.4 * f.propScale)) <= 1) this.turnThePage();
+      else this.flashAt(tab, WARM, 0.6); // not here: the corner itself answers
       return;
     }
     if (this.derived.solved) return;
@@ -605,13 +693,15 @@ export class BtpBook {
       return;
     }
     const grabHeight = f.toBook(best.grab).z;
-    const world = this.pointerWorld(s, grabHeight);
+    const world = this.handlePointer(s, best, grabHeight);
     if (!world) return;
     const startOpen = best.kind === "hinge" ? best.fromEngine(best.value) : best.value;
-    const startAngle = best.kind === "dial" ? this.dialAngle(best, world) : 0;
+    const dialAt = best.kind === "dial" ? this.dialPointer(s, best) : null;
+    const startAngle = best.kind === "dial" && dialAt ? this.dialAngle(best, dialAt) : null;
     let tangent = vec3.zero();
     let swingCm = 1;
     if (best.kind === "hinge") [tangent, swingCm] = this.hingeTangent(best, startOpen);
+    this.grabs++;
     this.drag = {
       handle: best,
       startState: this.state,
@@ -620,7 +710,7 @@ export class BtpBook {
       startWorld: world,
       grabHeight,
       startOpen,
-      lastAngle: startAngle,
+      lastAngle: startAngle === null ? NaN : startAngle,
       turned: 0,
       tangent,
       swingCm,
@@ -636,13 +726,6 @@ export class BtpBook {
     // The pinch took hold: a tick and a pop of its touch point (no haptics, no occlusion).
     this.play("tick");
     this.grabPop = 0.25;
-  }
-
-  /** Angle of a world point around a dial's centre, in the page plane (rad, clockwise from above). */
-  private dialAngle(h: BtpDialHandle, p: vec3): number {
-    const f = this.frame as BtpBookFrame;
-    const r = p.sub(h.center);
-    return Math.atan2(r.dot(f.towardReader), r.dot(f.right));
   }
 
   private turnThePage(): void {
@@ -670,18 +753,48 @@ export class BtpBook {
     return [t.length > 1e-4 ? t.normalize() : o, radius * max];
   }
 
+  /** A dial's spin axis and the in-plane basis its angle is measured in (right-handed about the axis). */
+  private dialBasis(h: BtpDialHandle): [vec3, vec3, vec3] {
+    const f = this.frame as BtpBookFrame;
+    const a = h.axis ? h.axis.normalize() : f.normal.uniformScale(-1);
+    const ref = Math.abs(a.dot(f.towardReader)) < 0.9 ? f.towardReader : f.normal;
+    const u = ref.sub(a.uniformScale(a.dot(ref))).normalize();
+    return [a, u, a.cross(u)];
+  }
+
+  /** Angle of a world point around a dial's axis (rad), or null too close to the axis to read. */
+  private dialAngle(h: BtpDialHandle, p: vec3): number | null {
+    const f = this.frame as BtpBookFrame;
+    const [a, u, v] = this.dialBasis(h);
+    const r = p.sub(h.center);
+    const flat = r.sub(a.uniformScale(r.dot(a)));
+    if (flat.length < DIAL_DEADZONE_CM * Math.min(1.5, f.propScale)) return null;
+    return Math.atan2(flat.dot(v), flat.dot(u));
+  }
+
+  /** The editor pointer on a dial: where its ray crosses the dial's own plane. */
+  private dialPointer(s: BtpPointerSample, h: BtpDialHandle): vec3 | null {
+    if (s.point) return s.point;
+    const [a] = this.dialBasis(h);
+    const denom = s.rayDir.dot(a);
+    if (Math.abs(denom) < 1e-4) return null;
+    const t = h.center.sub(s.rayOrigin).dot(a) / denom;
+    return t > 0 ? s.rayOrigin.add(s.rayDir.uniformScale(t)) : null;
+  }
+
   private onMove(s: BtpPointerSample): void {
     const d = this.drag;
     const f = this.frame;
     if (!d || !f) return;
-    const world = this.pointerWorld(s, d.grabHeight);
+    const world = this.handlePointer(s, d.handle, d.grabHeight);
     if (!world) return;
     const book = f.toBook(world);
     d.book = book;
     const h = d.handle;
     if (!d.moved) {
       const cm = f.distanceCm(book.x, book.y, d.startBook.x, d.startBook.y) + Math.abs(book.z - d.startBook.z);
-      if (cm < MOVE_THRESHOLD_CM * f.propScale) return;
+      const need = s.point ? Math.max(HAND_MOVE_THRESHOLD_CM, HAND_MOVE_THRESHOLD_CM * f.propScale) : MOVE_THRESHOLD_CM * f.propScale;
+      if (cm < need) return;
       d.moved = true;
       if (h.kind === "carry") {
         this.apply({ id: h.id });
@@ -689,8 +802,30 @@ export class BtpBook {
       }
     }
     if (h.kind === "slide") {
-      const delta = ((h.axis === "y" ? book.y - d.startBook.y : book.x - d.startBook.x) * h.sign) / h.span;
-      const value = d.startValue + delta;
+      let along = h.axis === "z" ? book.z - d.startBook.z : h.axis === "y" ? book.y - d.startBook.y : book.x - d.startBook.x;
+      if (h.axis === "z" && s.point) {
+        // Hands: depth is the noisiest axis to track, so a lift may also come toward the reader
+        // (up-and-out on the diagonal both count), whichever lifts more.
+        const diag = f.normal.add(f.towardReader).normalize();
+        // Only in the lifting direction: drifting away from the reader must not lower it
+        // (the height reading still does).
+        const out = world.sub(d.startWorld).dot(diag) * h.sign;
+        if (out > along * h.sign) along = out * h.sign;
+      }
+      const delta = (along * h.sign) / h.span;
+      let value = d.startValue + delta;
+      const stop = h.snaps ? h.snaps.find((p) => Math.abs(value - p.to) <= p.within && Math.abs(d.startValue - p.to) > p.within) : undefined;
+      if (stop) {
+        // Detent reached: set it exactly and end the drag so letting go cannot undo it.
+        value = stop.to;
+        this.apply({ id: h.id, value });
+        this.play("tick");
+        this.drag = null;
+        this.pointer.cancel();
+        this.cueAt = this.time + CUE_AFTER_MOVE_S;
+        this.logHandlesIn = 0.8;
+        return;
+      }
       d.transient = value;
       this.apply({ id: h.id, value });
     } else if (h.kind === "hinge") {
@@ -701,14 +836,32 @@ export class BtpBook {
       d.transient = open;
       this.apply({ id: h.id, value: h.toEngine(open) });
     } else if (h.kind === "dial") {
-      // Accumulate the turn sample by sample so it can pass a full revolution.
-      const a = this.dialAngle(h, world);
+      // Accumulate the turn sample by sample so it can pass a full revolution; samples too
+      // close to the axis (where hand jitter swings the angle) are skipped.
+      const at = this.dialPointer(s, h);
+      const a = at ? this.dialAngle(h, at) : null;
+      if (a === null) return;
+      if (isNaN(d.lastAngle)) {
+        d.lastAngle = a;
+        return;
+      }
       let da = a - d.lastAngle;
       if (da > Math.PI) da -= 2 * Math.PI;
       if (da < -Math.PI) da += 2 * Math.PI;
       d.lastAngle = a;
       d.turned += da;
-      const value = d.startValue + (h.sign * d.turned) / (2 * Math.PI * h.turnsPerUnit);
+      // Past a stop the dial holds: no dead travel to unwind on the way back.
+      const perUnit = 2 * Math.PI * h.turnsPerUnit;
+      const raw = d.startValue + (h.sign * d.turned) / perUnit;
+      const value = Math.max(0, Math.min(1, raw));
+      if (value !== raw) {
+        d.turned = ((value - d.startValue) * perUnit) / h.sign;
+        // The closed stop rattles; the open stop is the goal, so it only holds (no "refused" sound).
+        if (value === 0 && this.time - this.lastStopSound > 0.5) {
+          this.lastStopSound = this.time;
+          this.play("rattle");
+        }
+      }
       d.transient = value;
       this.apply({ id: h.id, value });
     } else {
@@ -719,7 +872,11 @@ export class BtpBook {
   private onUp(s: BtpPointerSample): void {
     const d = this.drag;
     if (!d) return;
+    // The release sample is from just before the fingers opened: settle the drag there first.
+    if (s.point && d.moved) this.onMove(s);
     this.drag = null;
+    // Editor only: the state after each gesture, for scripted playtests.
+    if (this.isEditor) print(LOG_PREFIX + "state " + ROMAN[this.level] + " " + JSON.stringify(this.state) + (d.handle.kind === "dial" ? " turnedDeg " + Math.round((d.turned * 180) / Math.PI) + " moved " + d.moved : ""));
     if (d.handle.kind === "carry" && d.moved && this.view && this.frame) {
       const at = d.carryWorld ? this.frame.toBook(d.carryWorld) : d.book;
       const placed = this.view.inSeat(d.handle.id, at);
@@ -773,6 +930,9 @@ export class BtpBook {
     if (this.derived.solved && !this.wasSolved) {
       this.wasSolved = true;
       this.solvedAt = this.time;
+      // One playtest line per spread, on device too: time to solve, grabs, text hints shown.
+      print(LOG_PREFIX + "PLAYTEST " + ROMAN[this.level] + " solved in " + (this.time - this.spreadStart).toFixed(1) +
+        "s, grabs " + this.grabs + ", hints " + this.hintsGiven);
       this.drag = null;
       this.pointer.cancel();
       this.cueAt = -1;
@@ -783,6 +943,16 @@ export class BtpBook {
   }
 
   // ------------------------------------------------------------------ pointer -> book
+
+  /** The pointer for a handle: an upright slide reads it on an upright plane facing the reader. */
+  private handlePointer(s: BtpPointerSample, h: BtpHandle, height: number): vec3 | null {
+    if (s.point || h.kind !== "slide" || h.axis !== "z" || !this.frame) return this.pointerWorld(s, height);
+    const n = this.frame.towardReader;
+    const denom = s.rayDir.dot(n);
+    if (Math.abs(denom) < 1e-4) return null;
+    const t = h.grab.sub(s.rayOrigin).dot(n) / denom;
+    return t > 0 ? s.rayOrigin.add(s.rayDir.uniformScale(t)) : null;
+  }
 
   private pointerWorld(s: BtpPointerSample, height: number): vec3 | null {
     if (s.point) return s.point;
@@ -820,13 +990,15 @@ export class BtpBook {
     if (this.drag) this.drag.age += dt;
     this.grabPop = Math.max(0, this.grabPop - dt);
     // Hands near the book, once per frame (the cursor and the hover highlight share it).
-    this.hoverCache = this.drag ? [] : this.pointer.hoverPoints().filter((p) => this.nearBook(p));
+    this.hoverCache.length = 0;
+    if (!this.drag) for (const p of this.pointer.hoverPoints()) if (this.nearBook(p)) this.hoverCache.push(p);
 
     // The beat just earned, if any (diffed, so spreads that earn beats out of order work too).
     let earned = -1;
     const beatsNow = this.derived.beats;
     for (let i = 0; i < beatsNow.length; i++) if (beatsNow[i] && !this.seenBeats[i]) earned = i;
-    this.seenBeats = beatsNow.slice();
+    this.seenBeats.length = beatsNow.length;
+    for (let i = 0; i < beatsNow.length; i++) this.seenBeats[i] = beatsNow[i];
 
     this.updateEdges();
     this.updateStuds(f, dt, earned);
@@ -847,19 +1019,34 @@ export class BtpBook {
     if (earned >= 0) this.idle = 0;
     if (!this.derived.solved && !this.drag) {
       this.idle += dt;
-      if (this.idle > (this.hintsGiven === 0 ? FIRST_HINT_AFTER_S : HINT_AFTER_S)) {
+      const hints = meta[this.level].hint;
+      const i = Math.max(0, Math.min(this.view.hintIndex(this.state, this.derived), hints.length - 1));
+      // The same hint again waits longer: repeating it every few seconds only nags.
+      const wait = this.hintsGiven === 0 ? FIRST_HINT_AFTER_S : i === this.lastHint ? REPEAT_HINT_AFTER_S : HINT_AFTER_S;
+      if (this.idle > wait) {
         this.idle = 0;
-        const hints = meta[this.level].hint;
-        const i = Math.max(0, Math.min(this.view.hintIndex(this.state, this.derived), hints.length - 1));
+        this.lastHint = i;
         this.hintsGiven++;
-        this.say("Hint: " + hints[i], true);
+        this.say("Hint: " + (AR_HINTS[this.level + ":" + i] || hints[i]), true);
       }
     }
   }
 
   private dragView(): BtpDragView | null {
     const d = this.drag;
-    return d ? { key: d.handle.key, id: d.handle.id, moved: d.moved, book: d.book, carryWorld: d.carryWorld, transient: d.transient } : null;
+    if (!d) return null;
+    // One reused view object (read-only to views, refreshed every frame).
+    if (!this.dragViewCache) {
+      this.dragViewCache = { key: d.handle.key, id: d.handle.id, moved: d.moved, book: d.book, carryWorld: d.carryWorld, transient: d.transient };
+    }
+    const v = this.dragViewCache;
+    v.key = d.handle.key;
+    v.id = d.handle.id;
+    v.moved = d.moved;
+    v.book = d.book;
+    v.carryWorld = d.carryWorld;
+    v.transient = d.transient;
+    return v;
   }
 
   /** Preview only: where each grabbable is on screen, plus the state (for scripted tests). */
@@ -909,7 +1096,10 @@ export class BtpBook {
   /** Page outline and spine breathe slowly (the only per-frame work is the tint). */
   private updateEdges(): void {
     const breathe = 0.3 + 0.05 * Math.sin(this.time * 1.2);
-    for (const e of this.edges) setGlow(e.mat, dim(e.tint, e.spine ? breathe + 0.15 : breathe));
+    // A solve runs a bright line down the spine (storyboard), fading over about a second.
+    const since = this.solvedAt >= 0 ? this.time - this.solvedAt : Infinity;
+    const flare = since < 1.4 ? 0.7 * Math.exp(-2.2 * since) : 0;
+    for (const e of this.edges) setGlow(e.mat, dim(e.tint, e.spine ? breathe + 0.15 + flare : breathe));
   }
 
   private updateStuds(f: BtpBookFrame, dt: number, earned: number): void {
@@ -928,7 +1118,7 @@ export class BtpBook {
       const p = vec3.lerp(this.sparkFrom, to, u).add(f.normal.uniformScale(Math.sin(u * Math.PI) * 4 * S));
       const tr = this.spark.getTransform();
       tr.setWorldPosition(p);
-      tr.setWorldScale(vec3.one().uniformScale(Math.max(0.8, 0.6 * S) * (1 - 0.4 * u)));
+      tr.setWorldScale(vec3.one().uniformScale(Math.max(1.6, 1.2 * S) * (1 - 0.4 * u)));
       if (u >= 1) this.sparkT = -1;
     }
 
@@ -988,9 +1178,25 @@ export class BtpBook {
     }
     setGlow(this.dotMat, dim(CUE_LIGHT, 0.75 + 0.25 * pulse));
 
+    // The crank circle of the dial being cued or turned.
+    const dialH = this.drag && this.drag.handle.kind === "dial" ? this.drag.handle : cue ? hs.find((h) => h.key === cue[0] && h.kind === "dial") : undefined;
+    this.crank.enabled = !!dialH;
+    if (dialH && dialH.kind === "dial") {
+      const [a, u] = this.dialBasis(dialH);
+      const ct = this.crank.getTransform();
+      ct.setWorldPosition(dialH.center);
+      // The ring mesh lies in its XZ plane: its Y goes along the spin axis.
+      ct.setWorldRotation(quat.lookAt(u, a));
+      const d = 2 * this.crankCm(dialH);
+      ct.setWorldScale(new vec3(d, 1, d));
+      setGlow(this.crankMat, dim(CUE_LIGHT, this.drag ? 0.55 : 0.3 + 0.15 * pulse));
+    }
+
     // The cue: a ripple of light spreading around the object ("touch here"), and a ghost dot
     // sliding along the object's path ("this way"), then a rest, then again.
-    this.cueGhost.enabled = !!cueHandle;
+    // The ripple keeps the storyboard's timing; the ghost that acts the move out waits for the
+    // first hint after spread I (which teaches the gestures), so later spreads stay puzzles.
+    this.cueGhost.enabled = !!cueHandle && (this.level === 0 || this.hintsGiven > 0);
     this.cueRing.enabled = !!cueHandle || this.pageTab.enabled;
     if (cueHandle) {
       // Ripple at the object's own height (above the cage bases), lying flat.
@@ -1000,11 +1206,23 @@ export class BtpBook {
       const cycle = ((this.time - this.cueAt) % 1.8) / 1.2;
       const u = Math.min(1, cycle);
       const ease = 1 - Math.pow(1 - u, 3);
-      const p = cueHandle.grab.add(f.normal.uniformScale(1.1 * S)).add(path.uniformScale(ease));
+      let p = cueHandle.grab.add(f.normal.uniformScale(1.1 * S)).add(path.uniformScale(ease));
+      if (cueHandle.kind === "dial") {
+        // Around the crank circle, a third of a turn the way that works.
+        const [a, u, v] = this.dialBasis(cueHandle);
+        const R = this.crankCm(cueHandle);
+        const ang = cueHandle.sign * ease * (2 * Math.PI / 3);
+        p = cueHandle.center.add(u.uniformScale(R * Math.cos(ang))).add(v.uniformScale(R * Math.sin(ang)));
+      }
       const tr = this.cueGhost.getTransform();
       tr.setWorldPosition(p);
       tr.setWorldScale(vec3.one().uniformScale(Math.max(1.5, 1.1 * S) * (cycle > 1 ? 0 : 1 - 0.35 * u)));
     }
+  }
+
+  private crankCm(h: BtpDialHandle): number {
+    const f = this.frame as BtpBookFrame;
+    return h.crankCm || 3 * Math.min(1.5, f.propScale);
   }
 
   /** The cue ripple: a ring of light spreading around a point, every 1.8 s. */
@@ -1071,7 +1289,8 @@ export class BtpBook {
     const show = this.derived.solved && this.solvedAt >= 0 && this.time - this.solvedAt > PAGE_TAB_AFTER_S;
     if (show && !this.pageTab.enabled) {
       // The finish line has had its moment; now one short instruction that fits the line.
-      this.say("Pinch the glowing corner\nto turn the page.", true);
+      // After the last spread, the book is complete and the corner begins it again.
+      this.say(this.level === ROMAN.length - 1 ? "Book complete.\nPinch the glowing corner to read again." : "Pinch the glowing corner\nto turn the page.", true);
       this.logHandlesIn = 0.2;
       this.cueAt = this.time;
     }
@@ -1083,12 +1302,12 @@ export class BtpBook {
     // around the corner's diagonal.
     const lift = (0.35 + 0.25 * pulse) * S;
     const at = f.toWorld(PAGE_TAB_XY[0], PAGE_TAB_XY[1], lift);
-    const diag = f.right.sub(f.towardReader).normalize();
+    const diag = f.right.add(f.towardReader).normalize();
     const tilt = quat.angleAxis((18 + 14 * pulse) * (Math.PI / 180), diag);
     const tr = this.pageTab.getTransform();
     tr.setWorldPosition(at);
     tr.setWorldRotation(tilt.multiply(quat.lookAt(f.towardReader, f.normal)));
-    const side = Math.max(2.2, 2.4 * S);
+    const side = Math.max(3.5, 3 * S);
     tr.setWorldScale(new vec3(side, Math.max(0.12, 0.08 * S), side));
     setGlow(this.pageTabMat, dim(BRASS, 0.8 + 0.2 * pulse));
     // The same "touch here" ripple as every other cue.
@@ -1100,6 +1319,7 @@ export class BtpBook {
     const S = f.propScale;
     switch (h.kind) {
       case "slide": {
+        if (h.axis === "z") return f.normal.uniformScale(h.sign * 0.8 * h.span);
         const dir = h.axis === "y" ? f.towardReader : f.right;
         const units = Math.min(h.span, 120) * 0.8;
         const cm = units * (h.axis === "y" ? f.cmPerUnitY : f.cmPerUnitX);
@@ -1111,12 +1331,9 @@ export class BtpBook {
       }
       case "carry":
         return h.target.sub(h.grab);
-      case "dial": {
-        // A quarter turn's sweep, shown as the tangent at the grab point.
-        const r = h.grab.sub(h.center);
-        const t = f.normal.cross(r).uniformScale(h.sign);
-        return t.length > 1e-4 ? t.normalize().uniformScale(2.2 * S) : vec3.zero();
-      }
+      case "dial":
+        // Drawn as an arc by updateTouchPoints.
+        return vec3.zero();
     }
   }
 
@@ -1170,7 +1387,7 @@ export class BtpBook {
     if (!this.label) return;
     this.labelAge += dt;
     const S = f.propScale;
-    const pos = f.toWorld(SPINE_X, -110, 4.6 * S);
+    const pos = f.toWorld(SPINE_X, -60, 4.6 * S);
     const tr = this.labelObj.getTransform();
     tr.setWorldPosition(pos);
     let toEye = f.towardReader;
@@ -1195,7 +1412,7 @@ export class BtpBook {
       this.label.worldSpaceRect = Rect.create(-halfW, halfW, -1.05, 1.05);
     }
     // Fresh messages are bright, then settle so the book stays the focus (written only on change).
-    const k = Math.round(Math.max(0.6, 1 - Math.max(0, this.labelAge - 5) * 0.1) * 50) / 50;
+    const k = Math.round(Math.max(0.85, 1 - Math.max(0, this.labelAge - 5) * 0.05) * 50) / 50;
     if (k !== this.labelK) {
       this.labelK = k;
       this.label.textFill.color = new vec4(1.0 * k, 0.94 * k, 0.8 * k, 1);

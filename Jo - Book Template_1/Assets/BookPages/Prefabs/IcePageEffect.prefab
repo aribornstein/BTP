@@ -1,0 +1,135 @@
+- !<ObjectPrefab/933159db-9acb-4297-9585-74e13cf7e2c7>
+  PackagePath: ""
+  objects:
+    - !<own> c1d0901d-0569-4fca-9f84-6567a778e197
+  LazyLoading: false
+  RetainAssets: true
+  PreviewEnvironment: !<reference> 00000000-0000-0000-0000-000000000000
+- !<SceneObject/481c5525-64f8-4a9a-b6b4-1540a4e1499b>
+  PrefabRemaps:
+    []
+  Name: Scene
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> 57d2c1b8-0c8a-4a27-a1a6-5a892743b51d
+  Components:
+    []
+- !<SceneObject/57d2c1b8-0c8a-4a27-a1a6-5a892743b51d>
+  PrefabRemaps:
+    []
+  Name: geometry_0
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> ba4a8b41-e144-4803-b3f5-317173f5f801
+- !<ScriptComponent/7339e4b5-fd89-4464-a3b3-aa43d54da8e1>
+  PrefabRemaps:
+    []
+  Name: BookPagesIceParticles
+  Enabled: true
+  ScriptAsset: !<reference> a7647dbe-61d3-43ba-a51d-e54853a0cc6a
+  ScriptInputsDefault:
+    particleCount: true
+    driftRadiusCm: true
+    sparkleColor: true
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      particleMaterial: !<reference.Material> 1da3f8b5-fea8-42f6-a3d4-7f46db328960
+      crystalCluster: !<reference.SceneObject> 8fe132c5-4e53-4b30-8320-2dc88b0b6704
+      cameraObject: !<reference.SceneObject> 00000000-0000-0065-0000-000000000064
+      particleCount: !<float> 16.000000
+      driftRadiusCm: !<float> 6.000000
+      sparkleColor: !<Vec4> {x: 0.750000, y: 0.950000, z: 1.000000, w: 1.000000}
+  ScriptTypes:
+    "":
+      {}
+- !<SceneObject/8fe132c5-4e53-4b30-8320-2dc88b0b6704>
+  PrefabRemaps:
+    - 481c5525-64f8-4a9a-b6b4-1540a4e1499b: 56ab58f1-b549-44db-5880-9750c6af79b4
+    - 57d2c1b8-0c8a-4a27-a1a6-5a892743b51d: 334497d1-6576-4287-5829-b79d89141275
+    - 8fe132c5-4e53-4b30-8320-2dc88b0b6704: 2305e992-268f-4c95-50c0-7b96723646ec
+    - ba4a8b41-e144-4803-b3f5-317173f5f801: 003fafff-a543-4255-69ba-fa1ceac50546
+    - da141248-283e-47ec-9433-260a4057daa0: 48139b80-22de-4ca0-5cee-d2d47795102a
+  Name: IceCrystalCluster
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 3.250000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 6.500000, y: 6.500000, z: 6.500000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> da141248-283e-47ec-9433-260a4057daa0
+  Components:
+    []
+- !<RenderMeshVisual/ba4a8b41-e144-4803-b3f5-317173f5f801>
+  PrefabRemaps:
+    []
+  Name: geometry_0
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 25839557-1129-4f66-b06d-312ca79f9ccb
+  Mesh: !<reference> 2e45f474-651f-440d-86d8-e748637a1030
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/c1d0901d-0569-4fca-9f84-6567a778e197>
+  PrefabRemaps:
+    - 481c5525-64f8-4a9a-b6b4-1540a4e1499b: 481c5525-64f8-4a9a-494b-eabf5b1eb664
+    - 57d2c1b8-0c8a-4a27-a1a6-5a892743b51d: 57d2c1b8-0c8a-4a27-5e59-a576d8bc4ae2
+    - 7339e4b5-fd89-4464-a3b3-aa43d54da8e1: 7339e4b5-fd89-4464-5c4c-55bc2ab2571e
+    - 8fe132c5-4e53-4b30-8320-2dc88b0b6704: 8fe132c5-4e53-4b30-7cdf-d23774f498fb
+    - ba4a8b41-e144-4803-b3f5-317173f5f801: ba4a8b41-e144-4803-4c0a-ce8e8c0a07fe
+    - c1d0901d-0569-4fca-9f84-6567a778e197: c1d0901d-0569-4fca-607b-9a9858871e68
+    - da141248-283e-47ec-9433-260a4057daa0: da141248-283e-47ec-6bcc-d9f5bfa8255f
+  Name: IcePageEffect
+  Enabled: false
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 12.000000, y: -35.000000, z: -55.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> 8fe132c5-4e53-4b30-8320-2dc88b0b6704
+  Components:
+    - !<own> 7339e4b5-fd89-4464-a3b3-aa43d54da8e1
+- !<SceneObject/da141248-283e-47ec-9433-260a4057daa0>
+  PrefabRemaps:
+    []
+  Name: Scenes
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> 481c5525-64f8-4a9a-b6b4-1540a4e1499b
+  Components:
+    []

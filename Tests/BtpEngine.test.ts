@@ -429,3 +429,11 @@ test("spread IV's hatch and mirror taps: working only when the engine takes them
   const lit = { ...w, trainX: E.TRAIN_ALIGN, hatch: true, coal: "grate" as const };
   assert.equal(E.actionTakes(3, lit, { id: "mirror", value: 1 }), false, "the coal is in the grate: the mirror is locked");
 });
+
+test("IV. The Weight of Smoke: a train pushed past the stovepipe is cued back left", () => {
+  const past = play(3, [tap("mirror"), a("train", 0.94)]);
+  assert.deepEqual(E.nextCue(3, past.s, past.d), ["train", "left"]);
+  assert.match(E.stepHint(3, past.s, past.d), /back left/);
+  const short = play(3, [tap("mirror"), a("train", 0.2)]);
+  assert.deepEqual(E.nextCue(3, short.s, short.d), ["train", "right"]);
+});

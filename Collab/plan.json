@@ -1,0 +1,28 @@
+{
+  "v": 1,
+  "rev": 2,
+  "ideas": [],
+  "talk": [
+    {
+      "id": "37d86ec2",
+      "ts": 1796900436184,
+      "role": "system",
+      "by": null,
+      "text": "Ari plans now."
+    }
+  ],
+  "manager": {
+    "peerId": "b510fdb1a81a",
+    "name": "Ari",
+    "color": "#9EC5FF"
+  },
+  "status": "ideas",
+  "tasks": [],
+  "notes": [],
+  "source": null,
+  "draftedAt": 0,
+  "sentAt": 0,
+  "ratings": null,
+  "guide": null,
+  "ask": null
+}

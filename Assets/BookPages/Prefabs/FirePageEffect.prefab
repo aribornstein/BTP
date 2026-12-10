@@ -1,0 +1,47 @@
+- !<ObjectPrefab/b6f5ceff-b1d1-4627-8a17-fc8a07e308ff>
+  PackagePath: ""
+  objects:
+    - !<own> dd14548f-264a-45cc-972c-1b1b01bd224e
+  LazyLoading: false
+  RetainAssets: true
+  PreviewEnvironment: !<reference> 00000000-0000-0000-0000-000000000000
+- !<ScriptComponent/6aa112c6-3796-4aba-bc99-b2fb77567e9f>
+  PrefabRemaps:
+    []
+  Name: BookPagesFireParticles
+  Enabled: true
+  ScriptAsset: !<reference> c56027f1-d6a6-499f-800a-b8f326ac2df6
+  ScriptInputsDefault:
+    particleCount: true
+    flameHeightCm: true
+    coreColor: true
+    edgeColor: true
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      particleMaterial: !<reference.Material> d004e972-1f4d-4bdf-a60e-e6168d34c765
+      cameraObject: !<reference.SceneObject> 00000000-0000-0065-0000-000000000064
+      particleCount: !<float> 24.000000
+      flameHeightCm: !<float> 12.000000
+      coreColor: !<Vec4> {x: 1.000000, y: 0.850000, z: 0.300000, w: 1.000000}
+      edgeColor: !<Vec4> {x: 0.850000, y: 0.200000, z: 0.050000, w: 1.000000}
+  ScriptTypes:
+    "":
+      {}
+- !<SceneObject/dd14548f-264a-45cc-972c-1b1b01bd224e>
+  PrefabRemaps:
+    - 6aa112c6-3796-4aba-bc99-b2fb77567e9f: 6aa112c6-3796-4aba-4366-4d0488a98160
+    - dd14548f-264a-45cc-972c-1b1b01bd224e: dd14548f-264a-45cc-68d3-e4e4fe42ddb1
+  Name: FirePageEffect
+  Enabled: false
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: -12.000000, y: -35.000000, z: -55.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 6aa112c6-3796-4aba-bc99-b2fb77567e9f

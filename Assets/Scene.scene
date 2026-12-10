@@ -5,6 +5,12 @@
     - !<own> 0005641c-028d-459a-0000-000000014b4d
     - !<own> a66f0168-c6cb-4e28-beac-38e7d57bcb15
     - !<own> 4b463995-fe3d-45b5-b1b9-85cae592d97b
+    - !<own> f4adc8a1-a27e-4c69-9e1d-b743f4a9dac5
+    - !<own> 179ff5c0-ae64-4ed3-a91a-0e55c464caf4
+    - !<own> 9d1215c0-399c-4bbe-89f4-d513bdfb46be
+    - !<own> 0a397940-5832-4b3d-8cbc-ef9537739be6
+    - !<own> defc910f-b120-4cb8-b15d-07f0f680f27f
+    - !<own> 4e520db2-1e2c-41f6-9eb0-1458079048a0
   layers: !<Layers/267ee9a7-aff2-4f9d-9a49-f71214747d03>
     userLayers:
       []
@@ -238,6 +244,21 @@
   ScriptTypes:
     "":
       {}
+- !<SceneObject/064356f9-1fda-4e3f-8cd9-0f06b3126737>
+  PrefabRemaps:
+    []
+  Name: Scene
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> d89ca54e-7ab2-421f-b916-1b818d7a8ae1
+  Components:
+    []
 - !<ScriptComponent/07f76b0a-71f1-4b0a-80e6-b19a4bfdd478>
   PrefabRemaps:
     []
@@ -278,6 +299,22 @@
     - !<own> 0e28d445-063b-4efa-80ec-1bcbfb752c9c
   Components:
     []
+- !<SceneObject/0a397940-5832-4b3d-8cbc-ef9537739be6>
+  PrefabRemaps:
+    - 0a397940-5832-4b3d-8cbc-ef9537739be6: dd14548f-264a-45cc-68d3-e4e4fe42ddb1
+    - de242922-0b51-4417-996a-e6df258e37cb: 6aa112c6-3796-4aba-4366-4d0488a98160
+  Name: FirePageEffect
+  Enabled: false
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: -12.000000, y: -35.000000, z: -55.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> de242922-0b51-4417-996a-e6df258e37cb
 - !<SceneObject/0db07f90-43de-4195-8c8a-c952a17e113e>
   PrefabRemaps:
     []
@@ -370,6 +407,21 @@
     []
   Components:
     - !<own> 9c8ed146-d715-44c0-8359-33e887375e02
+- !<SceneObject/179ff5c0-ae64-4ed3-a91a-0e55c464caf4>
+  PrefabRemaps:
+    []
+  Name: ThemeManager
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> faf42a64-c9dc-4139-8f1e-5e1b878834c2
 - !<Text/19974a61-243b-4d72-8e01-8071719d6dee>
   PrefabRemaps:
     []
@@ -499,6 +551,40 @@
     []
   Components:
     - !<own> b93a886e-e7b7-400a-a08a-4ddb3a984afc
+- !<ScriptComponent/1e2786f2-f492-439b-9f6a-1e419778e863>
+  PrefabRemaps:
+    []
+  Name: BookPagesMain
+  Enabled: true
+  ScriptAsset: !<reference> 793c618a-cec0-4d94-9efc-f76708d1eebc
+  ScriptInputsDefault:
+    fireLoopAudio: true
+    iceShimmerAudio: true
+    detectChimeAudio: true
+    fireOnLeftPage: true
+    surfaceOffsetCm: true
+    followSmoothing: true
+    sfxVolume: true
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      uiModule: !<MappingBased.AssignableType_1> 97efa9dd-c61c-49c4-b26f-d668ec94d813
+      fireEffect: !<reference.SceneObject> 0a397940-5832-4b3d-8cbc-ef9537739be6
+      iceEffect: !<reference.SceneObject> defc910f-b120-4cb8-b15d-07f0f680f27f
+      cameraObject: !<reference.SceneObject> 00000000-0000-0065-0000-000000000064
+      fireLoopAudio: !<reference.AudioComponent> 00000000-0000-0000-0000-000000000000
+      iceShimmerAudio: !<reference.AudioComponent> 00000000-0000-0000-0000-000000000000
+      detectChimeAudio: !<reference.AudioComponent> 00000000-0000-0000-0000-000000000000
+      detectionPrompt: "You are looking at a camera image from smart glasses. Decide whether an open book (two facing pages) is visible. If it is, return the center point of the LEFT page and the center point of the RIGHT page, where left and right are from the viewer's perspective (left = smaller x in the image). Points are [y, x] normalized to 0-1000 with [0,0] at the top-left of the image. Respond with JSON only, no prose: {\"found\": true, \"left\": [y, x], \"right\": [y, x]} or {\"found\": false}."
+      geminiModel: gemini-2.5-flash
+      fireOnLeftPage: true
+      surfaceOffsetCm: 0.500000
+      followSmoothing: !<float> 6.000000
+      sfxVolume: 0.700000
+  ScriptTypes:
+    "":
+      {}
 - !<SceneObject/1e788051-addb-492b-8f06-82743540eed7>
   PrefabRemaps:
     []
@@ -838,6 +924,22 @@
     CapitalizationOverride: None
   DepthTest: false
   TwoSided: false
+- !<ScriptComponent/26e1beff-7f12-429b-95cd-9a42c6a2889d>
+  PrefabRemaps:
+    []
+  Name: AgentInspectScript
+  Enabled: true
+  ScriptAsset: !<reference> 0b25079c-f5bf-4c6d-96c4-f43b89dfa213
+  ScriptInputsDefault:
+    {}
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      {}
+  ScriptTypes:
+    "":
+      {}
 - !<SceneObject/28fa0acc-d4d6-4ff1-8484-9e47002f9a31>
   PrefabRemaps:
     []
@@ -1403,6 +1505,26 @@
     - !<own> 3f0ccf66-e4f2-4226-a5ff-e41374f6902b
   Components:
     []
+- !<RenderMeshVisual/48327df5-2229-45e0-b1ff-29da3eb4ea0e>
+  PrefabRemaps:
+    []
+  Name: geometry_0
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 25839557-1129-4f66-b06d-312ca79f9ccb
+  Mesh: !<reference> 2e45f474-651f-440d-86d8-e748637a1030
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
 - !<SceneObject/4b463995-fe3d-45b5-b1b9-85cae592d97b>
   PrefabRemaps:
     - 01b09108-c331-47af-b1ee-cefc59292d3b: 485b5716-f0a3-41b6-acd0-f813afab1da4
@@ -1550,6 +1672,21 @@
   ScriptTypes:
     "":
       {}
+- !<SceneObject/4e520db2-1e2c-41f6-9eb0-1458079048a0>
+  PrefabRemaps:
+    []
+  Name: AiPreviewAgent Handler
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 26e1beff-7f12-429b-95cd-9a42c6a2889d
 - !<SceneObject/4f4318a0-cfd8-4bbf-a5df-d62af8695020>
   PrefabRemaps:
     []
@@ -1605,6 +1742,29 @@
       directColliderExitRadius: 1.500000
       directDragThreshold: !<float> 3.000000
       forcePokeOnNonDominantPalmProximity: false
+  ScriptTypes:
+    "":
+      {}
+- !<ScriptComponent/5c1a25d7-11a9-438a-af70-e25b5e111d83>
+  PrefabRemaps:
+    []
+  Name: BookPagesIceParticles
+  Enabled: true
+  ScriptAsset: !<reference> a7647dbe-61d3-43ba-a51d-e54853a0cc6a
+  ScriptInputsDefault:
+    particleCount: true
+    driftRadiusCm: true
+    sparkleColor: true
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      particleMaterial: !<reference.Material> 1da3f8b5-fea8-42f6-a3d4-7f46db328960
+      crystalCluster: !<reference.SceneObject> e7cebdb1-6ef7-4ad0-8f67-f1fee641a55e
+      cameraObject: !<reference.SceneObject> 00000000-0000-0065-0000-000000000064
+      particleCount: !<float> 16.000000
+      driftRadiusCm: !<float> 6.000000
+      sparkleColor: !<Vec4> {x: 0.750000, y: 0.950000, z: 1.000000, w: 1.000000}
   ScriptTypes:
     "":
       {}
@@ -1781,6 +1941,21 @@
     []
   Components:
     - !<own> 99ca9c72-6950-4bdb-82fe-c74496b783fd
+- !<SceneObject/6e60ff8c-469a-42e2-a548-b188fb1f7677>
+  PrefabRemaps:
+    []
+  Name: Scenes
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> 064356f9-1fda-4e3f-8cd9-0f06b3126737
+  Components:
+    []
 - !<SceneObject/6fbe8f54-3f38-4613-b84e-5bb71e522e7c>
   PrefabRemaps:
     []
@@ -2513,6 +2688,32 @@
     CapitalizationOverride: None
   DepthTest: false
   TwoSided: false
+- !<ScriptComponent/97efa9dd-c61c-49c4-b26f-d668ec94d813>
+  PrefabRemaps:
+    []
+  Name: BookPagesUI
+  Enabled: true
+  ScriptAsset: !<reference> c867113c-e565-4f1a-a1b9-21d4b316dcba
+  ScriptInputsDefault:
+    followDistanceCm: true
+    verticalOffsetCm: true
+    followSmoothing: true
+    titleText: true
+    detectLabel: true
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      followDistanceCm: !<float> 50.000000
+      verticalOffsetCm: !<float> -10.000000
+      followSmoothing: !<float> 3.000000
+      titleIcon: !<reference.Texture> 2e4a236f-cdea-4cf6-aa6f-b86bfe8b88ea
+      detectIcon: !<reference.Texture> be729f64-a0bd-429f-8f46-a3b8b4e70797
+      titleText: Book Pages
+      detectLabel: Detect Book
+  ScriptTypes:
+    "":
+      {}
 - !<ScriptComponent/99ca9c72-6950-4bdb-82fe-c74496b783fd>
   PrefabRemaps:
     []
@@ -2597,6 +2798,21 @@
   ScriptTypes:
     "":
       {}
+- !<SceneObject/9d1215c0-399c-4bbe-89f4-d513bdfb46be>
+  PrefabRemaps:
+    []
+  Name: BookPagesUIRoot
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: -10.000000, z: -50.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 97efa9dd-c61c-49c4-b26f-d668ec94d813
 - !<SceneObject/9f6fe652-9c51-459d-9b93-6fcb3683d1e1>
   PrefabRemaps:
     []
@@ -3493,6 +3709,21 @@
   ScriptTypes:
     "":
       {}
+- !<SceneObject/d89ca54e-7ab2-421f-b916-1b818d7a8ae1>
+  PrefabRemaps:
+    []
+  Name: geometry_0
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 48327df5-2229-45e0-b1ff-29da3eb4ea0e
 - !<SceneObject/db8fa61c-2d21-4eaf-90c3-8e17ba50f385>
   PrefabRemaps:
     []
@@ -3593,6 +3824,30 @@
     CapitalizationOverride: None
   DepthTest: false
   TwoSided: false
+- !<ScriptComponent/de242922-0b51-4417-996a-e6df258e37cb>
+  PrefabRemaps:
+    []
+  Name: BookPagesFireParticles
+  Enabled: true
+  ScriptAsset: !<reference> c56027f1-d6a6-499f-800a-b8f326ac2df6
+  ScriptInputsDefault:
+    particleCount: true
+    flameHeightCm: true
+    coreColor: true
+    edgeColor: true
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      particleMaterial: !<reference.Material> d004e972-1f4d-4bdf-a60e-e6168d34c765
+      cameraObject: !<reference.SceneObject> 00000000-0000-0065-0000-000000000064
+      particleCount: !<float> 24.000000
+      flameHeightCm: !<float> 12.000000
+      coreColor: !<Vec4> {x: 1.000000, y: 0.850000, z: 0.300000, w: 1.000000}
+      edgeColor: !<Vec4> {x: 0.850000, y: 0.200000, z: 0.050000, w: 1.000000}
+  ScriptTypes:
+    "":
+      {}
 - !<ScriptComponent/de245ec6-b2e3-4cce-bbb3-194f0ff92e83>
   PrefabRemaps:
     []
@@ -3639,6 +3894,27 @@
     []
   Components:
     - !<own> 9cf44f36-309a-429c-938d-2af80a9ebbe8
+- !<SceneObject/defc910f-b120-4cb8-b15d-07f0f680f27f>
+  PrefabRemaps:
+    - 064356f9-1fda-4e3f-8cd9-0f06b3126737: 481c5525-64f8-4a9a-494b-eabf5b1eb664
+    - 48327df5-2229-45e0-b1ff-29da3eb4ea0e: ba4a8b41-e144-4803-4c0a-ce8e8c0a07fe
+    - 5c1a25d7-11a9-438a-af70-e25b5e111d83: 7339e4b5-fd89-4464-5c4c-55bc2ab2571e
+    - 6e60ff8c-469a-42e2-a548-b188fb1f7677: da141248-283e-47ec-6bcc-d9f5bfa8255f
+    - d89ca54e-7ab2-421f-b916-1b818d7a8ae1: 57d2c1b8-0c8a-4a27-5e59-a576d8bc4ae2
+    - defc910f-b120-4cb8-b15d-07f0f680f27f: c1d0901d-0569-4fca-607b-9a9858871e68
+    - e7cebdb1-6ef7-4ad0-8f67-f1fee641a55e: 8fe132c5-4e53-4b30-7cdf-d23774f498fb
+  Name: IcePageEffect
+  Enabled: false
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 12.000000, y: -35.000000, z: -55.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> e7cebdb1-6ef7-4ad0-8f67-f1fee641a55e
+  Components:
+    - !<own> 5c1a25d7-11a9-438a-af70-e25b5e111d83
 - !<ScriptComponent/e12d3f97-0bb2-4f17-993e-c2dba333b098>
   PrefabRemaps:
     []
@@ -3683,6 +3959,25 @@
   Components:
     - !<own> 83e5a334-48c3-4d54-940e-11f830af405f
     - !<own> 3bfd8d56-1d4a-4452-8b01-0f9dc51a3997
+- !<SceneObject/e7cebdb1-6ef7-4ad0-8f67-f1fee641a55e>
+  PrefabRemaps:
+    - 064356f9-1fda-4e3f-8cd9-0f06b3126737: 56ab58f1-b549-44db-5880-9750c6af79b4
+    - 48327df5-2229-45e0-b1ff-29da3eb4ea0e: 003fafff-a543-4255-69ba-fa1ceac50546
+    - 6e60ff8c-469a-42e2-a548-b188fb1f7677: 48139b80-22de-4ca0-5cee-d2d47795102a
+    - d89ca54e-7ab2-421f-b916-1b818d7a8ae1: 334497d1-6576-4287-5829-b79d89141275
+    - e7cebdb1-6ef7-4ad0-8f67-f1fee641a55e: 2305e992-268f-4c95-50c0-7b96723646ec
+  Name: IceCrystalCluster
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 3.250000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 6.500000, y: 6.500000, z: 6.500000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> 6e60ff8c-469a-42e2-a548-b188fb1f7677
+  Components:
+    []
 - !<ScriptComponent/e9002692-f522-4682-a9cc-d29015d160fc>
   PrefabRemaps:
     []
@@ -3917,6 +4212,21 @@
     - !<own> de27c223-1e96-461d-bad9-3d2063d2c41c
   Components:
     []
+- !<SceneObject/f4adc8a1-a27e-4c69-9e1d-b743f4a9dac5>
+  PrefabRemaps:
+    []
+  Name: BookPagesMainRoot
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 1e2786f2-f492-439b-9f6a-1e419778e863
 - !<SceneObject/f52550f7-da5d-4a61-954f-f1af8f9b36bf>
   PrefabRemaps:
     []
@@ -4058,6 +4368,22 @@
       voice: ash
       greeting: Greet the user in one short sentence and ask what they would like to talk about.
       logPanelOffset: !<Vec3> {x: 0.000000, y: 12.000000, z: 0.000000}
+  ScriptTypes:
+    "":
+      {}
+- !<ScriptComponent/faf42a64-c9dc-4139-8f1e-5e1b878834c2>
+  PrefabRemaps:
+    []
+  Name: ThemeManager
+  Enabled: true
+  ScriptAsset: !<reference> 7ae27bcb-2c1d-4c7a-b5e1-93a8109bd6a2
+  ScriptInputsDefault:
+    _theme: true
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      _theme: System3
   ScriptTypes:
     "":
       {}

@@ -1,0 +1,284 @@
+/**
+ * BookPagesUI — small head-following control panel for the Book Pages experience.
+ *
+ * Attach to the scene-authored host "BookPagesUIRoot". The script adds a UIKit Frame
+ * to that host (Frame is a runtime-created UIKit surface by design) and builds a
+ * Flex column under the Frame's generated content:
+ *   - title row: menu_book icon + "Book Pages"
+ *   - status line (setStatus)
+ *   - Detect Book capsule button (scan icon) -> onDetectRequested
+ *
+ * Public API (contract with the scripts step):
+ *   setStatus(text: string): void
+ *   setDetectEnabled(enabled: boolean): void
+ *   setBusy(busy: boolean): void
+ *   onDetectRequested: PublicApi<void>
+ */
+import Event, {PublicApi} from "InteractionKit.lspkg/Utils/Event"
+import WorldCameraFinderProvider from "InteractionKit.lspkg/Providers/CameraProvider/WorldCameraFinderProvider"
+import {Frame} from "UIKit.lspkg/Scripts/Components/Frame/Frame"
+import {Button} from "UIKit.lspkg/Scripts/Components/Button/Button"
+import {ElementContent} from "UIKit.lspkg/Scripts/Components/Content/ElementContent"
+import {addContentToElement} from "UIKit.lspkg/Scripts/Components/Content/ElementContentFactory"
+import {FlexLayout} from "UIKit.lspkg/Scripts/Components/Layout2D/Flex/FlexLayout"
+import {FlexItem} from "UIKit.lspkg/Scripts/Components/Layout2D/Flex/FlexItem"
+import {FlexAlign, FlexDirection, FlexJustify} from "UIKit.lspkg/Scripts/Components/Layout2D/Flex/FlexTypes"
+import {ThemeService} from "UIKit.lspkg/Scripts/Themes/ThemeService"
+import {System3} from "UIKit.lspkg/Scripts/Themes/System-3.0/System3"
+import {CanvasController} from "UIKit.lspkg/Scripts/Utility/CanvasController"
+import {createChildSceneObjectWithParentLayer} from "UIKit.lspkg/Scripts/Utility/SceneUtilities"
+
+const INNER_W = 21
+const INNER_H = 11
+const DEFAULT_STATUS = "Point at an open book, then tap Detect"
+
+@component
+export class BookPagesUI extends BaseScriptComponent {
+  @ui.group_start("Settings")
+  @input
+  @widget(new SliderWidget(30, 80, 1))
+  @hint("Distance in front of the viewer the panel settles at (cm)")
+  followDistanceCm: number = 50
+
+  @input
+  @widget(new SliderWidget(-25, 0, 1))
+  @hint("Vertical offset from eye height (cm, negative = below)")
+  verticalOffsetCm: number = -10
+
+  @input
+  @widget(new SliderWidget(1, 10, 0.5))
+  @hint("How quickly the panel catches up with the viewer (higher = snappier)")
+  followSmoothing: number = 3
+  @ui.group_end
+
+  @ui.group_start("Content")
+  @input
+  @allowUndefined
+  @hint("Title icon (defaults to Assets/Icons/menu_book.png)")
+  titleIcon: Texture
+
+  @input
+  @allowUndefined
+  @hint("Detect button icon (defaults to Assets/Icons/document_scanner.png)")
+  detectIcon: Texture
+
+  @input
+  titleText: string = "Book Pages"
+
+  @input
+  detectLabel: string = "Detect Book"
+  @ui.group_end
+
+  // ---- events ----
+  private detectEvent = new Event<void>()
+  public readonly onDetectRequested: PublicApi<void> = this.detectEvent.publicApi()
+
+  // ---- state (cached so setters work before the Frame finishes building) ----
+  private statusText: string = DEFAULT_STATUS
+  private detectEnabled: boolean = true
+  private busy: boolean = false
+
+  // ---- generated UI refs ----
+  private frame: Frame | null = null
+  private canvas: CanvasController | null = null
+  private statusContent: ElementContent | null = null
+  private detectButton: Button | null = null
+  private built: boolean = false
+
+  // ---- follow ----
+  private camTransform: Transform | null = null
+  private snapped: boolean = false
+
+  onAwake(): void {
+    ThemeService.getInstance().setTheme(System3)
+    this.resolveIcons()
+
+    const root = this.getSceneObject()
+    this.canvas = new CanvasController(root)
+    this.canvas.ensure(new vec2(INNER_W + 5, INNER_H + 5))
+
+    const frame = root.createComponent(Frame.getTypeName()) as Frame
+    frame.autoScaleContent = false
+    frame.allowTranslation = false
+    frame.innerSize = new vec2(INNER_W, INNER_H)
+    this.frame = frame
+    frame.onInitialized.add(() => this.buildContent())
+
+    this.createEvent("OnStartEvent").bind(() => this.onStart())
+    this.createEvent("UpdateEvent").bind(() => this.onUpdate())
+  }
+
+  // ================= public API =================
+
+  public setStatus(text: string): void {
+    this.statusText = text ?? ""
+    if (this.statusContent) {
+      this.statusContent.text = this.statusText
+    }
+  }
+
+  public setDetectEnabled(enabled: boolean): void {
+    this.detectEnabled = enabled
+    this.applyButtonState()
+  }
+
+  public setBusy(busy: boolean): void {
+    this.busy = busy
+    this.applyButtonState()
+  }
+
+  /** Extension: whether the Detect button currently accepts input. */
+  public isDetectAvailable(): boolean {
+    return this.detectEnabled && !this.busy
+  }
+
+  // ================= build =================
+
+  private resolveIcons(): void {
+    if (!this.titleIcon) {
+      try {
+        this.titleIcon = requireAsset("../../Icons/menu_book.png") as Texture
+      } catch (e) {
+        print("[BookPagesUI] menu_book icon not found; title is text-only")
+      }
+    }
+    if (!this.detectIcon) {
+      try {
+        this.detectIcon = requireAsset("../../Icons/document_scanner.png") as Texture
+      } catch (e) {
+        print("[BookPagesUI] document_scanner icon not found; button is text-only")
+      }
+    }
+  }
+
+  private buildContent(): void {
+    if (this.built || !this.frame) {
+      return
+    }
+    this.built = true
+    const frame = this.frame
+    frame.showFollowButton = false
+    frame.showCloseButton = false
+
+    // Single content root lifted off the Frame body (one +Z for the stacked layer).
+    const contentRoot = createChildSceneObjectWithParentLayer("BookPagesContent", frame.content)
+    contentRoot.getTransform().setLocalPosition(new vec3(0, 0, 0.3))
+
+    const col = contentRoot.createComponent(FlexLayout.getTypeName()) as FlexLayout
+    col.direction = FlexDirection.Column
+    col.width = INNER_W
+    col.height = INNER_H
+    col.justifyContent = FlexJustify.Center
+    col.alignItems = FlexAlign.Center
+    col.rowGap = 0.8
+
+    // Title row: icon + "Book Pages"
+    const titleObj = createChildSceneObjectWithParentLayer("Title", contentRoot)
+    const titleItem = titleObj.createComponent(FlexItem.getTypeName()) as FlexItem
+    titleItem.flexShrink = 0
+    const titleContent = addContentToElement(titleObj, {
+      text: this.titleText,
+      leadingIcon: this.titleIcon ?? undefined,
+      textSize: 40,
+      sizeOverride: new vec2(INNER_W, 3.2)
+    })
+    if (this.titleIcon) {
+      titleContent.leadingIconSize = 2.4
+    }
+
+    // Status line
+    const statusObj = createChildSceneObjectWithParentLayer("StatusText", contentRoot)
+    const statusItem = statusObj.createComponent(FlexItem.getTypeName()) as FlexItem
+    statusItem.flexShrink = 0
+    this.statusContent = addContentToElement(statusObj, {
+      text: this.statusText,
+      textSize: 30,
+      sizeOverride: new vec2(INNER_W, 3)
+    })
+
+    // Detect button
+    const buttonObj = createChildSceneObjectWithParentLayer("DetectButton", contentRoot)
+    const buttonItem = buttonObj.createComponent(FlexItem.getTypeName()) as FlexItem
+    buttonItem.flexShrink = 0
+    const button = buttonObj.createComponent(Button.getTypeName()) as Button
+    button.setVariant({theme: "System3", shape: "Capsule", style: "Primary"})
+    button.size = new vec3(14, 3.6, 1)
+    button.initialize()
+    const buttonContent = addContentToElement(buttonObj, {
+      text: this.detectLabel,
+      leadingIcon: this.detectIcon ?? undefined,
+      textSize: 36
+    })
+    if (this.detectIcon) {
+      buttonContent.leadingIconSize = 2.0
+    }
+    button.onTriggerUp.add(() => {
+      if (!this.isDetectAvailable()) {
+        return
+      }
+      this.detectEvent.invoke()
+    })
+    this.detectButton = button
+
+    col.refreshChildren()
+
+    // Apply cached state last, after every widget exists.
+    this.setStatus(this.statusText)
+    this.applyButtonState()
+    print("[BookPagesUI] panel built")
+  }
+
+  private applyButtonState(): void {
+    if (!this.detectButton) {
+      return
+    }
+    this.detectButton.inactive = !this.isDetectAvailable()
+  }
+
+  // ================= follow =================
+
+  private onStart(): void {
+    try {
+      const cam = WorldCameraFinderProvider.getInstance()
+      this.camTransform = cam ? cam.getTransform() : null
+    } catch (e) {
+      this.camTransform = null
+    }
+    if (!this.camTransform) {
+      print("[BookPagesUI] no world camera found; panel stays at its authored pose")
+    }
+  }
+
+  private onUpdate(): void {
+    if (!this.camTransform) {
+      return
+    }
+    const camPos = this.camTransform.getWorldPosition()
+    // Camera looks down its local -Z; flatten onto the horizontal plane.
+    const back = this.camTransform.forward
+    let ahead = new vec3(-back.x, 0, -back.z)
+    if (ahead.length < 1e-4) {
+      ahead = new vec3(0, 0, -1)
+    }
+    ahead = ahead.normalize()
+
+    const target = camPos
+      .add(ahead.uniformScale(this.followDistanceCm))
+      .add(new vec3(0, this.verticalOffsetCm, 0))
+
+    const t = this.getTransform()
+    let pos = target
+    if (this.snapped) {
+      const k = 1 - Math.exp(-Math.max(0.1, this.followSmoothing) * getDeltaTime())
+      pos = vec3.lerp(t.getWorldPosition(), target, k)
+    }
+    this.snapped = true
+    t.setWorldPosition(pos)
+
+    const toCam = camPos.sub(pos)
+    const flat = new vec3(toCam.x, 0, toCam.z)
+    if (flat.length > 1e-4) {
+      t.setWorldRotation(quat.lookAt(flat.normalize(), vec3.up()))
+    }
+  }
+}

@@ -1,0 +1,62 @@
+- !<AssetImportMetadata/0272c799-04d5-4aa7-bb4a-35d54e3aa5d2>
+  ImportedAssetIds:
+    TypeScriptAsset: !<reference> c56027f1-d6a6-499f-800a-b8f326ac2df6
+  ImporterName: TypeScriptAssetImporter
+  PrimaryAsset: !<reference> c56027f1-d6a6-499f-800a-b8f326ac2df6
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData:
+    {}
+  AssetDataMap:
+    TypeScriptAsset: !<own> 6a685b43-3991-48ed-bda8-8fae90bae417
+  DependentFiles:
+    []
+  ImporterSettings: !<AssetImporterSettings>
+    {}
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000
+- !<TypeScriptAssetData/6a685b43-3991-48ed-bda8-8fae90bae417>
+  SvgIcon: ""
+  SetupScript:
+    code: ""
+  Description: ""
+  VersionMajor: 0
+  VersionMinor: 0
+  VersionPatch: 0
+  VersionPrerelease: ""
+  UpdateOrder: 0
+  RunInEditor: false
+  ComponentUid: 53443480-0d37-4cc2-837e-f2de5a6dde28
+  ExportUid: 00000000-0000-0000-0000-000000000000
+  PackagePolicy: CanBeUnpacked
+  ScriptInputsHidden:
+    cameraObject: false
+    coreColor: false
+    edgeColor: false
+    flameHeightCm: false
+    particleCount: false
+    particleMaterial: false
+  ScriptTypesHidden:
+    {}
+  ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
+  DeclarationFile: !<reference> 00000000-0000-0000-0000-000000000000
+  Tags:
+    []
+  Attachments:
+    []
+  DefaultScriptInputs:
+    - particleMaterial: !<reference.Material> 00000000-0000-0000-0000-000000000000
+      cameraObject: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
+      particleCount: !<float> 24.000000
+      flameHeightCm: !<float> 12.000000
+      coreColor: !<Vec4> {x: 1.000000, y: 0.850000, z: 0.300000, w: 1.000000}
+      edgeColor: !<Vec4> {x: 0.850000, y: 0.200000, z: 0.050000, w: 1.000000}
+  ScriptTypes:
+    -
+      {}
+  InputLines:
+    - '// @input Asset.Material particleMaterial {"hint":"Additive billboard material (BookPagesFireAdditive.mat)"}'
+    - '// @input SceneObject cameraObject {"hint":"Scene camera; auto-detected if left empty"}'
+    - '// @input float particleCount = 24 {"hint":"Number of flame quads (max 40)", "widget":"slider", "min":8, "max":40, "step":1}'
+    - '// @input float flameHeightCm = 12 {"hint":"Approximate flame height in cm", "widget":"slider", "min":4, "max":25, "step":0.5}'
+    - '// @input vec4 coreColor = {1,0.85,0.3,1} {"hint":"Hot core color at particle birth", "widget":"color"}'
+    - '// @input vec4 edgeColor = {0.85,0.2,0.05,1} {"hint":"Ember color at particle death", "widget":"color"}'

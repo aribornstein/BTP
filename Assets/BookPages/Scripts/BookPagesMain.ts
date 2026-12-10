@@ -21,6 +21,8 @@ import { BookPoseModelTracking } from "./BookPoseModelTracking";
 import type { Level } from "./Btp/BtpEngine";
 
 /** Development only: the spread the book opens on (0 = spread I). Must be 0 when shipped. */
+/** Status while the placed book is out of the camera's view (tracking keeps looking). */
+const TRACKING_LOST_HINT = "Lost the book - bring it back into view";
 const DEV_START_LEVEL: Level = 0;
 import { BtpBook } from "./Btp/BtpBook";
 import {
@@ -214,6 +216,8 @@ export class BookPagesMain extends BaseScriptComponent {
       debugTelemetry: this.trackingDebug,
     });
     this.edgeSnap.onAnchorUpdated = (q) => this.onAnchorMoved(q);
+    this.edgeSnap.onTrackingLost = () => this.showTrackingHint(true);
+    this.edgeSnap.onTrackingFound = () => this.showTrackingHint(false);
     this.setUpModelTracking();
 
     const glowBase = this.loadOutlineMaterial();
@@ -506,17 +510,36 @@ export class BookPagesMain extends BaseScriptComponent {
 
   private setState(next: BookPagesState, status: string | null): void {
     this.state = next;
+    this.trackingHint = false;
     if (status !== null) this.pushStatus(status);
     this.pushResetEnabled();
   }
 
+  /** Last status the game asked for (shown again when the lost-book hint ends). */
+  private lastStatus = "";
+  /** The lost-book hint is showing (other status updates wait behind it). */
+  private trackingHint = false;
+
   private pushStatus(text: string): void {
+    this.lastStatus = text;
+    if (!this.trackingHint) this.sendStatus(text);
+  }
+
+  private sendStatus(text: string): void {
     if (!this.started) return;
     try {
       this.uiModule.setStatus(text);
     } catch (e) {
       print("[BookPagesMain] setStatus failed: " + e);
     }
+  }
+
+  /** Book out of sight while placed: ask for it; found again: back to the game's own status. */
+  private showTrackingHint(on: boolean): void {
+    if (on && this.state !== "placed") return;
+    if (on === this.trackingHint) return;
+    this.trackingHint = on;
+    this.sendStatus(on ? TRACKING_LOST_HINT : this.lastStatus);
   }
 
   private pushResetEnabled(): void {

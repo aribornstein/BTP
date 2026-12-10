@@ -30,6 +30,7 @@
   PackagePolicy: CanBeUnpacked
   ScriptInputsHidden:
     bookFont: false
+    bookPoseModel: false
     cameraObject: false
     continuousTracking: false
     detectChimeAudio: false
@@ -45,6 +46,7 @@
     trackingFollowSpeed: false
     trackingHz: false
     uiModule: false
+    useMLTracking: false
     useSpreads: false
   ScriptTypesHidden:
     {}
@@ -72,6 +74,8 @@
       trackingHz: !<float> 15.000000
       trackingFollowSpeed: !<float> 10.000000
       trackingDebug: false
+      bookPoseModel: !<reference.MLAsset> 00000000-0000-0000-0000-000000000000
+      useMLTracking: true
   ScriptTypes:
     -
       {}
@@ -93,3 +97,5 @@
     - '// @input float trackingHz = 15 {"hint":"Camera frames read per second for tracking", "widget":"slider", "min":5, "max":30, "step":1}'
     - '// @input float trackingFollowSpeed = 10 {"hint":"How fast the book glides to its tracked position (1/s)", "widget":"slider", "min":1, "max":30, "step":0.5}'
     - '// @input bool trackingDebug {"hint":"Log tracker state changes"}'
+    - '// @input Asset.MLAsset bookPoseModel {"hint":"Book keypoint model (Assets/BookPages/ML/bookpose_256.onnx); empty = classic tracker"}'
+    - '// @input bool useMLTracking = true {"hint":"Track the placed book with the keypoint model when it is set (edge tracker stays the fallback)"}'

@@ -59,7 +59,8 @@ export type TrackerRejectReason =
   | "invalidQuad"
   | "shape"
   | "jump"
-  | "signature";
+  | "signature"
+  | "size";
 
 /** Gates that are not part of the frozen TrackerConfig. All ratios are compared in log space. */
 export type TrackerGates = {
@@ -106,6 +107,31 @@ export type BookTrackerCoreOptions = {
   autoLock?: boolean;
   /** Trim accepted quads onto a strong spine (findSpine + centerOnSpine). Default true. */
   spineRefine?: boolean;
+  /**
+   * Search a turned book in a region turned with it (orientedRoiForQuad), so its edges stay
+   * near the detector's axes at any in-plane angle; a missed region is retried grown before the
+   * whole frame. Default false (axis-aligned ROI, then the whole frame).
+   */
+  orientedRoi?: boolean;
+  /**
+   * Relabel each detected quad's corners (a cyclic turn) to best match the prediction / hint, so
+   * TL stays the book's TL as the book turns past 45 degrees. Default false.
+   */
+  alignCorners?: boolean;
+  /**
+   * Compare candidates against the locked reference's image area / aspect (maxRef* gates).
+   * Default true. Turn off when `validate` checks the book's real size instead: image size
+   * changes whenever the book moves nearer, further or turns.
+   */
+  refShapeGates?: boolean;
+  /** Extra candidate check (e.g. world size); false rejects with reason "size". */
+  validate?: (q: Quad) => boolean;
+  /**
+   * While LOST / RECOVERING, search outward from the hint passed to step() (the last book seen,
+   * as it would appear now) in growing regions before the whole frame, and let consecutive
+   * candidates agree by elapsed time. Default false (whole frame only).
+   */
+  lostSearch?: boolean;
 };
 
 // ---------------------------------------------------------------- geometry helpers
@@ -218,6 +244,58 @@ export function roiForQuad(q: Quad, growth: number): Quad {
   return [{ x: l, y: t }, { x: r, y: t }, { x: l, y: b }, { x: r, y: b }];
 }
 
+/**
+ * Region around `q` turned with it: centre and axes from the quad's mean top/side edges, grown
+ * by `growth`. TL, TR, BL, BR in uv (may reach past the frame; sampling clamps at the border).
+ */
+export function orientedRoiForQuad(q: Quad, growth: number): Quad {
+  const cx = (q[0].x + q[1].x + q[2].x + q[3].x) * 0.25, cy = (q[0].y + q[1].y + q[2].y + q[3].y) * 0.25;
+  const ux = ((q[1].x - q[0].x) + (q[3].x - q[2].x)) * 0.25 * growth, uy = ((q[1].y - q[0].y) + (q[3].y - q[2].y)) * 0.25 * growth;
+  const vx = ((q[2].x - q[0].x) + (q[3].x - q[1].x)) * 0.25 * growth, vy = ((q[2].y - q[0].y) + (q[3].y - q[1].y)) * 0.25 * growth;
+  return [
+    { x: cx - ux - vx, y: cy - uy - vy }, { x: cx + ux - vx, y: cy + uy - vy },
+    { x: cx - ux + vx, y: cy - uy + vy }, { x: cx + ux + vx, y: cy + uy + vy },
+  ];
+}
+
+/** Degrees (0..45) the quad's top edge is turned from the nearest image axis, in pixels. */
+export function quadAxisTurnDeg(q: Quad, width: number, height: number): number {
+  const ex = ((q[1].x - q[0].x) + (q[3].x - q[2].x)) * (width - 1), ey = ((q[1].y - q[0].y) + (q[3].y - q[2].y)) * (height - 1);
+  const a = Math.abs(Math.atan2(ey, ex) * 180 / Math.PI) % 90;
+  return a > 45 ? 90 - a : a;
+}
+
+/** True when `r` (TL, TR, BL, BR) is an axis-aligned box. */
+export function isAxisAligned(r: Quad): boolean {
+  return r[0].y === r[1].y && r[2].y === r[3].y && r[0].x === r[2].x && r[1].x === r[3].x;
+}
+
+/** Bilinear point of region `r` (TL, TR, BL, BR) at (s, t) in [0,1]^2. */
+function regionPoint(r: Quad, s: number, t: number): Point2 {
+  const a = (1 - s) * (1 - t), b = s * (1 - t), c = (1 - s) * t, d = s * t;
+  return { x: a * r[0].x + b * r[1].x + c * r[2].x + d * r[3].x, y: a * r[0].y + b * r[1].y + c * r[2].y + d * r[3].y };
+}
+
+/**
+ * `q` with its corners relabelled by the cyclic turn (0..3 quarter turns around the ring
+ * TL TR BR BL) that lies closest to `ref`. The same quad object when no turn is better.
+ */
+export function alignCornersTo(q: Quad, ref: Quad): Quad {
+  const ring = [q[0], q[1], q[3], q[2]], rr = [ref[0], ref[1], ref[3], ref[2]];
+  let best = 0, bestCost = Infinity;
+  for (let r = 0; r < 4; r++) {
+    let cost = 0;
+    for (let i = 0; i < 4; i++) {
+      const p = ring[(i + r) % 4];
+      cost += Math.hypot(p.x - rr[i].x, p.y - rr[i].y);
+    }
+    if (cost < bestCost - 1e-12) { bestCost = cost; best = r; }
+  }
+  if (best === 0) return q;
+  const o = (i: number) => ring[(i + best) % 4];
+  return [{ x: o(0).x, y: o(0).y }, { x: o(1).x, y: o(1).y }, { x: o(3).x, y: o(3).y }, { x: o(2).x, y: o(2).y }];
+}
+
 // ---------------------------------------------------------------- frame sampling
 
 /** Bilinear luma at uv over a w x h plane (clamped at the borders). Shared by every sampler. */
@@ -251,6 +329,7 @@ const ROI_MIN_PIXELS = 32;
  */
 export function extractRoi(frame: GrayFrame, roi: Quad, out: Float32Array, maxSide = EDGE_GRID_MAX_SIDE):
     { width: number; height: number } | null {
+  if (!isAxisAligned(roi)) return extractOrientedRoi(frame, roi, out, maxSide);
   const u0 = roi[0].x, v0 = roi[0].y, u1 = roi[3].x, v1 = roi[3].y;
   const pw = (u1 - u0) * (frame.width - 1), ph = (v1 - v0) * (frame.height - 1);
   if (pw < ROI_MIN_PIXELS || ph < ROI_MIN_PIXELS) return null;
@@ -274,6 +353,37 @@ export function extractRoi(frame: GrayFrame, roi: Quad, out: Float32Array, maxSi
         out[y * ow + x] = (bilinear(g, fw, fh, u - qu, v - qv) + bilinear(g, fw, fh, u + qu, v - qv) +
           bilinear(g, fw, fh, u - qu, v + qv) + bilinear(g, fw, fh, u + qu, v + qv)) * 0.25;
       }
+    }
+  }
+  return { width: ow, height: oh };
+}
+
+/**
+ * extractRoi for a turned region (TL, TR, BL, BR; a parallelogram from orientedRoiForQuad):
+ * output pixel (i, j) samples the region's bilinear point (i/(outW-1), j/(outH-1)).
+ */
+function extractOrientedRoi(frame: GrayFrame, r: Quad, out: Float32Array, maxSide: number):
+    { width: number; height: number } | null {
+  const fw = frame.width, fh = frame.height, g = frame.gray;
+  const pw = Math.hypot((r[1].x - r[0].x) * (fw - 1), (r[1].y - r[0].y) * (fh - 1));
+  const ph = Math.hypot((r[2].x - r[0].x) * (fw - 1), (r[2].y - r[0].y) * (fh - 1));
+  if (!(pw >= ROI_MIN_PIXELS) || !(ph >= ROI_MIN_PIXELS)) return null;
+  const s = Math.min(1, maxSide / pw, maxSide / ph);
+  const ow = Math.max(ROI_MIN_PIXELS, Math.round(pw * s));
+  const oh = Math.max(ROI_MIN_PIXELS, Math.round(ph * s));
+  if (ow * oh > out.length) return null;
+  // Steps along the region's own axes (uv per output pixel).
+  const ax = (r[1].x - r[0].x) / (ow - 1), ay = (r[1].y - r[0].y) / (ow - 1);
+  const bx = (r[2].x - r[0].x) / (oh - 1), by = (r[2].y - r[0].y) / (oh - 1);
+  const avg = s < 0.999;
+  const qax = ax * 0.25, qay = ay * 0.25, qbx = bx * 0.25, qby = by * 0.25;
+  for (let y = 0; y < oh; y++) {
+    for (let x = 0; x < ow; x++) {
+      const u = r[0].x + ax * x + bx * y, v = r[0].y + ay * x + by * y;
+      out[y * ow + x] = avg
+        ? (bilinear(g, fw, fh, u - qax - qbx, v - qay - qby) + bilinear(g, fw, fh, u + qax - qbx, v + qay - qby) +
+           bilinear(g, fw, fh, u - qax + qbx, v - qay + qby) + bilinear(g, fw, fh, u + qax + qbx, v + qay + qby)) * 0.25
+        : bilinear(g, fw, fh, u, v);
     }
   }
   return { width: ow, height: oh };
@@ -325,8 +435,13 @@ export function createLocalEdgesDetector(maxSide = EDGE_GRID_MAX_SIDE): QuadDete
     }
     const rel = estimatePageEdges(gray, gw, gh, roi !== null);
     if (!rel) return null;
-    const u0 = region[0].x, v0 = region[0].y, su = region[3].x - u0, sv = region[3].y - v0;
-    const quad = rel.map((p) => ({ x: u0 + p.x * su, y: v0 + p.y * sv })) as Quad;
+    let quad: Quad;
+    if (isAxisAligned(region)) {
+      const u0 = region[0].x, v0 = region[0].y, su = region[3].x - u0, sv = region[3].y - v0;
+      quad = rel.map((p) => ({ x: u0 + p.x * su, y: v0 + p.y * sv })) as Quad;
+    } else {
+      quad = rel.map((p) => regionPoint(region, p.x, p.y)) as Quad;
+    }
     return { quad, confidence: edgeContrastConfidence(frameSampler(frame), quad) };
   };
 }
@@ -385,6 +500,12 @@ type Measurement = { quad: Quad; confidence: number; signature: Float32Array; si
 const MIN_DT = 1 / 240;
 const MAX_DT = 0.25;
 const NOMINAL_FPS = 30;
+/** A turned book (beyond this from the image axes) is searched in a region turned with it. */
+const ORIENT_MIN_DEG = 15;
+/** Tracking: a missed ROI is retried this much larger before the whole frame (orientedRoi). */
+const ROI_RETRY_GROWTH = 2.2;
+/** LOST search regions around the hint, cycled one per frame, then the whole frame. */
+const LOST_SEARCH_GROWTHS = [1.5, 2.5];
 
 export class BookTrackerCore {
   readonly config: TrackerConfig;
@@ -393,6 +514,13 @@ export class BookTrackerCore {
   private smoother: QuadSmoother;
   private autoLock: boolean;
   private spineRefine: boolean;
+  private orientedRoi: boolean;
+  private alignCorners: boolean;
+  private refShapeGates: boolean;
+  private validate: ((q: Quad) => boolean) | null;
+  private lostSearch: boolean;
+  /** Which LOST search region (LOST_SEARCH_GROWTHS index, then the whole frame) is next. */
+  private lostSearchIdx = 0;
 
   private state: TrackerState = "IDLE";
   private refQuad: Quad | null = null;
@@ -427,6 +555,11 @@ export class BookTrackerCore {
     this.smoother = options.smoother || new DefaultQuadSmoother(this.config.oneEuro);
     this.autoLock = options.autoLock !== false;
     this.spineRefine = options.spineRefine !== false;
+    this.orientedRoi = options.orientedRoi === true;
+    this.alignCorners = options.alignCorners === true;
+    this.refShapeGates = options.refShapeGates !== false;
+    this.validate = options.validate || null;
+    this.lostSearch = options.lostSearch === true;
     this.telemetry = this.makeTelemetry(0, 0, false, null, "idle");
   }
 
@@ -492,7 +625,8 @@ export class BookTrackerCore {
       case "LOCKED":
       case "TRACKING": return this.stepTracking(frame, dt,
         lastSeenHere && validQuad(lastSeenHere, this.config.minCrossProduct) ? lastSeenHere : null);
-      default: return this.stepLost(frame, dt);
+      default: return this.stepLost(frame, dt,
+        lastSeenHere && validQuad(lastSeenHere, this.config.minCrossProduct) ? lastSeenHere : null);
     }
   }
 
@@ -529,8 +663,12 @@ export class BookTrackerCore {
         predicted[i].y += lastSeenHere[i].y - last[i].y;
       }
     }
-    const roi = roiForQuad(predicted, this.config.roiGrowth);
+    const roi = this.searchRegion(predicted, this.config.roiGrowth, frame);
     let m = this.measure(frame, roi, predicted, true, dt);
+    if (!m && this.orientedRoi && this.rejectReason === "miss") {
+      // Moving fast: the book left the region; look wider around the prediction first.
+      m = this.measure(frame, this.searchRegion(predicted, this.config.roiGrowth * ROI_RETRY_GROWTH, frame), predicted, true, dt);
+    }
     if (!m) {
       const roiReason = this.rejectReason;
       m = this.measure(frame, null, predicted, true, dt);
@@ -559,7 +697,7 @@ export class BookTrackerCore {
     return this.result(false, conf, this.lastSigDist, false, null, frame.source);
   }
 
-  private stepLost(frame: GrayFrame, dt: number): TrackerStepResult {
+  private stepLost(frame: GrayFrame, dt: number, hint: Quad | null = null): TrackerStepResult {
     this.lostSec += dt;
     this.occludedFrames++;
     this.occludedSec += dt;
@@ -567,14 +705,24 @@ export class BookTrackerCore {
       this.reset();
       return this.result(false, 0, 0, false, null, frame.source);
     }
-    const m = this.measure(frame, null, null, false);
+    let m: Measurement | null;
+    if (this.lostSearch && hint) {
+      // Outward from where the book was last seen: one region per frame, then the whole frame.
+      const i = this.lostSearchIdx;
+      this.lostSearchIdx = (i + 1) % (LOST_SEARCH_GROWTHS.length + 1);
+      const roi = i < LOST_SEARCH_GROWTHS.length ? this.searchRegion(hint, LOST_SEARCH_GROWTHS[i], frame) : null;
+      m = this.measure(frame, roi, null, false, dt, hint);
+      if (!m && roi) m = this.measure(frame, null, null, false, dt, hint);
+    } else {
+      m = this.measure(frame, null, null, false);
+    }
     if (!m) {
       this.state = "LOST";
       this.streak = 0;
       this.candidate = null;
       return this.result(false, 0, this.lastSigDist, false, null, frame.source);
     }
-    if (this.state === "RECOVERING" && this.consistentWithCandidate(m)) this.streak++; else this.streak = 1;
+    if (this.state === "RECOVERING" && this.consistentWithCandidate(m, dt)) this.streak++; else this.streak = 1;
     this.candidate = m;
     this.state = "RECOVERING";
     if (this.streak >= this.config.relockStreakFrames) {
@@ -601,14 +749,17 @@ export class BookTrackerCore {
    * rejection.
    */
   private measure(frame: GrayFrame, roi: Quad | null, predicted: Quad | null, perFrameGates: boolean,
-                  dt = 1 / NOMINAL_FPS): Measurement | null {
+                  dt = 1 / NOMINAL_FPS, orderHint: Quad | null = null): Measurement | null {
     const det = this.detector(frame, roi);
     if (!det || !det.quad) { this.rejectReason = "miss"; return null; }
-    const q = det.quad;
+    let q = det.quad;
     if (!validQuad(q, this.config.minCrossProduct)) { this.rejectReason = "invalidQuad"; return null; }
+    const orderRef = predicted || orderHint;
+    if (this.alignCorners && orderRef) q = alignCornersTo(q, orderRef);
     if (!(det.confidence >= this.config.minConfidence)) { this.rejectReason = "lowConfidence"; return null; }
+    if (this.validate && !this.validate(q)) { this.rejectReason = "size"; return null; }
     const area = quadArea(q), aspect = quadAspect(q);
-    if (this.refQuad) {
+    if (this.refQuad && this.refShapeGates) {
       if (Math.abs(Math.log(area / this.refArea)) > this.gates.maxRefAreaLogRatio ||
           Math.abs(Math.log(aspect / this.refAspect)) > this.gates.maxRefAspectLogRatio) {
         this.rejectReason = "shape"; return null;
@@ -637,10 +788,12 @@ export class BookTrackerCore {
     return { quad: copyQuad(q), confidence: Math.min(1, det.confidence), signature, sigDist, usedRoi: roi !== null };
   }
 
-  private consistentWithCandidate(m: Measurement): boolean {
+  private consistentWithCandidate(m: Measurement, dt = 1 / NOMINAL_FPS): boolean {
     const c = this.candidate;
     if (!c) return false;
-    if (maxCornerDistance(m.quad, c.quad) > this.config.maxCornerJump * quadDiagonal(c.quad)) return false;
+    // lostSearch: a book still moving while it is re-found agrees by elapsed time, as the jump gate does.
+    const frames = this.lostSearch ? Math.min(3, Math.max(1, dt * NOMINAL_FPS)) : 1;
+    if (maxCornerDistance(m.quad, c.quad) > this.config.maxCornerJump * quadDiagonal(c.quad) * frames) return false;
     if (signatureDistance(m.signature, c.signature) > this.config.maxSignatureDistance) return false;
     return true;
   }
@@ -710,6 +863,12 @@ export class BookTrackerCore {
     this.streak = 0;
     this.candidate = null;
     this.lastTimestamp = timestampSec;
+  }
+
+  /** The ROI for a search around `q`: turned with the book when orientedRoi and it is turned. */
+  private searchRegion(q: Quad, growth: number, frame: GrayFrame): Quad {
+    if (this.orientedRoi && quadAxisTurnDeg(q, frame.width, frame.height) > ORIENT_MIN_DEG) return orientedRoiForQuad(q, growth);
+    return roiForQuad(q, growth);
   }
 
   private predict(last: Quad, dt: number): Quad {

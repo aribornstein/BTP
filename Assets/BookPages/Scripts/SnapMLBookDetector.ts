@@ -331,11 +331,17 @@ export class SnapMLBookDetector {
     return d;
   }
 
-  /** QuadDetectorFn for BookTrackerCore({ detector }). Full-frame model: `roi` is ignored. */
+  /**
+   * QuadDetectorFn for BookTrackerCore({ detector }). Full-frame model: `roi` is ignored. Each
+   * run's result is handed out once: a tracker that rejected it, or retries the same frame
+   * (another region), gets null and so its classic fallback, never the same stale quad again.
+   */
   asQuadDetector(): SnapMLQuadDetectorFn {
+    let handedRun = -1;
     return (_frame: unknown, _roi: Quad | null) => {
       const d = this.getLatest();
-      if (!d) return null;
+      if (!d || d.run === handedRun) return null;
+      handedRun = d.run;
       const q = d.quad;
       return {
         quad: [{ x: q[0].x, y: q[0].y }, { x: q[1].x, y: q[1].y }, { x: q[2].x, y: q[2].y }, { x: q[3].x, y: q[3].y }],

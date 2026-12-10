@@ -21,7 +21,7 @@ import { BookFrameSource } from "./BookFrameSource";
 import { BookTrackerCore, createLocalEdgesDetector } from "./BookTrackerCore";
 import { withFallbackDetector } from "./BookPoseModelTracking";
 import type { TrackerModel } from "./BookPoseModelTracking";
-import { WORLD_ONE_EURO } from "./BookTrackerTypes";
+import { DEFAULT_TRACKER_CONFIG, WORLD_ONE_EURO } from "./BookTrackerTypes";
 import type { FrameSourceAdapter, GrayFrame, TrackerTelemetry } from "./BookTrackerTypes";
 import { dampFollow, OneEuroVec3Filter } from "./OneEuroFilter";
 import { centerOnSpine, estimatePageEdges, findSpine, imageGrid, mapQuadX, mapQuadY, validQuad } from "./LocalBookEdges";
@@ -95,6 +95,26 @@ export const REST_AFTER_S = 1.0;
  */
 const REST_MOVE_CM = 1.0;
 const REST_MOVE_SHARE = 0.02;
+/** Lost this long (s): tell the game (onTrackingLost), so it can ask for the book again. */
+export const LOST_NOTICE_S = 1.0;
+/** Lost this long (s): keep searching, but at SEARCH_HZ (never give up; full rate on re-find). */
+export const SEARCH_AFTER_S = 3.0;
+export const SEARCH_HZ = 4;
+/**
+ * A candidate's page width and height, un-projected onto the table in cm, must each stay within
+ * this factor of the placed book's (as lenient as the old image-area gate: the placed size can come
+ * from a loose crop when no clear edges were found). Real size does not change as the book moves nearer, further
+ * or turns (image size does), and a different object of another size is refused.
+ */
+export const SIZE_TOLERANCE = 1.6;
+/**
+ * Velocity lead: the glide toward the target trails a moving book by about its speed / followSpeed,
+ * so a moving target is aimed that far ahead (book centre velocity, smoothed). None below
+ * LEAD_MIN_CM_S (a resting book stays exactly put), full from twice that, capped at LEAD_MAX_CM.
+ */
+const LEAD_MIN_CM_S = 4;
+const LEAD_MAX_CM = 3;
+const LEAD_SMOOTH_S = 0.08;
 
 export type BookTrackerHudTelemetry = {
   tracking: boolean;
@@ -147,6 +167,7 @@ export class BookPagesEdgeSnap {
   private restPose: vec3[] | null = null;
   private restSinceSec = 0;
   private resting = false;
+  private rate: "full" | "rest" | "search" = "full";
   private gridBuf = new Float32Array(144 * 144);
   /** follow(): the next corners (x, y, z per corner) before any vec3 is made. */
   private followBuf = new Float64Array(12);
@@ -156,6 +177,22 @@ export class BookPagesEdgeSnap {
   private model: TrackerModel | null = null;
   /** Called whenever the anchor moved (world quad, TL, TR, BR, BL). */
   onAnchorUpdated: ((q: BookPagesSurfaceQuad) => void) | null = null;
+  /** The book has been out of sight for LOST_NOTICE_S (tracking keeps searching). */
+  onTrackingLost: (() => void) | null = null;
+  /** The book was found again after onTrackingLost. */
+  onTrackingFound: (() => void) | null = null;
+  /** Placed page size (cm): the real-size check for candidates. */
+  private refWidthCm = 0;
+  private refHeightCm = 0;
+  /** Pose of the frame being stepped (for the real-size check). */
+  private stepPose: CamPose | null = null;
+  /** Frame time the current loss began (-1: not lost), and whether it was announced. */
+  private lostSinceSec = -1;
+  private lostAnnounced = false;
+  private searching = false;
+  /** Smoothed world velocity (cm/s) of the filtered book centre, and that centre last frame. */
+  private leadVel = vec3.zero();
+  private leadPrev: vec3 | null = null;
 
   constructor(camera: Camera | null, isEditor: boolean, options?: EdgeSnapTrackingOptions, deps?: EdgeSnapTrackingDeps) {
     this.camera = camera;
@@ -221,7 +258,17 @@ export class BookPagesEdgeSnap {
           smoother: PASS_THROUGH,
           autoLock: false,
           // The model (when set) first, the classic edge detector whenever it has nothing.
-          detector: withFallbackDetector(() => (this.model ? this.model.detector : null), createLocalEdgesDetector()),
+          // A weak model result also falls back, rather than blocking the edge detector.
+          detector: withFallbackDetector(() => (this.model ? this.model.detector : null), createLocalEdgesDetector(),
+            DEFAULT_TRACKER_CONFIG.minConfidence),
+          // Never give up: a lost book is searched for (slowly, after SEARCH_AFTER_S) until re-found.
+          config: { lostTimeoutSec: Infinity },
+          orientedRoi: true,
+          alignCorners: true,
+          lostSearch: true,
+          // Image size changes as the book moves nearer or turns; check its real size instead.
+          refShapeGates: false,
+          validate: (q) => this.plausibleSize(q),
         });
       }
       this.tracker.reset();
@@ -236,6 +283,14 @@ export class BookPagesEdgeSnap {
       this.lastRawWorld = null;
       this.lastFrameSec = -1;
       this.restPose = null;
+      const c = quad.corners; // TL, TR, BR, BL
+      this.refWidthCm = (c[0].distance(c[1]) + c[3].distance(c[2])) * 0.5;
+      this.refHeightCm = (c[0].distance(c[3]) + c[1].distance(c[2])) * 0.5;
+      this.lostSinceSec = -1;
+      this.lostAnnounced = false;
+      this.searching = false;
+      this.leadPrev = null;
+      this.leadVel = vec3.zero();
       this.tracking = true;
       this.lastState = "";
       this.hud = { tracking: true, tracker: null, frameSource: this.frameSource.getMode(), anchorLagCm: 0, corrections: 0 };
@@ -255,6 +310,10 @@ export class BookPagesEdgeSnap {
     this.lastRawWorld = null;
     this.stampedPose = null;
     this.restPose = null;
+    this.stepPose = null;
+    this.lostSinceSec = -1;
+    this.lostAnnounced = false;
+    this.searching = false;
     this.setResting(false);
     try {
       if (this.frameSource) this.frameSource.stop();
@@ -390,13 +449,16 @@ export class BookPagesEdgeSnap {
         this.lockFrom(frame, pose);
       } else {
         const prevState = this.lastState;
+        this.stepPose = pose;
         const res = this.tracker.step(frame, this.lastSeenHere(pose));
+        this.stepPose = null;
         this.hud.tracker = res.telemetry;
         this.hud.frameSource = frame.source;
         if (this.opts.debugTelemetry && res.state !== this.lastState) print(LOG_PREFIX + "tracker " + this.lastState + " -> " + res.state);
         this.lastState = res.state;
         const relocked = prevState === "LOST" || prevState === "RECOVERING";
         const applied = res.shouldApplyCorrection && res.quad ? this.retarget(res.quad, frame, pose, relocked) : false;
+        this.noteLoss(res.state, frame.timestampSec);
         this.updateRate(res.state === "TRACKING" && applied, frame);
         if (res.state === "IDLE") {
           // gave up: keep the anchor where it is, stop reading frames
@@ -488,9 +550,28 @@ export class BookPagesEdgeSnap {
       const f = this.worldFilters[i].filter(raw[i], dtFrame);
       out.push(new vec3(f.x, f.y, f.z));
     }
-    this.target = out;
+    const lead = this.leadFor(out, dtFrame, relocked);
+    this.target = lead ? out.map((c) => c.add(lead)) : out;
     this.hud.corrections++;
     return true;
+  }
+
+  /** World offset to aim a moving book's target ahead by (see LEAD_*), or null. */
+  private leadFor(corners: vec3[], dt: number, relocked: boolean): vec3 | null {
+    const c = corners[0].add(corners[1]).add(corners[2]).add(corners[3]).uniformScale(0.25);
+    const prev = this.leadPrev;
+    this.leadPrev = c;
+    if (!prev || relocked || !(dt > 0)) {
+      this.leadVel = vec3.zero();
+      return null;
+    }
+    const a = 1 - Math.exp(-dt / LEAD_SMOOTH_S);
+    this.leadVel = this.leadVel.add(c.sub(prev).uniformScale(1 / dt).sub(this.leadVel).uniformScale(a));
+    const speed = this.leadVel.length;
+    if (speed <= LEAD_MIN_CM_S) return null;
+    const ramp = Math.min(1, (speed - LEAD_MIN_CM_S) / LEAD_MIN_CM_S);
+    const len = Math.min(LEAD_MAX_CM, (speed / this.opts.followSpeed) * ramp);
+    return this.leadVel.uniformScale(len / speed);
   }
 
   private resetWorldFilters(corners: vec3[]): void {
@@ -516,6 +597,11 @@ export class BookPagesEdgeSnap {
    * not count: the corners are in world space). One moved or missed frame returns to full rate.
    */
   private updateRate(trackedFrame: boolean, frame: GrayFrame): void {
+    if (this.searching) {
+      this.restPose = null;
+      this.setRate("search");
+      return;
+    }
     const raw = this.target;
     if (!trackedFrame || !raw) {
       this.restPose = null;
@@ -539,12 +625,69 @@ export class BookPagesEdgeSnap {
   }
 
   private setResting(on: boolean): void {
-    const restHz = this.opts.restHz;
-    const rest = on && restHz > 0 && restHz < this.opts.trackingHz;
-    if (rest === this.resting) return;
-    this.resting = rest;
+    this.setRate(on ? "rest" : "full");
+  }
+
+  /** Frame-read rate: full trackingHz, restHz (book still), or SEARCH_HZ (book long lost). */
+  private setRate(mode: "full" | "rest" | "search"): void {
+    const hz = this.opts.trackingHz;
+    let m = mode;
+    if (m === "rest" && !(this.opts.restHz > 0 && this.opts.restHz < hz)) m = "full";
+    if (m === "search" && !(SEARCH_HZ < hz)) m = "full";
+    if (m === this.rate) return;
+    this.rate = m;
+    this.resting = m === "rest";
     const fs = this.frameSource;
-    if (fs && typeof fs.setMaxFps === "function") fs.setMaxFps(rest ? restHz : this.opts.trackingHz);
+    if (fs && typeof fs.setMaxFps === "function") fs.setMaxFps(m === "rest" ? this.opts.restHz : m === "search" ? SEARCH_HZ : hz);
+  }
+
+  /** True while the book is out of sight and searched for at the slow SEARCH_HZ. */
+  get isSearching(): boolean {
+    return this.rate === "search";
+  }
+
+  /** Loss bookkeeping after each step: announce a lasting loss once, the re-find once. */
+  private noteLoss(state: string, t: number): void {
+    if (state === "LOST" || state === "RECOVERING") {
+      if (this.lostSinceSec < 0) this.lostSinceSec = t;
+      const lostFor = t - this.lostSinceSec;
+      this.searching = lostFor >= SEARCH_AFTER_S;
+      if (!this.lostAnnounced && lostFor >= LOST_NOTICE_S) {
+        this.lostAnnounced = true;
+        print(LOG_PREFIX + "book out of sight, searching (last refusal: " +
+          (this.tracker ? this.tracker.getLastRejectReason() : "?") + ")");
+        if (this.onTrackingLost) this.onTrackingLost();
+      }
+      return;
+    }
+    this.lostSinceSec = -1;
+    this.searching = false;
+    if (this.lostAnnounced && state === "TRACKING") {
+      this.lostAnnounced = false;
+      print(LOG_PREFIX + "book found again");
+      if (this.onTrackingFound) this.onTrackingFound();
+    }
+  }
+
+  /**
+   * Real-size check for a candidate (image uv, TL TR BL BR) seen from the frame being stepped:
+   * its corners on the anchor's plane must span the placed page's width and height within
+   * SIZE_TOLERANCE. Passes when there is nothing to compare against.
+   */
+  private plausibleSize(q: Quad): boolean {
+    const pose = this.stepPose, a = this.anchor;
+    if (!pose || !a || !(this.refWidthCm > 0) || !(this.refHeightCm > 0)) return true;
+    const centre = a.corners[0].add(a.corners[1]).add(a.corners[2]).add(a.corners[3]).uniformScale(0.25);
+    const w: vec3[] = [];
+    for (const uv of q) {
+      const p = this.toPlaneAt(uv, pose, centre, a.normal);
+      if (!p) return false;
+      w.push(p);
+    }
+    const width = (w[0].distance(w[1]) + w[2].distance(w[3])) * 0.5;
+    const height = (w[0].distance(w[2]) + w[1].distance(w[3])) * 0.5;
+    const rw = width / this.refWidthCm, rh = height / this.refHeightCm;
+    return rw <= SIZE_TOLERANCE && rw >= 1 / SIZE_TOLERANCE && rh <= SIZE_TOLERANCE && rh >= 1 / SIZE_TOLERANCE;
   }
 
   /** True while tracking reads frames at the reduced rest rate. */

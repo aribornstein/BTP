@@ -352,15 +352,6 @@ export class BtpAffinities extends BtpViewBase implements BtpSpreadView {
     return out;
   }
 
-  hintIndex(state: SpreadState, derived: Derived): number {
-    const s = state as CagesState;
-    const d = derived as CagesDerived;
-    // meta hints: 0 = slide the nest/perch, 1 = pull the catch then a door, 2 = carry the bird.
-    if (d.birdFree) return 2;
-    if (d.catchVisible || s.unlocked || s.nest > 0.3) return 1;
-    return 0;
-  }
-
   probe(point: vec3, state: SpreadState, derived: Derived): { key: string; action: { id: BtpActionId; value?: number } } | null {
     const f = this.frame;
     const s = state as CagesState;

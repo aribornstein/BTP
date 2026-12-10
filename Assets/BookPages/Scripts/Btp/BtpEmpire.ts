@@ -17,7 +17,7 @@
 
 import type { BtpBookFrame } from "./BtpBookFrame";
 import type { BtpActionId, Derived, SpreadState, TimeDerived, TimeState } from "./BtpEngine";
-import { BRASS, CUE, WARM, dim, meshObject, setGlow, unitBox, unitRing, unitSphere } from "./BtpPrims";
+import { BRASS, CUE, WARM, dim, meshObject, setGlow, unitBox, unitSphere } from "./BtpPrims";
 import type { BtpDragView, BtpHandle, BtpSpreadView } from "./BtpSpreadTypes";
 import { BtpViewBase, Piece, findChild, lerp } from "./BtpViewBase";
 
@@ -87,8 +87,6 @@ export class BtpEmpire extends BtpViewBase implements BtpSpreadView {
   private tree!: Piece;
   private monument!: Piece;
   private bird!: Piece;
-  private seatTr!: Transform;
-  private seatMat: Material | null = null;
   private lampGlowTr!: Transform;
   private lampGlowMat: Material | null = null;
   private poolTr!: Transform;
@@ -144,8 +142,6 @@ export class BtpEmpire extends BtpViewBase implements BtpSpreadView {
     this.poolTr = meshObject("NightPool", this.root, unitSphere(), this.poolMat).getTransform();
     this.lampGlowMat = this.glow(dim(WARM, 0));
     this.lampGlowTr = meshObject("LampLight", this.root, unitSphere(), this.lampGlowMat).getTransform();
-    this.seatMat = this.glow(dim(CUE, 0));
-    this.seatTr = meshObject("WedgeSeat", this.root, unitRing(), this.seatMat).getTransform();
     // The day gate's bolt on its rail, and the filament that ties the wedge seat to it.
     this.railTr = meshObject("BoltRail", this.root, unitBox(), this.glow(dim(BRASS, 0.3))).getTransform();
     this.boltTr = meshObject("DayBolt", this.root, unitBox(), this.glow(dim(BRASS, 0.85))).getTransform();
@@ -258,15 +254,6 @@ export class BtpEmpire extends BtpViewBase implements BtpSpreadView {
     return out;
   }
 
-  hintIndex(state: SpreadState, derived: Derived): number {
-    const s = state as TimeState;
-    const d = derived as TimeDerived;
-    // meta hints: 0 = one gate opens later, 1 = set the wedge then bring the sun back, 2 = the ember.
-    if (d.gatesOpen) return 2;
-    if (s.wedge !== "hidden") return 1;
-    return 0;
-  }
-
   probe(point: vec3, state: SpreadState, derived: Derived): { key: string; action: { id: BtpActionId; value?: number } } | null {
     const f = this.frame;
     const s = state as TimeState;
@@ -376,13 +363,7 @@ export class BtpEmpire extends BtpViewBase implements BtpSpreadView {
     this.wedge.tr.setWorldPosition(this.wedgePos);
     this.wedge.tr.setWorldRotation(stand);
     this.wedge.tr.setWorldScale(vec3.one().uniformScale(visible ? J : 1e-4));
-    // The brass outline of its seat, lit while the wedge can be set there.
-    const ready = d.nightOpen && s.wedge !== "placed" && (s.wedge === "held" || d.wedgeVisible);
-    const ringK = nearSeat ? 0.9 : ready ? 0.35 + 0.15 * Math.sin(this.time * 4) : 0;
-    this.seatTr.setWorldPosition(seat.add(f.normal.uniformScale(0.05)));
-    this.seatTr.setWorldRotation(stand);
-    this.seatTr.setWorldScale(vec3.one().uniformScale(ringK > 0 ? 2.2 * J : 1e-4));
-    setGlow(this.seatMat, dim(CUE, ringK));
+    // Its seat at the night gate's foot is drawn by the book (one seat ring for every carry).
   }
 
   private layoutEmber(f: BtpBookFrame, s: TimeState, d: TimeDerived, drag: BtpDragView | null, J: number, stand: quat): void {

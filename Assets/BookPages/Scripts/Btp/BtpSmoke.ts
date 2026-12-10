@@ -465,14 +465,6 @@ export class BtpSmoke extends BtpViewBase implements BtpSpreadView {
     return out;
   }
 
-  hintIndex(state: SpreadState, derived: Derived): number {
-    const s = state as SmokeState;
-    const d = derived as SmokeDerived;
-    if (s.hatch || s.coal !== "wagon") return 2;
-    if (d.weightless) return 1;
-    return 0;
-  }
-
   /** Taps (grabbed, not moved): the mirror turns a quarter; the wagon opens its hatch, and so
    *  does the locomotive once the hatch is under the stovepipe. */
   tap(key: string, state: SpreadState, derived: Derived): { id: BtpActionId; value?: number } | null {

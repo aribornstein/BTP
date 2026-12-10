@@ -52,6 +52,8 @@ export interface BtpHingeHandle extends HandleBase {
 export interface BtpCarryHandle extends HandleBase {
   kind: "carry";
   target: vec3;
+  /** The seat stands upright facing the reader (in a mirror's glass), not flat on the page. */
+  seatUpright?: boolean;
 }
 
 /**
@@ -105,8 +107,6 @@ export interface BtpSpreadView {
   nudge(key: string): void;
   /** Start the solve celebration. */
   celebrate(): void;
-  /** Which of the spread's text hints fits the current step (index into meta[level].hint). */
-  hintIndex(state: SpreadState, derived: Derived): number;
   /**
    * A tap that grabbed nothing, near a part that exists but cannot move yet (e.g. a locked
    * door): the action to try, so the engine can say why not. Null when nothing is near.

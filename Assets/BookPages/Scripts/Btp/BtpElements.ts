@@ -14,7 +14,7 @@
 
 import type { BtpBookFrame } from "./BtpBookFrame";
 import type { BtpActionId, Derived, ElementsDerived, ElementsState, SpreadState } from "./BtpEngine";
-import { CUE, WARM, dim, meshObject, setGlow, unitBox, unitCylinder, unitRing, unitSphere } from "./BtpPrims";
+import { WARM, dim, meshObject, setGlow, unitBox, unitCylinder, unitSphere } from "./BtpPrims";
 import type { BtpDragView, BtpHandle, BtpSpreadView } from "./BtpSpreadTypes";
 import { BtpViewBase, Piece, findChild, lerp } from "./BtpViewBase";
 import { FRAME_H, FRAME_W, FlameFrost3D, makeLayout } from "../FlameFrost/FlameFrost3D";
@@ -62,8 +62,6 @@ export class BtpElements extends BtpViewBase implements BtpSpreadView {
   private outBeamTr!: Transform;
   private inBeamMat: Material | null = null;
   private outBeamMat: Material | null = null;
-  private seatTr!: Transform;
-  private seatMat: Material | null = null;
   private splashTr!: Transform;
   private splashMat: Material | null = null;
   private aimVis = 0.3;
@@ -111,8 +109,6 @@ export class BtpElements extends BtpViewBase implements BtpSpreadView {
     this.outBeamTr = meshObject("FirelightOut", this.root, unitBox(), this.outBeamMat).getTransform();
     this.splashMat = this.glow(dim(WARM, 0));
     this.splashTr = meshObject("FirelightOnIce", this.root, unitSphere(), this.splashMat).getTransform();
-    this.seatMat = this.glow(dim(CUE, 0));
-    this.seatTr = meshObject("ShardSeat", this.root, unitRing(), this.seatMat).getTransform();
     this.frostSleeveMat = this.glow(dim(FROST_TINT, 0.3));
     this.frostSleeveTr = meshObject("FrostCollar", this.root, unitCylinder(), this.frostSleeveMat).getTransform();
     this.flameSleeveMat = this.glow(dim(WARM, 0.3));
@@ -312,15 +308,6 @@ export class BtpElements extends BtpViewBase implements BtpSpreadView {
     return out;
   }
 
-  hintIndex(state: SpreadState, derived: Derived): number {
-    const s = state as ElementsState;
-    const d = derived as ElementsDerived;
-    // meta hints: 0 = both hold one baluster, 1 = collar then valve, 2 = the shard, then the ice.
-    if (d.placed || s.valve >= 0.9) return 2;
-    if (d.exposed || s.collar > 0.3) return 1;
-    return 0;
-  }
-
   probe(point: vec3, state: SpreadState, derived: Derived): { key: string; action: { id: BtpActionId; value?: number } } | null {
     const f = this.frame;
     const s = state as ElementsState;
@@ -477,13 +464,7 @@ export class BtpElements extends BtpViewBase implements BtpSpreadView {
       rot = this.aimTurn(f, this.aimVis).multiply(quat.lookAt(f.flatten(toFire.add(toIce)), f.normal));
     }
     this.pose(this.shard, pos, rot, J * (d.placed ? 1.2 : 1));
-    // The seat: a ring of light on the column top while the shard can be set there.
-    const ready = !d.placed && s.valve >= 0.9;
-    const k = nearSeat ? 0.95 : ready && carrying ? 0.45 + 0.15 * Math.sin(this.time * 5) : 0;
-    this.seatTr.setWorldPosition(seat);
-    this.seatTr.setWorldRotation(stand);
-    this.seatTr.setWorldScale(vec3.one().uniformScale(k > 0 ? 1.8 * J : 1e-4));
-    setGlow(this.seatMat, dim(CUE, k));
+    // Its seat on the column top is drawn by the book (one seat ring for every carry).
   }
 
   /** Firelight: fire -> shard, and shard -> wherever it is aimed (onto the ice when right). */

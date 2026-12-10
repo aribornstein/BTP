@@ -65,6 +65,11 @@ export class BookPagesMain extends BaseScriptComponent {
 
   @input
   @allowUndefined
+  @hint("Typeface for the words drawn on the book: titles, hints and messages (optional; the menu keeps its own)")
+  bookFont: Font;
+
+  @input
+  @allowUndefined
   @hint("Looping fire crackle (optional)")
   fireLoopAudio: AudioComponent;
 
@@ -205,6 +210,7 @@ export class BookPagesMain extends BaseScriptComponent {
       this.book = new BtpBook(this.camera, this.isEditor, glowBase, this.sfxVolume, {
         onStatus: (text) => this.pushStatus(text),
       });
+      if (this.bookFont) this.book.setFont(this.bookFont);
       // Development only: open on a later spread (index 0 = spread I). Ships at 0.
       if (DEV_START_LEVEL > 0) this.book.setLevel(DEV_START_LEVEL);
     }

@@ -251,6 +251,18 @@ export function meshObject(name: string, parent: SceneObject, mesh: RenderMesh, 
   return obj;
 }
 
+/**
+ * Draws a guidance mark over the props (no depth test, late in the order): a path or seat that
+ * a cage or statue stands on must still read. Its material must be its own (glowMaterial clones).
+ */
+export function overlay(obj: SceneObject, order = 900): void {
+  const rmv = obj.getComponent("Component.RenderMeshVisual") as RenderMeshVisual;
+  if (!rmv) return;
+  rmv.setRenderOrder(order);
+  const mat = rmv.mainMaterial;
+  if (mat) mat.mainPass.depthTest = false;
+}
+
 /** Shared palette. Additive display: brightness is opacity, so cues never go below ~0.3. */
 export const BRASS = new vec4(1.0, 0.76, 0.4, 1);
 export const CUE = new vec4(1.0, 0.93, 0.76, 1);
@@ -322,4 +334,251 @@ export function paintProp(obj: SceneObject, tint: vec4, glowFloor: number): Mate
 /** Scale a glow color's intensity (additive: darker = fainter). */
 export function dim(c: vec4, k: number): vec4 {
   return new vec4(c.x * k, c.y * k, c.z * k, c.w);
+}
+
+/**
+ * A dog-eared page corner: the triangle cut off a page corner by a diagonal fold, rolled up
+ * off the page on a cylinder (a curl), as a real corner lifts when a page wants turning.
+ * Local frame: the corner at the origin, the page in XZ facing +Y, its legs running to -X and
+ * -Z (length 1). `setCurl(angle)` rebuilds the sheet (radians the tip has rolled through:
+ * 0 is flat, PI/2 stands it up, past that it leans back over the page). `rim` is a thin
+ * ribbon along the two free edges, for a lit outline.
+ */
+export class PageCurl {
+  readonly sheet: RenderMesh;
+  readonly rim: RenderMesh;
+  private sheetB: Builder;
+  private rimB: Builder;
+  private lastCurl = -1;
+  private readonly rows: number;
+  private readonly cols: number;
+
+  constructor(rows = 10, cols = 8) {
+    this.rows = rows;
+    this.cols = cols;
+    this.sheetB = newBuilder();
+    this.rimB = newBuilder();
+    this.build(0.9);
+    this.sheet = this.sheetB.getMesh();
+    this.rim = this.rimB.getMesh();
+  }
+
+  setCurl(angle: number): void {
+    if (Math.abs(angle - this.lastCurl) < 0.01) return;
+    this.build(angle);
+  }
+
+  /** Where a flat flap point (fold coordinate a, distance s from the fold) ends up. */
+  private place(a: number, s: number, curl: number, dmax: number): { p: vec3; n: vec3 } {
+    const r2 = Math.SQRT1_2;
+    // Fold from A=(-1,0,0) to B=(0,0,-1); t runs along it, n points from it to the corner.
+    const ax = -1 + a * r2;
+    const az = -a * r2;
+    let along = s;
+    let up = 0;
+    let nx = 0;
+    let ny = 1;
+    if (curl > 1e-3) {
+      const R = dmax / curl;
+      const phi = s / R;
+      along = R * Math.sin(phi);
+      up = R * (1 - Math.cos(phi));
+      // The sheet's normal turns with it: from +Y toward -n as it rolls.
+      nx = -Math.sin(phi);
+      ny = Math.cos(phi);
+    }
+    const p = new vec3(ax + along * r2, up, az + along * r2);
+    const n = new vec3(nx * r2, ny, nx * r2);
+    return { p, n };
+  }
+
+  private build(curl: number): void {
+    this.lastCurl = curl;
+    const L = Math.SQRT2;
+    const dmax = Math.SQRT1_2;
+    const R = this.rows;
+    const C = this.cols;
+    // Sheet: rows from the fold (s = 0) to the tip (s = dmax); each row narrows to the tip.
+    const v: number[] = [];
+    const idx: number[] = [];
+    for (let j = 0; j <= R; j++) {
+      const s = (j / R) * dmax;
+      const width = L * (1 - j / R);
+      for (let i = 0; i <= C; i++) {
+        const a = L / 2 + (i / C - 0.5) * width;
+        const q = this.place(a, s, curl, dmax);
+        v.push(q.p.x, q.p.y, q.p.z, q.n.x, q.n.y, q.n.z, i / C, j / R);
+      }
+    }
+    for (let j = 0; j < R; j++) {
+      for (let i = 0; i < C; i++) {
+        const k = j * (C + 1) + i;
+        const k2 = k + C + 1;
+        idx.push(k, k2, k + 1, k + 1, k2, k2 + 1);
+      }
+    }
+    this.rewrite(this.sheetB, v, idx);
+    // Rim: a ribbon just inside each free edge (and along the fold, fainter by being thinner).
+    const rv: number[] = [];
+    const ri: number[] = [];
+    const ribbon = (edge: (j: number) => { outer: number; inner: number }): void => {
+      const base = rv.length / 8;
+      for (let j = 0; j <= R; j++) {
+        const s = (j / R) * dmax;
+        const e = edge(j);
+        for (const a of [e.outer, e.inner]) {
+          const q = this.place(a, s, curl, dmax);
+          // Lift the rim a hair off the sheet so the two never fight in depth.
+          const p = q.p.add(q.n.uniformScale(0.004));
+          rv.push(p.x, p.y, p.z, q.n.x, q.n.y, q.n.z, 0, 0);
+        }
+      }
+      for (let j = 0; j < R; j++) {
+        const k = base + j * 2;
+        ri.push(k, k + 2, k + 1, k + 1, k + 2, k + 3);
+      }
+    };
+    const w = 0.05;
+    ribbon((j) => {
+      const half = (L * (1 - j / R)) / 2;
+      return { outer: L / 2 - half, inner: L / 2 - Math.max(0, half - w) };
+    });
+    ribbon((j) => {
+      const half = (L * (1 - j / R)) / 2;
+      return { outer: L / 2 + half, inner: L / 2 + Math.max(0, half - w) };
+    });
+    this.rewrite(this.rimB, rv, ri);
+  }
+
+  private rewrite(b: Builder, verts: number[], idx: number[]): void {
+    if (b.getVerticesCount() > 0) {
+      b.eraseVertices(0, b.getVerticesCount());
+      b.eraseIndices(0, b.getIndicesCount());
+    }
+    b.appendVerticesInterleaved(verts);
+    b.appendIndices(idx);
+    b.updateMesh();
+  }
+}
+
+/**
+ * A whole page leaf hinged at the spine, for turning by hand. Local frame: the spine runs
+ * along +Z from the far edge (z = 0) to the near edge (z = 1); the page lies along +X (width 1)
+ * facing +Y. Scale X and Y by the page width and Z by its height. `setTurn(theta)` rebuilds the
+ * sheet: theta is how far the leaf has swung over the spine (0 lies flat on the right page,
+ * PI flat on the left). Mid-turn the paper bends, its free edge (and most of all the near
+ * corner, where it is held) leading the part at the spine, as a real page does.
+ */
+export class PageLeaf {
+  readonly sheet: RenderMesh;
+  readonly rim: RenderMesh;
+  private sheetB: Builder;
+  private rimB: Builder;
+  private lastTheta = -1;
+  private readonly cols = 14;
+  private readonly rows = 6;
+  private px: number[] = [];
+  private py: number[] = [];
+
+  constructor() {
+    this.sheetB = newBuilder();
+    this.rimB = newBuilder();
+    this.build(0.3);
+    this.sheet = this.sheetB.getMesh();
+    this.rim = this.rimB.getMesh();
+  }
+
+  setTurn(theta: number): void {
+    if (Math.abs(theta - this.lastTheta) < 0.004) return;
+    this.build(theta);
+  }
+
+  /** Row v's cross-section (u = 0..1 from the spine), integrated from the local bend angle. */
+  private section(theta: number, v: number): void {
+    const C = this.cols;
+    const lead = Math.sin(Math.max(0, Math.min(Math.PI, theta))) * 0.95 * (0.35 + 0.65 * v);
+    let x = 0;
+    let y = 0;
+    this.px.length = 0;
+    this.py.length = 0;
+    this.px.push(0);
+    this.py.push(0);
+    for (let i = 1; i <= C; i++) {
+      const u = (i - 0.5) / C;
+      const phi = Math.min(Math.PI - 0.01, theta + lead * u * u);
+      x += Math.cos(phi) / C;
+      y += Math.sin(phi) / C;
+      // A hair above the page so the resting leaf never fights the printed page in depth.
+      this.px.push(x);
+      this.py.push(Math.max(y, 0.002));
+    }
+  }
+
+  private build(theta: number): void {
+    this.lastTheta = theta;
+    const C = this.cols;
+    const R = this.rows;
+    const v: number[] = [];
+    const idx: number[] = [];
+    const xs: number[][] = [];
+    const ys: number[][] = [];
+    for (let j = 0; j <= R; j++) {
+      this.section(theta, j / R);
+      xs.push(this.px.slice());
+      ys.push(this.py.slice());
+      for (let i = 0; i <= C; i++) v.push(xs[j][i], ys[j][i], j / R, 0, 1, 0, i / C, 1 - j / R);
+    }
+    for (let j = 0; j < R; j++) {
+      for (let i = 0; i < C; i++) {
+        const k = j * (C + 1) + i;
+        const k2 = k + C + 1;
+        idx.push(k, k2, k + 1, k + 1, k2, k2 + 1);
+      }
+    }
+    this.rewrite(this.sheetB, v, idx);
+    // Rim: the free edge (u = 1) and the near and far edges, as thin lit ribbons.
+    const rv: number[] = [];
+    const ri: number[] = [];
+    const w = 0.012;
+    const strip = (pts: number[][]): void => {
+      const base = rv.length / 8;
+      for (const p of pts) {
+        rv.push(p[0], p[1] + 0.003, p[2], 0, 1, 0, 0, 0);
+        rv.push(p[3], p[4] + 0.003, p[5], 0, 1, 0, 0, 0);
+      }
+      for (let n = 0; n < pts.length - 1; n++) {
+        const k = base + n * 2;
+        ri.push(k, k + 2, k + 1, k + 1, k + 2, k + 3);
+      }
+    };
+    const free: number[][] = [];
+    for (let j = 0; j <= R; j++) {
+      const a = xs[j][C - 1];
+      const b = ys[j][C - 1];
+      const x = xs[j][C];
+      const y = ys[j][C];
+      const t = Math.min(1, (w * C) / 1);
+      free.push([x, y, j / R, x + (a - x) * t, y + (b - y) * t, j / R]);
+    }
+    strip(free);
+    for (const [j, inward] of [
+      [0, w * 3],
+      [R, 1 - w * 3],
+    ]) {
+      const edge: number[][] = [];
+      for (let i = 0; i <= C; i++) edge.push([xs[j][i], ys[j][i], j / R, xs[j][i], ys[j][i], inward]);
+      strip(edge);
+    }
+    this.rewrite(this.rimB, rv, ri);
+  }
+
+  private rewrite(b: Builder, verts: number[], idx: number[]): void {
+    if (b.getVerticesCount() > 0) {
+      b.eraseVertices(0, b.getVerticesCount());
+      b.eraseIndices(0, b.getIndicesCount());
+    }
+    b.appendVerticesInterleaved(verts);
+    b.appendIndices(idx);
+    b.updateMesh();
+  }
 }

@@ -1,8 +1,8 @@
 - !<Material/2654bc98-bba0-4e26-b736-22d5f8c16eb0>
   PackagePath: ""
   PassesInfo:
-    - !<own> 3bf367a5-b327-4d65-ad23-0cca61adc476
-- !<PassInfo/3bf367a5-b327-4d65-ad23-0cca61adc476>
+    - !<own> 4144bca6-a0ec-4bb7-99ce-00b043cdf79a
+- !<PassInfo/4144bca6-a0ec-4bb7-99ce-00b043cdf79a>
   CachedProperties:
     - Port_Default_N369:
         typeIdx: 5
@@ -95,13 +95,13 @@
     baseTex:
       typeIdx: 9
       value:
-        id: 00000000-0000-0000-0000-000000000000
+        id: bbdf07e4-2827-4d2e-aa4f-47bf3563a831
         sampler:
-          filteringMode: Bilinear
-          wrapModeU: ClampToEdge
-          wrapModeV: ClampToEdge
-          wrapModeW: ClampToEdge
-          borderColor: {x: 0.000000, y: 0.000000, z: 0.000000, w: 0.000000}
+          filteringMode: Trilinear
+          wrapModeU: Repeat
+          wrapModeV: Repeat
+          wrapModeW: Repeat
+          borderColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
           mipmaps: false
         type: Texture2D
   Pass: !<reference> 4ebbd31d-dbc6-402e-b4a4-1fff76856103

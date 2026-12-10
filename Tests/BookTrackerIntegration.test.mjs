@@ -32,7 +32,7 @@ globalThis.print = () => {};
 // BtpBook pulls in the scene-building modules; stub just those (the pose logic under test is real).
 const btpStubs = {
   BtpPointer: "export class BtpPointer {}",
-  BtpPrims: "export const BRASS={},LEFT_TINT={},RIGHT_TINT={},WARM={}; export const dim=()=>({}),forgetGlow=()=>{},glowMaterial=()=>null,meshObject=()=>({}),setGlow=()=>{},unitBox=()=>({}),unitRing=()=>({}),unitSphere=()=>({});",
+  BtpPrims: "export const BRASS={},IVORY={},LEFT_TINT={},RIGHT_TINT={},WARM={}; export class PageCurl{constructor(){this.sheet={};this.rim={};}setCurl(){}} export class PageLeaf{constructor(){this.sheet={};this.rim={};}setTurn(){}} export const dim=()=>({}),forgetGlow=()=>{},glowMaterial=()=>null,meshObject=()=>({}),overlay=()=>{},setGlow=()=>{},unitBox=()=>({}),unitRing=()=>({}),unitSphere=()=>({});",
   BtpSpreads: "export const hasSpreadView=()=>false, spreadView=()=>null;",
 };
 register("data:text/javascript," + encodeURIComponent(`

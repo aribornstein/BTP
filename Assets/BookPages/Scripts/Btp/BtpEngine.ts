@@ -75,6 +75,7 @@ export interface BtpAction {
 export interface SpreadMeta {
   title: string;
   goal: string;
+  /** The storyboard's three hints, kept as written (ported data); the page shows stepHint(). */
   hint: string[];
   finish: string;
   keepsake: "bird" | "shard" | "ember" | null;
@@ -143,6 +144,8 @@ export const meta: SpreadMeta[] = [
 const nestIn = 0.82;
 const doorLimit = 0.35;
 const appleStop = 0.35;
+/** Where the apple halts until the stop swings clear (the AR slide has a detent there). */
+export const APPLE_STOP = appleStop;
 const mirrorOpen = 0.78;
 const collarSet = 0.7;
 const iceLoose = 0.8;
@@ -633,6 +636,66 @@ export function soundFor(before: SpreadState, after: SpreadState, prev: Derived,
   return null;
 }
 
+/**
+ * One short hint per step, naming one gesture and its target. Keyed by the step's cue (the
+ * object to try next) so the hint, the cue ring and the ghost always agree. The storyboard's
+ * three-per-spread hints (meta[].hint) stay as written; these replace them on the page.
+ */
+export function stepHint(level: Level, state: SpreadState, derived: Derived): string {
+  const cue = nextCue(level, state, derived);
+  if (!cue) return "";
+  const s = state as any;
+  const d = derived as any;
+  switch (level + ":" + cue[0]) {
+    case "0:nest":
+      return "Slide the nest right, all the way into the open cage. The perch moves with it.";
+    case "0:catch":
+      return "The perch uncovered a brass catch. Pull it toward you.";
+    case "0:bird-door":
+      return "Swing a cage door open by its edge.";
+    case "0:bird":
+      return "Carry the bird across the spine to the glowing ring by the egg.";
+    case "1:left-apple":
+      return s.stop ? "The stop has swung clear. Slide an apple farther left." : "Slide an apple left until it stops.";
+    case "1:mirror":
+      return "Push the small mirror pane to the right. It swings open.";
+    case "1:bird":
+      return "Your hand cannot enter the mirror, but the bird can. Carry it into the glowing ring on the glass.";
+    case "2:frost-collar":
+      return "Lift the frost collar straight up the baluster.";
+    case "2:valve":
+      // No direction word: which way reads as clockwise depends on where the player stands, so
+      // the hint points at the drawn arc (which turns the way the wheel does).
+      return s.valve > 0.1 ? "Keep turning the valve wheel along the glowing arc to its end." : "Turn the valve wheel along the glowing arc.";
+    case "2:shard":
+      return "The baluster alone is not enough. Carry the mirror shard onto the glowing ring on the baluster.";
+    case "2:shard-aim":
+      return "Slide the shard sideways until its beam lands on the ice.";
+    case "2:ice":
+      return "The ice has split. Pull the casing left.";
+    case "3:mirror":
+      if (s.hatch && s.coal === "wagon")
+        return s.gravity === GRAVITY_REVERSED
+          ? "Tap the gilded mirror again. Across the wall gravity turns over and pulls the coal up."
+          : "Tap the gilded mirror to turn it. Watch the coal in the open wagon.";
+      return "Tap the gilded mirror. It turns, and the weight goes out of both rooms.";
+    case "3:train":
+      return "The train floats. Slide it right until the wagon sits under the stovepipe.";
+    case "3:wagon":
+      return "The wagon is under the stovepipe. Tap it to open the hatch.";
+    case "3:bird":
+      return "The coal is in the grate. Carry the dove to the fireplace to light it.";
+    case "4:sun":
+      return s.wedge === "placed" ? "The wedge holds the night gate. Slide the sun back to the left." : "Slide the sun right to bring the night.";
+    case "4:wedge":
+      return "A wedge waits behind the night gate. Carry it to the glowing ring at the night gate's foot.";
+    case "4:ember":
+      return "Both gates are open. Carry the ember to the lamp on the day page.";
+    default:
+      return "";
+  }
+}
+
 /** game.js `nextCue`: the one object (and the storyboard direction) the player should try next. */
 export function nextCue(level: Level, state: SpreadState, derived: Derived): [string, string] | null {
   if (derived.solved) return null;
@@ -652,7 +715,8 @@ export function nextCue(level: Level, state: SpreadState, derived: Derived): [st
       if (!d.exposed) return ["frost-collar", "up"];
       if (s.valve < 0.9) return ["valve", "clockwise"];
       if (!d.placed) return ["shard", "up"];
-      if (!d.loose) return ["shard-aim", "clockwise"];
+      // The AR shard is aimed by sliding it sideways (the storyboard turned it).
+      if (!d.loose) return ["shard-aim", "sideways"];
       return ["ice", "left"];
     case 3:
       if (s.coal === "grate") return ["bird", "place"];

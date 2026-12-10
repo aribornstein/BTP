@@ -100,3 +100,14 @@ test("mapQuad / unmapQuad round-trip and validQuad", () => {
   assert.ok(validQuad(q, .01));
   assert.ok(!validQuad([q[0], q[1], q[3], q[2]], .01));
 });
+
+test("scoped crop search (Jo's crop-first flow) finds edges near the crop perimeter", () => {
+  // A manual crop is a strong prior: the book fills most of the region of interest.
+  const s = scene({ w: .8, h: .78, stripe: { inset: .3, luma: 60 } });
+  assertNear(estimatePageEdges(s.gray, W, H, true), s.expected, .03);
+});
+
+test("scoped crop search rejects a small inner rectangle", () => {
+  const s = scene({ w: .4, h: .4 });
+  assert.equal(estimatePageEdges(s.gray, W, H, true), null);
+});

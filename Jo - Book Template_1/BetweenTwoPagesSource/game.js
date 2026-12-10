@@ -104,6 +104,9 @@
       celebrate,
       cue
     };
+    // Flame and Frost: the whole book tips with the canonical tilt, so heat visibly climbs toward the ice.
+    const stage = document.querySelector('.stage');
+    if (stage) stage.style.transform = level === 2 && !reducedMotion.matches ? `rotate(${(14 * (Number(state.tilt) || 0)).toFixed(2)}deg)` : '';
     const focused = document.activeElement;
     const key = figures.contains(focused) ? focused.dataset.key : null;
     figures.innerHTML = scene.render(level, state, derived, ui);
@@ -178,7 +181,7 @@
     const blocked = action.value !== undefined && action.value >= .02 && !derived.solved && (
       (action.id === 'door' && (!state.unlocked || !derived.catchVisible)) ||
       (action.id === 'apple' && !state.stop && action.value > .355) ||
-      (action.id === 'ice' && !derived.loose) ||
+      (action.id === 'ice' && (!derived.loose || (!derived.calm && action.value >= .65))) ||
       (action.id === 'latch' && derived.latchVisible) ||
       (action.id === 'time' && !derived.dayOpen && state.time <= .2)
     );
@@ -204,8 +207,7 @@
       case 2:
         if (!derived.exposed) return ['frost-collar', 'up'];
         if (state.valve < .9) return ['valve', 'clockwise'];
-        if (!derived.placed) return ['shard', 'up'];
-        if (!derived.loose) return ['shard-aim', 'clockwise'];
+        if (!derived.loose || derived.water < .6) return ['tilt', derived.refreeze > .3 ? 'left' : 'right'];
         return ['ice', 'left'];
       case 3:
         if (derived.gatesOpen) return ['ember', 'left'];
@@ -361,6 +363,9 @@
       apply({ id, placed: state.wedge === 'held' });
     } else if (carriable.has(id)) {
       apply({ id, placed: true });
+    } else if (id === 'tilt') {
+      const positive = event.key === 'ArrowRight' || event.key === 'ArrowDown' || activate;
+      apply({ id, value: (Number(state.tilt) || 0) + (positive ? .1 : -.1) });
     } else if (['catch', 'ice', 'latch'].includes(id)) {
       apply({ id, value: 1 });
     } else {
@@ -381,6 +386,17 @@
   book.addEventListener('pointercancel', event => endPointer(event, true));
   book.addEventListener('lostpointercapture', event => endPointer(event, true));
   book.addEventListener('keydown', keyboard);
+  // Tip the book from anywhere on Flame and Frost: Q raises the flame page, E lowers it.
+  document.addEventListener('keydown', event => {
+    if (level !== 2 || derived.solved || drag || event.altKey || event.ctrlKey || event.metaKey) return;
+    if (event.target.closest?.('input, textarea, select')) return;
+    const key = event.key.toLowerCase();
+    if (key !== 'q' && key !== 'e') return;
+    event.preventDefault();
+    apply({ id: 'tilt', value: (Number(state.tilt) || 0) + (key === 'e' ? .1 : -.1) });
+    if (!derived.solved) notice(byId('instruction').textContent, true);
+    queuePaint();
+  });
 
   byId('chapters').addEventListener('click', event => {
     const target = event.target.closest('[data-level]');

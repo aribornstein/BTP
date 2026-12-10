@@ -7,6 +7,7 @@
   'use strict';
 
   const clamp = value => Math.max(0, Math.min(1, Number(value) || 0));
+  const clampSigned = value => Math.max(-1, Math.min(1, Number(value) || 0));
   const meta = [
     {
       title: 'Elective Affinities',
@@ -35,10 +36,10 @@
       goal: 'Free both figures from the elements.',
       hint: [
         'Both figures are holding the same baluster.',
-        'Slide a collar to open the valve. The baluster alone cannot carry enough heat.',
-        'Set the mirror shard on the baluster and turn it until it throws the fire onto the ice. Then pull the casing left.'
+        'Slide a collar to open the valve. The baluster alone cannot carry enough heat. Heat rises: tip the book so the ice sits above the flame.',
+        'Meltwater runs back down the baluster to the fire. Tip too steeply and it freezes on the way. Find the balance, then pull the casing left.'
       ],
-      finish: 'The ice lets go. One ember stays lit inside the shard.',
+      finish: 'The ice lets go as the meltwater calms the flame. One ember stays lit inside the shard.',
       keepsake: 'ember'
     },
     {
@@ -63,8 +64,22 @@
   const nightHour = .8;
   const dayHour = .2;
   const pipeShare = .55;
-  const beamShare = .45;
+  // Heat that climbs the baluster once the book is tipped so the ice sits above the flame.
+  const riseShare = .45;
+  const tiltStart = .2;
+  const tiltFull = .47;
+  // The shard adds firelight, but cannot free the ice without the rising heat.
+  const beamShare = .15;
   const aimTarget = .8;
+  // Meltwater: produced by heat on the ice, refreezes when the heat stream is too strong.
+  const meltStart = .45;
+  const meltFull = .8;
+  const freezeStart = .6;
+  const freezeFull = .85;
+  const calmWater = .6;
+
+  // Signed book tilt (-1..1): positive tips the flame page down so the ice page sits above it.
+  const riseAt = tilt => clamp((tilt - tiltStart) / (tiltFull - tiltStart));
 
   // How much of the flame the mirror shard throws onto the ice at a given angle.
   const beamAt = aim => clamp(1 - Math.max(0, Math.abs(aim - aimTarget) - .1) / .2);
@@ -73,7 +88,7 @@
     return [
       { nest: 0, unlocked: false, door: 0, bird: 'caged' },
       { apple: 0, mirror: 0, stop: false, bird: 'gutter' },
-      { collar: 0, valve: 0, shard: 'gutter', aim: .3, ice: false, icePull: 0 },
+      { collar: 0, valve: 0, shard: 'gutter', aim: .3, ice: false, icePull: 0, tilt: 0, crack: 0 },
       { time: .5, wedge: 'hidden', lamp: false }
     ][level];
   }
@@ -102,27 +117,54 @@
       }
       case 2: {
         const exposed = state.collar >= collarSet;
-        const pipe = exposed ? pipeShare * state.valve : 0;
+        const valve = exposed ? clamp(state.valve) : 0;
+        const tilt = clampSigned(state.tilt);
+        const pipe = pipeShare * valve;
+        // Heat rises: tipping the ice page above the flame lets heat climb the baluster.
+        const rise = riseAt(tilt);
+        const convect = riseShare * valve * rise;
         const placed = state.shard === 'placed';
         const beam = placed ? beamAt(state.aim) : 0;
-        const heat = clamp(pipe + beamShare * beam);
-        const loose = heat >= iceLoose;
-        const crack = clamp((heat - .12) / .68);
+        const heat = clamp(pipe + convect + beamShare * beam);
+        const latched = Math.max(0, Math.min(4, Number(state.crack) || 0));
+        const crackNow = clamp((heat - .12) / .68);
+        const stageNow = heat >= iceLoose ? 4 : Math.min(3, Math.floor(crackNow * 4));
+        // Fracture stages 0..4 latch: cooling never heals a crack. 4 means the casing is loose.
+        const crackStage = Math.max(latched, stageNow);
+        const loose = crackStage >= 4;
+        const crack = Math.max(crackNow, latched / 4);
+        // Meltwater runs back down the baluster to the flame; a strong uphill stream refreezes it.
+        const melt = state.ice ? 0 : clamp((heat - meltStart) / (meltFull - meltStart));
+        const stream = valve * Math.max(0, tilt);
+        const refreeze = clamp((stream - freezeStart) / (freezeFull - freezeStart));
+        const downhill = clamp(.5 + 1.5 * tilt);
+        const water = melt * downhill * (1 - refreeze);
+        const icicles = melt * refreeze;
+        const calm = water >= calmWater;
         return {
           exposed,
           placed,
           pipe,
+          rise,
+          convect,
           // Share of the baluster channel in use (0..1): drives the heat stream between the pages.
-          flow: pipe / pipeShare,
+          flow: pipe + convect,
+          uphill: rise > 0,
           beam,
           heat,
-          frost: state.ice ? 0 : 1 - .73 * heat,
-          fire: state.ice ? 0 : Math.max(.05, 1 - .28 * state.collar - .62 * heat),
+          melt,
+          water,
+          refreeze,
+          icicles,
+          calm,
+          // The valve is open but heat cannot climb: the diegetic 'Heat rises…' cue.
+          needsTilt: exposed && valve >= .6 && !loose && rise < .5 && !state.ice,
+          frost: state.ice ? 0 : clamp(1 - .73 * heat + .22 * icicles),
+          fire: state.ice ? 0 : Math.max(.05, 1 - .28 * state.collar - .2 * heat - .6 * water),
           crack,
-          // Fracture stages 0..4 for staged crack art and feedback; 4 means the casing is loose.
-          crackStage: loose ? 4 : Math.min(3, Math.floor(crack * 4)),
+          crackStage,
           loose,
-          beats: [exposed, placed, beam >= .5, loose || state.ice],
+          beats: [exposed, loose || state.ice, calm || state.ice, state.ice],
           solved: state.ice
         };
       }
@@ -211,7 +253,7 @@
     return 'The bird rides on your hand.';
   }
 
-  function changeElements(state, derived, id, v) {
+  function changeElements(state, derived, id, v, raw) {
     switch (id) {
       case 'collar':
         state.collar = v;
@@ -225,20 +267,38 @@
         if (!derived.exposed) return 'The fire still blocks the valve.';
         state.valve = v;
         const after = derive(2, state);
-        if (after.loose) return 'The ice has split. The casing can move.';
-        if (v >= .95 && !after.placed) return 'The baluster carries all it can. The ice is cracked, but it holds.';
+        if (after.loose && !derived.loose) return 'Heat climbs the baluster. The ice has split.';
+        if (after.refreeze > .3) return 'Too much heat: the meltwater freezes on its way down.';
+        if (v >= .95 && !after.loose) return 'The baluster carries all it can. The ice is cracked, but it holds. Heat rises…';
+        if (after.needsTilt) return 'Heat crosses the spine, but the ice holds. Heat rises…';
+        if (after.calm) return 'Meltwater runs down the baluster and calms the flame.';
         return v >= .12 ? 'Heat crosses the spine. Fractures spread through the casing.' : 'Warmth enters the channel.';
+      }
+      case 'tilt': {
+        const t = clampSigned(raw);
+        const before = clampSigned(state.tilt);
+        state.tilt = t;
+        const after = derive(2, state);
+        if (after.loose && !derived.loose) return 'Heat climbs the baluster. The ice has split.';
+        if (after.refreeze > .3 && derived.refreeze <= .3) return 'Too much heat: the meltwater freezes on its way down.';
+        if (after.calm && !derived.calm) return 'Meltwater runs down the baluster and calms the flame.';
+        if (t < 0 && before >= 0 && after.exposed && !after.loose) return 'The heat stays low on the flame page.';
+        return '';
       }
       case 'aim': {
         if (!derived.placed) return '';
         state.aim = v;
         const after = derive(2, state);
-        if (after.loose) return 'The ice has split. The casing can move.';
-        if (after.beam >= .5) return 'The shard throws the fire across the spine onto the ice.';
+        if (after.loose && !derived.loose) return 'The ice has split. The casing can move.';
+        if (after.beam >= .5) return 'The shard throws firelight onto the ice.';
         return 'Firelight slides across the frost.';
       }
       case 'ice':
         if (!derived.loose) return 'The ice is still bonded to the hand.';
+        if (v >= .65 && !derived.calm) {
+          state.icePull = Math.min(v, .6);
+          return 'The casing will not let go while the flame still holds her twin. Let the meltwater reach the fire.';
+        }
         state.icePull = v;
         if (v < .65) return 'The cracked casing is coming loose.';
         state.ice = true;
@@ -295,11 +355,15 @@
     switch (level) {
       case 0: message = action.id === 'bird' ? moveBird(state, derived, action) : changeCages(state, derived, action.id, v); break;
       case 1: message = action.id === 'bird' ? moveReflectedBird(state, derived, action) : changeReflection(state, derived, action.id, v); break;
-      case 2: message = action.id === 'shard' ? moveShard(state, derived, action) : changeElements(state, derived, action.id, v); break;
+      case 2: message = action.id === 'shard' ? moveShard(state, derived, action) : changeElements(state, derived, action.id, v, action.value); break;
       case 3: message = changeTime(state, derived, action, v); break;
     }
-    // A fracture that heals closes any partial pull on the casing.
-    if (level === 2 && !derive(2, state).loose) state.icePull = 0;
+    if (level === 2) {
+      // Fracture stages latch; a casing that was never loosened cannot be partly pulled.
+      const after = derive(2, state);
+      state.crack = after.crackStage;
+      if (!after.loose) state.icePull = 0;
+    }
     return { state, message };
   }
 
@@ -313,5 +377,5 @@
     return level === 0 ? null : meta[level - 1].keepsake;
   }
 
-  return { meta, initial, derive, reduce, clamp, beamAt, unlocked, carried, solvedAll };
+  return { meta, initial, derive, reduce, clamp, clampSigned, beamAt, riseAt, unlocked, carried, solvedAll };
 });

@@ -4,7 +4,7 @@
 
 Open [index.html](index.html) directly in a modern browser. The four spreads, artwork, and optional sound are local. Drag objects on either page. The chapter buttons let you revisit a spread without losing its progress during the session. Use **Hint** for up to three clues, or **Reset** to start a spread over.
 
-For keyboard play, use Tab to select an object, the arrow keys to move it, and Enter or Space to activate it or move it a step in the intended direction.
+For keyboard play, use Tab to select an object, the arrow keys to move it, and Enter or Space to activate it or move it a step in the intended direction. On Flame and Frost, Q and E tip the book (or drag the spirit level at the top of the spine).
 
 Run `node --test engine.test.js` for the state tests. The optional browser suite uses Python Playwright. Install `playwright` and its Chromium build, then run `python3 browser_test.py`. Set `CHROMIUM_EXECUTABLE` if you want to use an existing compatible Chromium binary.
 
@@ -16,7 +16,7 @@ The four spreads are one progression. Each spread ends by handing over an imposs
 | --- | --- | --- |
 | I. Elective Affinities | The freed bird waits on its cage. Carry it across the spine to perch over the egg. | The bird |
 | II. The Treachery of Reflection | The hand meets glass at the reflected stop. Carry the bird into the mirror; its reflection lands on the stop and the real stop swings clear. | A mirror shard |
-| III. Flame and Frost | The baluster alone cracks the ice but cannot free it. Set the shard on the baluster and turn it to throw the fire across the spine onto the ice. | An ember in the shard |
+| III. Flame and Frost | The valve alone cracks the ice but it holds. Heat rises: tip the book so the ice page sits above the flame and heat climbs the baluster. Meltwater runs back down to calm the fire; tip too steeply and it refreezes on the way. The optional shard adds firelight. | An ember in the shard |
 | IV. The Empire of Time | After both gates are open, carry the ember to the lamp on the day page: night pools under a daylight sky. The bird leaves the book. | — |
 
 Brass studs on the spine light up for each beat of the current spread. While dragging, a mirrored ring on the facing page shows where your hand is in the other reality.
@@ -61,6 +61,8 @@ Left: face covered by an apple. Right: counterpart with apple off to the side an
 Left: frost rising from bottom, woman frozen to shared ivory baluster. Right: descending flames surround her mirrored counterpart. Goal: both figures freed.
 - Slide left collar up or right collar down. Inverse linkage catches/redirects flame. At collar >= .7, valve becomes accessible.
 - Turn right valve: warmth is redirected through the baluster, ice retreats and fire diminishes together. At valve >= .8, cracked ice becomes removable. Pull ice → opens return channel and frees both.
+- Tilt the book (canonical `tilt`, -1..1; positive lowers the flame page so the ice sits above it). Heat rises: the valve alone only cracks the ice; full heat transfer needs the valve open and tilt beyond ~.35. On Specs the tilt is read from the 3D book's world rotation; a spirit-level handle on the spine (and Q/E in the browser) is the fallback.
+- Meltwater loop: melting ice produces meltwater that runs back down the baluster and calms the fire in proportion to the water delivered. Too strong a heat stream (valve high + steep tilt) refreezes the drips into icicles before they reach the fire, and the frost creeps back slightly. Crack stages latch and never heal. The casing only lets go while the fire is calmed, so both figures are freed together.
 - Provide continuous visual heat stream and crack growth. No literal fluid or thermodynamics simulation required. Ensure heat transfer reads as the same resource being moved, not two unrelated effects. Let player experiment with intermediate positions. Preserve original pose and color scheme; use physical printed art for backgrounds later.
 
 ### IV. The Empire of Time (The Empire of Light / Time Transfixed)

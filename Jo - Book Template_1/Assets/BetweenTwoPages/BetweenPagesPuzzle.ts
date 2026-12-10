@@ -39,6 +39,15 @@ const CAPTION_SECONDS = 3.6;
 // The beam sprite is a bright 268 x 14 stroke whose anchor sits 4 units in from its left end.
 const BEAM_LENGTH = 264;
 const HEAT_PATH = bezier({x:528,y:415},{x:479,y:457},{x:437,y:382},6).concat([{x:407,y:348}]);
+// Meltwater returns from the ice along the other side of the baluster to the flame page (scene.js waterPath).
+const WATER_PATH: Point[] = [
+  {x:418,y:330},{x:452,y:312},{x:494,y:296},{x:527,y:262},{x:560,y:214},{x:579,y:182},{x:598,y:150},
+];
+// Book tilt: the page-across axis tipped this far from level reads as a full tilt of 1.
+const TILT_FULL_DEGREES = 45;
+// Only dispatch a new tilt when it moved more than this, so hand tremor does not spam the rules.
+const TILT_EPSILON = .02;
+const TILT_LEVEL = {x:450,y:40};
 // Fracture lines on the ice casing, relative to its centre, as drawn in scene.js casing().
 const CRACKS: { points: number[][]; gain: number; offset: number; width: number }[] = [
   {points:[[13,-42],[0,-27],[4,-13],[-14,3],[-8,17],[-18,40]],gain:1,offset:0,width:.26},
@@ -127,6 +136,9 @@ export class BetweenPagesPuzzle extends BaseScriptComponent {
   private captionAt = -1;
   private lastMessage = "";
   private messageListeners: ((message: string) => void)[] = [];
+  // Fallback tilt from the spine level handle, added to the 3D book's measured tilt.
+  private manualTilt = 0;
+  private bookTilt = 0;
 
   onAwake(): void {
     this.createEvent("OnStartEvent").bind(() => {
@@ -160,6 +172,7 @@ export class BetweenPagesPuzzle extends BaseScriptComponent {
           this.paint();
         }
         if(this.solvedAt>=0 && now-this.solvedAt>2.4)this.solvedAt=-1;
+        this.syncTilt();
         this.updateCaption();
       });
     });
@@ -233,6 +246,7 @@ export class BetweenPagesPuzzle extends BaseScriptComponent {
 
   resetChapter(): void {
     this.states[this.chapter] = rules.initial(this.chapter);
+    if (this.chapter === 2) this.manualTilt = 0;
     this.openChapter(this.chapter);
   }
 
@@ -330,7 +344,9 @@ export class BetweenPagesPuzzle extends BaseScriptComponent {
       this.cracks(ix, iy, crack, pop);
       this.hit("Pull the ice casing", "ice", ix, iy, "x", 94, -1, 36);
     } else this.iceRelease(ix, iy);
-    if (flow > .02) this.heatStream(flow);
+    if (flow > .02) this.heatStream(flow, this.num(d.rise));
+    if (!s.ice) this.meltwater(this.ease("water", this.num(d.water)), this.num(d.melt), this.ease("refreeze", this.num(d.refreeze)));
+    this.tiltLevel(this.num(s.tilt), Boolean(s.ice));
     const latch = this.popScale("collar", .16);
     this.sprite("Frost collar", "coldCollar", 389, coldY, 5, 0, latch, latch);
     this.sprite("Flame collar", "hotCollar", 506, hotY, 5, 0, latch, latch);
@@ -377,8 +393,8 @@ export class BetweenPagesPuzzle extends BaseScriptComponent {
     });
   }
 
-  /** One stream of heat runs from the flame valve down the baluster into the ice. */
-  private heatStream(flow: number): void {
+  /** One stream of heat runs from the flame valve through the baluster into the ice; it climbs faster uphill. */
+  private heatStream(flow: number, rise: number): void {
     const thickness = .3 + .9 * flow;
     for (let i = 0; i < HEAT_PATH.length - 1; i++) {
       const a = HEAT_PATH[i], b = HEAT_PATH[i + 1];
@@ -386,13 +402,71 @@ export class BetweenPagesPuzzle extends BaseScriptComponent {
         Math.atan2(b.y - a.y, b.x - a.x) * 180 / Math.PI, (Math.hypot(b.x - a.x, b.y - a.y) + 3) / BEAM_LENGTH, thickness);
     }
     // Pulses travel with the flow, faster as more heat is sent across the spine.
-    const travel = getTime() * (.25 + .75 * flow);
+    const travel = getTime() * (.15 + .35 * flow + .7 * rise);
     for (let k = 0; k < 3; k++) {
       const p = this.along(HEAT_PATH, (travel + k / 3) % 1);
       this.sprite("Heat pulse " + k, "beam", p.x - 9 * Math.cos(p.angle), p.y - 9 * Math.sin(p.angle), 4,
         p.angle * 180 / Math.PI, 18 / BEAM_LENGTH, .7 + 1.1 * flow);
     }
     this.animating = true;
+  }
+
+  /** Meltwater drips back down the baluster to the flame; a strong heat stream freezes it into icicles. */
+  private meltwater(water: number, melt: number, refreeze: number): void {
+    if (melt <= .02) return;
+    const reach = 1 - .75 * refreeze;
+    for (let i = 0; i < WATER_PATH.length - 1; i++) {
+      const a = WATER_PATH[i], b = WATER_PATH[i + 1];
+      const end = (i + 1) / (WATER_PATH.length - 1);
+      if (end - 1 / (WATER_PATH.length - 1) >= reach) break;
+      this.sprite("Meltwater channel " + i, "beam", a.x, a.y, 3,
+        Math.atan2(b.y - a.y, b.x - a.x) * 180 / Math.PI, (Math.hypot(b.x - a.x, b.y - a.y) + 2) / BEAM_LENGTH, .15 + .35 * water);
+    }
+    const travel = getTime() * (.2 + .5 * water);
+    for (let k = 0; k < 4; k++) {
+      const p = this.along(WATER_PATH, reach * ((travel + k / 4) % 1));
+      const size = .05 + .04 * melt;
+      this.sprite("Meltwater drop " + k, "ice", p.x, p.y, 6, 0, size, size * 1.25);
+    }
+    if (refreeze > .05) {
+      const stall = this.along(WATER_PATH, reach);
+      for (let k = 0; k < 3; k++) {
+        this.sprite("Icicle " + k, "ice", stall.x - 9 + 9 * k, stall.y + 4, 6, 0, .05, (.12 + .06 * (k % 2)) * refreeze);
+      }
+    }
+    this.animating = true;
+  }
+
+  /** A spirit level on the spine shows the book's tilt; dragging it is the fallback when the book cannot be turned. */
+  private tiltLevel(tilt: number, freed: boolean): void {
+    const angle = 18 * tilt, theta = angle * Math.PI / 180, half = 30;
+    const {x, y} = TILT_LEVEL;
+    this.sprite("Spine level", "beam", x - half * Math.cos(theta), y - half * Math.sin(theta), 7, angle, 2 * half / BEAM_LENGTH, .9);
+    const bubble = -18 * tilt;
+    this.sprite("Spine level bubble", "ice", x + bubble * Math.cos(theta) - 4, y + bubble * Math.sin(theta) - 3, 8, 0, .07, .07);
+    if (!freed) this.hit("Tip the book", "tilt", x, y, "x", 150, 1, 26);
+  }
+
+  /** Reads the 3D book's tilt from the world and adds the spine-level fallback; dispatches only on real change. */
+  private syncTilt(): void {
+    if (this.chapter !== 2 || this.solved || !this.pose) return;
+    this.bookTilt = this.measureTilt();
+    const target = Math.max(-1, Math.min(1, this.bookTilt + this.manualTilt));
+    if (Math.abs(target - this.num(this.states[2].tilt)) < TILT_EPSILON) return;
+    this.apply({id:"tilt", value:target});
+  }
+
+  /** Positive when the ice (left) page is above the flame (right) page, from the page-across axis vs world up. */
+  private measureTilt(): number {
+    try {
+      const a = mapQuad(this.crop, 0, .5), b = mapQuad(this.crop, 1, .5);
+      const across = this.pose.getTransform().getWorldTransform().multiplyDirection(new vec3(b.x - a.x, b.y - a.y, 0));
+      if (across.length < 1e-4) return 0;
+      const climb = -across.normalize().dot(vec3.up());
+      return Math.max(-1, Math.min(1, climb / Math.sin(TILT_FULL_DEGREES * Math.PI / 180)));
+    } catch (error) {
+      return 0;
+    }
   }
 
   /** The freed casing breaks away from the hand and dissolves. */
@@ -654,6 +728,12 @@ export class BetweenPagesPuzzle extends BaseScriptComponent {
       distance = grab.angle;
     }
     grab.last = point;
+    if (id === "tilt") {
+      // The spine level offsets the measured book tilt; syncTilt dispatches the sum.
+      this.manualTilt = Math.max(-2, Math.min(2, grab.start + sign*distance/span - this.bookTilt));
+      this.syncTilt();
+      return;
+    }
     this.apply({id,value:grab.start + sign*distance/span});
   }
 
@@ -720,6 +800,10 @@ export class BetweenPagesPuzzle extends BaseScriptComponent {
         if (!before.placed && after.placed) {
           this.pop("shard");
           this.cues.play("seat");
+        }
+        if (!before.calm && after.calm) {
+          this.pop("valve");
+          this.cues.play("latch");
         }
         if (turned("ice")) this.cues.play("release");
         break;

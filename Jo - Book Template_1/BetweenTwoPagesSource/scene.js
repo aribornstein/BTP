@@ -526,11 +526,14 @@
     if (d.exposed || s.ice) {
       art += path('M505 335Q522 359 530 384M522 422Q474 456 435 384L407 351', 'none', '#69482b', 8, 'opacity=".53"') +
         path('M506 335Q522 359 530 384M522 422Q474 456 435 384L407 351', 'none', '#edcc91', 1.65, 'opacity=".86"');
-      const flow = d.pipe / .55;
+      const flow = d.flow;
       if (flow > 0 && !s.ice) {
         art += path('M528 415Q479 457 437 382L407 348', 'none', '#e49050', 5 + flow * 9, `opacity="${.22 + flow * .36}"`) +
           signal('M528 415Q479 457 437 382L407 348', Math.min(1, .32 + flow), false, '#ffe7ad');
+        // Heat rises: once the ice page sits above the flame, a second, brighter current climbs the baluster.
+        if (d.uphill) art += signal('M531 425Q482 470 440 392L404 345', Math.min(1, .2 + d.rise), false, '#fff2c8');
       }
+      art += meltwater(s, d);
       if (d.heat > 0 && !s.ice) art += ellipse(411, 348, 78 * d.heat, 66 * d.heat, 'url(#aureole)');
       const dial = group(circle(0, 0, 29, 'url(#brass)', '#604631', 2.2) +
         circle(0, 0, 22, '#704b35', '#f5d399', 1.3) +
@@ -550,6 +553,7 @@
     art += handle(ui, 'flame-collar', 'collar', rx - 5, ry + 6, collar(rx, ry, true, d.exposed),
       { label: 'Slide the flame collar down', value: s.collar, axis: 'y', span: 87, r: 30 });
     art += shardStage(s, d, ui);
+    art += tiltLevel(s, d, ui);
     if (!s.ice) {
       art += handle(ui, 'ice', 'ice', iceX, iceY, casing(iceX, iceY, d.crack, d.loose),
         { label: d.loose ? 'Pull the cracked ice to the left' : 'Ice casing, still frozen to the hand',
@@ -567,6 +571,51 @@
       art += ellipse(450, 354, 150 * ui.celebrate + 25, 100 * ui.celebrate, 'url(#aureole)', `opacity="${thaw}"`);
     }
     return art;
+  }
+
+  // Meltwater runs from the ice back down the baluster's other side to the flame; a strong stream freezes it.
+  const waterPath = 'M418 330Q466 300 494 296T560 214L598 150';
+  const waterPoints = [[418, 330], [452, 312], [494, 296], [527, 262], [560, 214], [579, 182], [598, 150]];
+  function waterAt(f) {
+    const at = Math.max(0, Math.min(1, f)) * (waterPoints.length - 1);
+    const i = Math.min(waterPoints.length - 2, Math.floor(at));
+    const k = at - i;
+    const [ax, ay] = waterPoints[i], [bx, by] = waterPoints[i + 1];
+    return { x: ax + (bx - ax) * k, y: ay + (by - ay) * k };
+  }
+  function meltwater(s, d) {
+    if (s.ice || d.melt <= .02) return '';
+    const reach = 1 - .75 * d.refreeze;
+    let art = signal(waterPath, Math.min(1, .25 + d.water), false, '#bfe8f7');
+    for (let k = 0; k < 4; k++) {
+      const p = waterAt(reach * (k + .5) / 4);
+      art += ellipse(p.x, p.y, 2.6 + 2 * d.melt, 3.4 + 2.4 * d.melt, '#d9f2fb',
+        `stroke="#4d86a3" stroke-width=".8" opacity="${.45 + .5 * d.melt}"`);
+    }
+    if (d.icicles > .05) {
+      const stall = waterAt(reach);
+      for (let k = 0; k < 3; k++) {
+        const x = stall.x - 9 + k * 9, y = stall.y + 3;
+        const length = (8 + 6 * (k % 2)) * d.icicles;
+        art += path(`M${x - 3} ${y}L${x + 3} ${y}L${x} ${y + length}Z`, 'url(#ice)', '#6a8fa3', .8);
+      }
+    }
+    if (d.water > .05) art += ellipse(598, 150, 34 * d.water, 22 * d.water, '#bfe8f7', `opacity="${.35 * d.water}"`);
+    return art;
+  }
+
+  // The book's own tilt, as a spirit level on the spine. Drag it (or tip the real book) to raise the ice page.
+  function tiltLevel(s, d, ui) {
+    const t = Math.max(-1, Math.min(1, Number(s.tilt) || 0));
+    const x = 450, y = 40;
+    const angle = 18 * t;
+    const vial = group(path('M-26-5h52a5 5 0 0 1 0 10h-52a5 5 0 0 1 0-10Z', 'url(#ice)', '#4a6879', 1.3) +
+      circle(-18 * t, 0, 3.6, '#fff6dc', '#7f6a4a', .8) +
+      line(-6, -5, -6, 5, '#4a6879', .8) + line(6, -5, 6, 5, '#4a6879', .8), x, y, `rotate(${angle})`);
+    if (s.ice) return vial;
+    return handle(ui, 'tilt', 'tilt', x, y, vial,
+      { label: 'Tip the book: drag right to lower the flame page so heat climbs to the ice', axis: 'x', span: 150,
+        value: t, r: 15, mark: false });
   }
 
   // Mirror-shard optics for Flame and Frost: the shard sits on the baluster and throws the fire.

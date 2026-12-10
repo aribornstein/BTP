@@ -36,7 +36,6 @@ export const BOOK_PAGES_STATUS = {
   found: "Book found: fire on left, ice on right",
   foundSwapped: "Book found: ice on left, fire on right",
   notFound: "No book found, try again",
-  tokenMissing: "Gemini token missing: set the Google token on RemoteServiceGatewayCredentials",
   requestFailed: "Detection failed, check sign-in and connection, then try again",
   cameraNotReady: "Camera not ready yet, try again in a moment",
   placementFailed: "Book seen but pages could not be located in 3D, try again",

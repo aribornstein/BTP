@@ -34,11 +34,7 @@
     cloudLayer: false
     coverHinge: false
     eyeProjection: false
-    latitude: false
-    longitude: false
     projectionRays: false
-    useLiveWeather: false
-    weatherUrl: false
   ScriptTypesHidden:
     {}
   ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
@@ -54,10 +50,6 @@
       cloudLayer: !<reference.RenderMeshVisual> 00000000-0000-0000-0000-000000000000
       eyeProjection: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
       projectionRays: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
-      latitude: 50.849998
-      longitude: 4.350000
-      weatherUrl: ""
-      useLiveWeather: true
   ScriptTypes:
     -
       {}
@@ -68,7 +60,3 @@
     - // @input Component.RenderMeshVisual cloudLayer
     - // @input SceneObject eyeProjection
     - // @input SceneObject projectionRays
-    - // @input float latitude = 50.85
-    - // @input float longitude = 4.35
-    - // @input string weatherUrl
-    - // @input bool useLiveWeather = true

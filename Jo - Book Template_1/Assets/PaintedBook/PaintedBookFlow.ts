@@ -1,329 +1,270 @@
 import { BookPagesUI } from "../BookPages/Scripts/BookPagesUI";
 import { BookPagesDepthCache } from "../BookPages/Scripts/BookPagesDepthCache";
-import { BookPagesDetector } from "../BookPages/Scripts/BookPagesDetector";
-import { Gemini } from "RemoteServiceGateway.lspkg/HostedExternal/Gemini";
-import { GoogleGenAITypes } from "RemoteServiceGateway.lspkg/HostedExternal/GoogleGenAITypes";
+import { BetweenPagesPuzzle } from "../BetweenTwoPages/BetweenPagesPuzzle";
+import { BookCropPlane } from "../BetweenTwoPages/BookCropPlane";
+import { LocalFrame } from "../BetweenTwoPages/LocalFrame";
+import { manualQuad, mapQuad, Quad, signatureDistance, validQuad } from "../BetweenTwoPages/LocalBookEdges";
 
-type Phase = "consent" | "stopped" | "detecting" | "reading";
-type PageMatch = "same" | "new" | "uncertain";
-type PagePose = { position: vec3; rotation: quat; scale: number };
-type Observation = { points: vec2[]; page: PageMatch };
-const UPDATE_SECONDS = 2.4;
-const REVEAL_SECONDS = 1.15;
-const LOST_SAMPLES = 2;
+type Phase = "consent"|"scanning"|"crop"|"reading"|"stopped";
+type Placement = {position:vec3;rotation:quat;corners:Quad};
+const MANUAL_DISTANCE_CM=64;
+const SCAN_DEADLINE_SECONDS=3;
 
 @component
 export class PaintedBookFlow extends BaseScriptComponent {
-  @input menu: BookPagesUI;
-  @input camera: SceneObject;
-  @input artworkRoot: SceneObject;
-  @input eye: SceneObject;
-  @input bird: SceneObject;
-  @input cloudLayer: RenderMeshVisual;
-  @input latitude: number = 50.85;
-  @input longitude: number = 4.35;
-  @input simulateBookInPreview: boolean = false;
+  @input menu:BookPagesUI;
+  @input camera:SceneObject;
+  @input artworkRoot:SceneObject;
+  @input eye:SceneObject;
+  @input bird:SceneObject;
+  @input puzzle:BetweenPagesPuzzle;
+  @input cropMaterial:Material;
+  @input simulateBookInPreview:boolean=true;
+  @input previewStartSpread:number=1;
 
-  private phase: Phase = "consent";
-  private depth: BookPagesDepthCache | null = null;
-  private target: PagePose | null = null;
-  private simulate = false;
-  private alive = true;
-  private busy = false;
-  private nextScan = 0;
-  private reference = "";
-  private misses = 0;
-  private changedSamples = 0;
-  private errors = 0;
-  private volume = 0;
-  private revealAt = 0;
-  private opacity = 0.62;
-  private cloudSpeed = 0.11;
-  private cloudAngle = 0;
-  private cloudMaterial: Material;
-  private cloudRotation: quat;
-  private refreshWeatherAt = 0;
+  private phase:Phase="consent";
+  private crop:BookCropPlane;
+  private depth:BookPagesDepthCache|null=null;
+  private placement:Placement|null=null;
+  private bookCorners:vec3[]=[];
+  private deadline=0;
+  private nextCapture=0;
+  private editorDemo=false;
+  private baseline:Float32Array|null=null;
+  private candidate:Float32Array|null=null;
+  private solvedPrompt=false;
 
-  onAwake(): void {
-    this.createEvent("OnStartEvent").bind(() => this.start());
-    this.createEvent("OnDestroyEvent").bind(() => {
-      this.alive = false;
+  onAwake():void {
+    this.createEvent("OnStartEvent").bind(()=>this.start());
+    this.createEvent("OnDestroyEvent").bind(()=>{
       this.depth?.stop();
-      this.reference = "";
+      this.crop?.destroy();
     });
   }
 
-  private start(): void {
-    this.simulate = this.simulateBookInPreview && global.deviceInfoSystem.isEditor();
-    this.artworkRoot.enabled = false;
-    this.cloudMaterial = this.cloudLayer.mainMaterial.clone();
-    this.cloudLayer.mainMaterial = this.cloudMaterial;
-    this.cloudRotation = this.cloudLayer.getTransform().getLocalRotation();
-    this.menu.onDetectRequested.add(() => this.accept());
-    this.menu.onDeclined.add(() => this.stop());
-    this.ask();
-    this.createEvent("UpdateEvent").bind(() => this.update());
+  private start():void {
+    this.editorDemo=this.simulateBookInPreview&&global.deviceInfoSystem.isEditor();
+    this.artworkRoot.enabled=false;
+    this.eye.enabled=false;
+    this.bird.enabled=false;
+    this.crop=new BookCropPlane(this.getSceneObject(),this.cropMaterial);
+    this.menu.followGaze=true;
+    this.menu.onDetectRequested.add(()=>this.accept());
+    this.menu.onDeclined.add(()=>this.decline());
+    this.show("Do you wish to detect a book?\nEdges are processed on this device.","Yes",true);
+    this.createEvent("UpdateEvent").bind(()=>this.update());
   }
 
-  private ask(): void {
-    this.phase = "consent";
-    const detail = this.simulate ? "Preview uses a simulated page." : "Camera images are checked by Gemini.";
-    this.showMenu("Do you wish to detect a book?\n" + detail, "Yes", true);
+  private accept():void {
+    switch(this.phase){
+      case "stopped":
+        this.phase="consent";
+        this.show("Do you wish to detect a book?\nEdges are processed on this device.","Yes",true);
+        return;
+      case "consent":
+        this.beginScan();
+        return;
+      case "crop":
+        this.confirmCrop();
+        return;
+      case "reading":
+        if(this.puzzle.solved)this.nextChapter();
+        return;
+    }
   }
 
-  private accept(): void {
-    if (this.phase === "stopped") {
-      this.ask();
+  private decline():void {
+    if(this.phase==="crop") {
+      this.crop.reset();
       return;
     }
-    if (!this.simulate && (this.phase === "reading" || this.phase === "detecting")) {
-      this.stop();
+    if(this.phase==="reading") {
+      this.beginScan();
       return;
     }
-    if (this.phase === "reading" && this.simulate) {
-      this.showVolume(this.volume + 1);
-      return;
-    }
-    if (this.phase !== "consent") return;
-    if (!this.simulate && !BookPagesDetector.hasGoogleToken()) {
-      this.stop("Set the Google token in Remote Service Gateway");
-      print("[Painted Book] Google detection token unavailable");
-      return;
-    }
-    this.phase = "detecting";
-    this.errors = 0;
-    this.showMenu("Detecting the open book…", this.simulate ? "" : "Stop", false);
-    print("[Painted Book] Book detection accepted");
-    if (this.simulate) {
-      const timer = this.createEvent("DelayedCallbackEvent");
-      timer.bind(() => {
-        if (this.phase !== "detecting") return;
-        const t = this.camera.getTransform();
-        this.target = {
-          position: t.getWorldPosition().sub(t.forward.uniformScale(53)).sub(t.up.uniformScale(8)),
-          rotation: t.getWorldRotation(),
-          scale: 1.75,
-        };
-        this.snapToTarget();
-        this.showVolume(0);
-      });
-      timer.reset(0.9);
-      return;
-    }
-    const camera = this.camera.getComponent("Component.Camera");
-    this.depth = new BookPagesDepthCache(camera);
-    this.depth.start();
-    this.nextScan = getTime();
-  }
-
-  private stop(status = "Detection is off"): void {
-    this.phase = "stopped";
     this.depth?.stop();
-    this.depth = null;
-    this.reference = "";
-    this.target = null;
-    this.misses = 0;
-    this.changedSamples = 0;
-    this.artworkRoot.enabled = false;
-    this.showMenu(status, "Try again", false);
+    this.depth=null;
+    this.phase="stopped";
+    this.show("Detection is off","Try again",false);
   }
 
-  private update(): void {
-    const now = getTime();
-    if (this.phase !== "detecting" && this.phase !== "reading") return;
-    if (this.depth && !this.busy && now >= this.nextScan) {
-      this.nextScan = now + UPDATE_SECONDS;
-      void this.scan(this.depth);
-    }
-    if (!this.target || !this.artworkRoot.enabled) return;
-
-    const k = 1 - Math.exp(-9 * getDeltaTime());
-    const face = this.target.rotation;
-    const t = this.artworkRoot.getTransform();
-    const reveal = Math.min(1, Math.max(0, (now - this.revealAt) / REVEAL_SECONDS));
-    const eased = 1 - Math.pow(1 - reveal, 3);
-    const scale = this.target.scale * (0.82 + 0.18 * eased);
-    const normal = face.multiplyVec3(vec3.forward());
-    const position = this.target.position.add(normal.uniformScale((0.25 + 2.4 * eased) * this.target.scale));
-    const angle = face.multiply(quat.angleAxis(-(1 - eased) * 0.24, vec3.right()));
-    t.setWorldRotation(quat.slerp(t.getWorldRotation(), angle, k));
-    t.setWorldPosition(vec3.lerp(t.getWorldPosition(), position, k));
-    t.setLocalScale(vec3.lerp(t.getLocalScale(), new vec3(scale, scale, scale), k));
-
-    this.cloudAngle += getDeltaTime() * this.cloudSpeed;
-    this.cloudLayer.getTransform().setLocalRotation(
-      this.cloudRotation.multiply(quat.angleAxis(this.cloudAngle, vec3.forward()))
-    );
-    this.cloudMaterial.mainPass.baseColorFactor = new vec4(1, 1, 1, this.opacity);
-    if (now >= this.refreshWeatherAt) {
-      this.refreshWeatherAt = now + 600;
-      void this.weather();
+  private beginScan():void {
+    this.depth?.stop();
+    this.depth=null;
+    this.baseline=null;
+    this.candidate=null;
+    this.artworkRoot.enabled=false;
+    this.crop.hide();
+    this.phase="scanning";
+    this.menu.setCompact(true);
+    this.menu.verticalOffsetCm=16.2;
+    this.show(this.editorDemo?"Preparing the editable crop…":"Finding page edges on-device…","",false);
+    this.deadline=getTime()+(this.editorDemo ? .35 : SCAN_DEADLINE_SECONDS);
+    this.nextCapture=getTime()+.10;
+    if(!this.editorDemo){
+      this.depth=new BookPagesDepthCache(this.camera.getComponent("Component.Camera"));
+      this.depth.start();
     }
   }
 
-  private async scan(cache: BookPagesDepthCache): Promise<void> {
-    const id = cache.snapshot();
-    if (id === null) return;
-    this.busy = true;
+  private update():void {
+    const now=getTime();
+    if(this.phase==="scanning"&&now>=this.nextCapture) {
+      this.nextCapture=now+.25;
+      this.scan(now);
+      return;
+    }
+    if(this.phase!=="reading")return;
+    if(this.puzzle.solved&&!this.solvedPrompt){
+      this.solvedPrompt=true;
+      this.show(this.puzzle.last?"The book is complete":"Turn the physical page or choose Next",
+        this.puzzle.last?"Restart":"Next",true,"Reframe");
+    }
+    if(this.depth&&now>=this.nextCapture&&(!this.baseline||(this.puzzle.solved&&!this.puzzle.last))){
+      this.nextCapture=now+1;
+      this.checkPageTurn();
+    }
+  }
+
+  private scan(now:number):void {
+    const cache=this.depth,id=cache?.snapshot()??null;
+    if(id===null){
+      if(now>=this.deadline)this.openCrop(this.manualPlacement(manualQuad()),false);
+      return;
+    }
     try {
-      const texture = cache.getSnapshotTexture(id);
-      if (!texture) return;
-      const frame = await this.encode(texture);
-      if (!this.alive || this.depth !== cache) return;
-      const observed = await this.inspect(frame, this.reference);
-      if (!this.alive || this.depth !== cache) return;
-      this.errors = 0;
-      const pose = observed ? this.measure(cache, id, observed.points) : null;
-      if (!pose || !observed) {
-        this.changedSamples = 0;
-        if (++this.misses >= LOST_SAMPLES) {
-          this.target = null;
-          this.artworkRoot.enabled = false;
-          this.showMenu("Keep the open pages in view", "Stop", false);
-        }
-        return;
-      }
-      this.misses = 0;
-      this.target = pose;
-      if (this.phase === "detecting") {
-        this.reference = frame;
-        this.snapToTarget();
-        this.showVolume(0);
-        print("[Painted Book] Physical page scale " + pose.scale.toFixed(2));
-        return;
-      }
-      this.changedSamples = observed.page === "new" ? this.changedSamples + 1 : 0;
-      if (this.changedSamples >= 2) {
-        this.reference = frame;
-        this.changedSamples = 0;
-        this.showVolume(this.volume + 1);
-      } else if (!this.artworkRoot.enabled && observed.page === "same") {
-        this.snapToTarget();
-        this.showVolume(this.volume);
-      }
-    } catch (error) {
-      if (this.alive && this.depth === cache) {
-        print("[Painted Book] Detection request failed: " + error);
-        if (++this.errors >= 3) this.stop("Book detection couldn’t connect");
-      }
+      const texture=cache!.getSnapshotTexture(id);
+      const measured=texture?new LocalFrame(texture).edges():null;
+      const selection=measured??manualQuad();
+      const depth=this.depthPlacement(cache!,id,selection);
+      if(!depth && !global.deviceInfoSystem.isEditor() && now<this.deadline) return;
+      this.openCrop(depth??this.manualPlacement(selection),Boolean(measured));
+    } catch(error) {
+      print("[Between Two Pages] Local edge read failed; using an editable crop: "+error);
+      this.openCrop(this.manualPlacement(manualQuad()),false);
     } finally {
-      cache.dispose(id);
-      this.busy = false;
+      cache!.dispose(id);
     }
   }
 
-  private async inspect(frame: string, reference: string): Promise<Observation | null> {
-    const prompt = "Recognize a real, open physical book with two visible paper pages in the last image. " +
-      "Use only the last image for positions. If no reliably visible open book or a hand occludes " +
-      "the right page, return {\"found\":false}. Otherwise return valid JSON " +
-      "{\"found\":true,\"rightPage\":[[xTL,yTL],[xTR,yTR],[xBL,yBL],[xBR,yBR]],\"page\":\"same|new|uncertain\"}. " +
-      "The four pairs are points just INSIDE the right-hand paper page, approximately 5 percent " +
-      "inward at each corner, normalized from 0 to 1 from the top-left of the camera image. " +
-      "TL and BL are next to the spine. TR and BR are near the outer edge. " +
-      (reference ?
-      "The first image is the previously confirmed spread. Say new only if the stable visible printed text, " +
-      "illustration, or printed page number clearly differs on the right page. Use uncertain if " +
-      "still in motion, blank, poorly legible, obstructed, or evidence is ambiguous. Ignore " +
-      "perspective, lighting, hands, and background changes. Otherwise say same." :
-      "There is no reference image; say same.");
-    const image = (data: string) => ({ inlineData: { mimeType: "image/jpeg", data } });
-    const request: GoogleGenAITypes.Gemini.Models.GenerateContentRequest = {
-      model: "gemini-2.5-flash",
-      type: "generateContent",
-      body: {
-        contents: [{ role: "user", parts: [
-          ...(reference ? [image(reference)] : []), image(frame), { text: prompt },
-        ] }],
-        generationConfig: { responseMimeType: "application/json", temperature: 0 },
-      },
-    };
-    const response = await Gemini.models(request);
-    const result = response?.candidates?.[0]?.content?.parts?.[0]?.text;
-    if (!result) throw new Error("Empty book recognition result");
-    const data = JSON.parse(result) as {found: boolean; rightPage: number[][]; page: PageMatch};
-    if (!data.found || !Array.isArray(data.rightPage) || data.rightPage.length !== 4) return null;
-    const points = data.rightPage;
-    if (!points.every(p => Array.isArray(p) && p.length === 2 &&
-      p.every(v => Number.isFinite(v) && v >= 0 && v <= 1))) return null;
-    const page = data.page === "new" || data.page === "same" ? data.page : "uncertain";
-    return {points: points.map(p => new vec2(p[0], p[1])), page};
-  }
-
-  private measure(cache: BookPagesDepthCache, id: number, uv: vec2[]): PagePose | null {
-    const hits = uv.map(point => cache.backProject(id, point));
-    if (hits.some(hit => !hit || (!hit.fromDepth && !global.deviceInfoSystem.isEditor()))) return null;
-    const topLeft = hits[0]!.position, topRight = hits[1]!.position;
-    const bottomLeft = hits[2]!.position, bottomRight = hits[3]!.position;
-    const across = topRight.sub(topLeft).add(bottomRight.sub(bottomLeft)).uniformScale(0.5);
-    const up = topLeft.sub(bottomLeft).add(topRight.sub(bottomRight)).uniformScale(0.5);
-    const width = across.length / 0.9;
-    const height = up.length / 0.9;
-    if (width < 5 || width > 44 || height < 7 || height > 60) return null;
-    const cross = across.cross(up);
-    if (cross.length < 1) return null;
-    const position = topLeft.add(topRight).add(bottomLeft).add(bottomRight).uniformScale(0.25);
-    let normal = cross.normalize();
-    if (normal.dot(this.camera.getTransform().getWorldPosition().sub(position)) < 0) {
-      normal = normal.uniformScale(-1);
-    }
-    return {
-      position,
-      rotation: quat.lookAt(normal, up.normalize()),
-      scale: Math.min(width * 0.92 / 14, height * 0.82 / 9.34),
-    };
-  }
-
-  private encode(texture: Texture): Promise<string> {
-    return new Promise((resolve, reject) => {
-      Base64.encodeTextureAsync(texture, resolve, () => reject(new Error("Camera frame encoding failed")),
-        CompressionQuality.IntermediateQuality, EncodingType.Jpg);
+  private depthPlacement(cache:BookPagesDepthCache,id:number,quad:Quad):Placement|null {
+    const probes=[[.06,.06],[.94,.06],[.06,.94],[.94,.94]];
+    const hits=probes.map(([u,v])=>{
+      const p=mapQuad(quad,u,v);
+      return cache.backProject(id,new vec2(p.x,p.y));
     });
+    if(hits.some(p=>!p?.fromDepth))return null;
+    const points=hits.map(p=>p!.position);
+    const center=points[0].add(points[1]).add(points[2]).add(points[3]).uniformScale(.25);
+    const expanded=points.map(point=>center.add(point.sub(center).uniformScale(1/.88)));
+    return this.fit(expanded);
   }
 
-  private showVolume(index: number): void {
-    this.volume = index;
-    this.phase = "reading";
-    this.revealAt = getTime();
-    this.eye.enabled = index % 2 === 0;
-    this.bird.enabled = index % 2 === 1;
-    this.artworkRoot.enabled = true;
-    if (this.simulate) {
-      this.showMenu(this.eye.enabled ? "The False Mirror" : "The Great Family", "Next page", false);
-    } else {
-      this.menu.getSceneObject().enabled = false;
-    }
-    print("[Painted Book] Opened volume " + (index + 1));
+  private manualPlacement(quad:Quad):Placement {
+    const camera=this.camera.getComponent("Component.Camera");
+    const transform=this.camera.getTransform();
+    const points=quad.map(p=>camera.screenSpaceToWorldSpace(new vec2(p.x,p.y),MANUAL_DISTANCE_CM));
+    const fit=this.fit(points);
+    if(fit)return fit;
+    return {
+      position:transform.getWorldPosition().sub(transform.forward.uniformScale(MANUAL_DISTANCE_CM)),
+      rotation:transform.getWorldRotation(),
+      corners:[{x:-12,y:8},{x:12,y:8},{x:-12,y:-8},{x:12,y:-8}],
+    };
   }
 
-  private snapToTarget(): void {
-    if (!this.target) return;
-    const t = this.artworkRoot.getTransform();
-    t.setWorldPosition(this.target.position);
-    t.setWorldRotation(this.target.rotation);
+  private fit(points:vec3[]):Placement|null {
+    const [tl,tr,bl,br]=points;
+    const across=tr.sub(tl).add(br.sub(bl)).uniformScale(.5);
+    const up=tl.sub(bl).add(tr.sub(br)).uniformScale(.5);
+    if(across.length<7||across.length>61||up.length<5||up.length>44)return null;
+    const position=tl.add(tr).add(bl).add(br).uniformScale(.25);
+    let normal=across.cross(up);
+    if(normal.length<1)return null;
+    normal=normal.normalize();
+    if(normal.dot(this.camera.getTransform().getWorldPosition().sub(position))<0)normal=normal.uniformScale(-1);
+    const rotation=quat.lookAt(normal,up.normalize());
+    const right=rotation.multiplyVec3(vec3.right()), vertical=rotation.multiplyVec3(vec3.up());
+    const corners=points.map(point=>{
+      const delta=point.sub(position);
+      return {x:delta.dot(right),y:delta.dot(vertical)};
+    }) as Quad;
+    return validQuad(corners,9)?{position,rotation,corners}:null;
   }
 
-  private showMenu(status: string, action: string, decline: boolean): void {
-    this.menu.getSceneObject().enabled = true;
-    this.menu.setStatus(status);
-    this.menu.setActions(action, decline);
+  private openCrop(placement:Placement, foundEdges:boolean):void {
+    this.placement=placement;
+    this.phase="crop";
+    this.depth?.stopDepthTracking();
+    this.crop.show(placement.position,placement.rotation,placement.corners);
+    const status=foundEdges?"Edges found. Adjust the corners.":"Drag the corners to fit the book.";
+    this.show(status,"OK",true,"Reset");
+    print("[Between Two Pages] Editable crop ready ("+(foundEdges?"edge proposal":"manual")+")");
   }
 
-  private async weather(): Promise<void> {
+  private confirmCrop():void {
+    if(!this.placement)return;
+    const corners=this.crop.getCorners();
+    this.bookCorners=this.crop.getWorldCorners();
+    this.crop.hide();
+    const t=this.artworkRoot.getTransform();
+    const normal=this.placement.rotation.multiplyVec3(vec3.forward());
+    t.setWorldPosition(this.placement.position.add(normal.uniformScale(.22)));
+    t.setWorldRotation(this.placement.rotation);
+    t.setLocalScale(new vec3(1,1,1));
+    this.puzzle.setCrop(corners);
+    this.phase="reading";
+    this.baseline=null;
+    this.candidate=null;
+    this.nextCapture=getTime()+.3;
+    this.solvedPrompt=false;
+    const spread=this.editorDemo?Math.max(0,Math.min(3,Math.round(this.previewStartSpread)-1)):this.puzzle.index;
+    this.puzzle.openChapter(spread,this.editorDemo);
+    this.menu.getSceneObject().enabled=false;
+    print("[Between Two Pages] Crop locked. Artwork follows the four fitted corners.");
+  }
+
+  private checkPageTurn():void {
+    const cache=this.depth,id=cache?.snapshot()??null;
+    if(id===null)return;
     try {
-      const internet: InternetModule = require("LensStudio:InternetModule");
-      const url = "https://api.open-meteo.com/v1/forecast?latitude=" + this.latitude +
-        "&longitude=" + this.longitude +
-        "&current=cloud_cover,wind_speed_10m,wind_direction_10m&wind_speed_unit=ms";
-      const response = await internet.fetch(url);
-      if (!response.ok) return;
-      const data = (await response.json()).current;
-      if (![data?.cloud_cover, data?.wind_speed_10m, data?.wind_direction_10m].every(Number.isFinite)) return;
-      this.opacity = Math.max(0, Math.min(1, data.cloud_cover / 100));
-      const direction = data.wind_direction_10m < 180 ? -1 : 1;
-      this.cloudSpeed = direction * Math.min(0.65, Math.max(0, data.wind_speed_10m) * 0.035);
-      print("[Painted Book] Brussels cloud cover " + data.cloud_cover + "%");
-    } catch (error) {
-      print("[Painted Book] Using offline weather: " + error);
+      const texture=cache!.getSnapshotTexture(id);
+      if(!texture)return;
+      const cam=this.camera.getComponent("Component.Camera");
+      const project=(point:vec3)=>{
+        const uv=cam.worldSpaceToScreenSpace(point);
+        return {x:uv.x,y:uv.y};
+      };
+      const [tl,tr,bl,br]=this.bookCorners;
+      const quad:Quad=[project(tl),project(tr),project(bl),project(br)];
+      if(quad.some(p=>p.x<.015||p.x>.985||p.y<.015||p.y>.985)||!validQuad(quad,.012))return;
+      const sample=new LocalFrame(texture).signature(quad);
+      if(!this.baseline){this.baseline=sample;return;}
+      if(signatureDistance(this.baseline,sample)<.19){this.candidate=null;return;}
+      if(this.candidate&&signatureDistance(this.candidate,sample)<.09){
+        this.nextChapter(sample);
+      }else this.candidate=sample;
+    } catch(error) {
+      print("[Between Two Pages] Local page check unavailable: "+error);
+      cache!.stop();
+      this.depth=null;
+    } finally {
+      cache!.dispose(id);
     }
+  }
+
+  private nextChapter(newPage:Float32Array|null=null):void {
+    if(this.puzzle.last)this.puzzle.resetChapter();
+    else if(!this.puzzle.openChapter(this.puzzle.index+1))return;
+    this.solvedPrompt=false;
+    this.candidate=null;
+    this.baseline=newPage;
+    this.menu.getSceneObject().enabled=false;
+  }
+
+  private show(status:string,label:string,secondary:boolean,secondaryLabel="No"):void {
+    this.menu.getSceneObject().enabled=true;
+    this.menu.setStatus(status);
+    this.menu.setActions(label,secondary,secondaryLabel);
   }
 }

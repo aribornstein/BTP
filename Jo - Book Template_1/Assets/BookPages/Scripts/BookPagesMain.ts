@@ -2,7 +2,7 @@
  * BookPagesMain — entry @component on BookPagesMainRoot (top of the hierarchy).
  *
  * Owns: lifecycle, the detection state machine (idle / detecting / found / notFound),
- * the RSG token guard, SFX playback, and the UI wiring (subscribes onDetectRequested and
+ * SFX playback, and the UI wiring (subscribes onDetectRequested and
  * pushes status / button state). Coordinates DepthCache -> Detector -> EffectPlacer.
  * Expects @inputs: uiModule (BookPagesUI), fireEffect / iceEffect (SceneObjects),
  * cameraObject (scene Camera, optional: auto-found), three optional AudioComponents.
@@ -14,8 +14,6 @@ import { BookPagesDepthCache } from "./BookPagesDepthCache";
 import { BookPagesDetector } from "./BookPagesDetector";
 import { BookPagesEffectPlacer } from "./BookPagesEffectPlacer";
 import {
-  BOOK_PAGES_DEFAULT_MODEL,
-  BOOK_PAGES_DEFAULT_PROMPT,
   BOOK_PAGES_STATUS,
   BookPagesDetection,
   BookPagesWorldHit,
@@ -59,16 +57,6 @@ export class BookPagesMain extends BaseScriptComponent {
   detectChimeAudio: AudioComponent;
 
   // ---- Settings ----
-  @input
-  @widget(new TextAreaWidget())
-  @hint("Gemini prompt for the open book's left and right page centers")
-  detectionPrompt: string = BOOK_PAGES_DEFAULT_PROMPT;
-
-  @input
-  @widget(new ComboBoxWidget([new ComboBoxItem("gemini-2.5-flash", "gemini-2.5-flash")]))
-  @hint("Gemini model used through Remote Service Gateway")
-  geminiModel: string = BOOK_PAGES_DEFAULT_MODEL;
-
   @input
   @hint("Fire on the left page and ice on the right (off swaps them)")
   fireOnLeftPage: boolean = true;
@@ -122,7 +110,7 @@ export class BookPagesMain extends BaseScriptComponent {
 
     this.depthCache = new BookPagesDepthCache(camera);
     this.depthCache.start();
-    this.detector = new BookPagesDetector(this.geminiModel, this.detectionPrompt);
+    this.detector = new BookPagesDetector();
     this.placer = new BookPagesEffectPlacer(this.fireEffect, this.iceEffect, camTransform, {
       onFireShown: () => this.playLoop(this.fireLoopAudio),
       onIceShown: () => this.playOnce(this.iceShimmerAudio),
@@ -134,10 +122,7 @@ export class BookPagesMain extends BaseScriptComponent {
     this.uiModule.onDetectRequested.add(() => this.onDetectRequested());
     this.started = true;
     this.setState("idle", BOOK_PAGES_STATUS.idle);
-    if (!BookPagesDetector.hasGoogleToken()) {
-      print("[BookPagesMain] Google RSG token is missing or a placeholder; detection will be refused until it is set.");
-      this.pushStatus(BOOK_PAGES_STATUS.tokenMissing);
-    }
+
   }
 
   private onUpdate(): void {
@@ -153,11 +138,6 @@ export class BookPagesMain extends BaseScriptComponent {
 
   private onDetectRequested(): void {
     if (!this.started || this.state === "detecting") return;
-    if (!BookPagesDetector.hasGoogleToken()) {
-      print("[BookPagesMain] Detect refused: Google RSG token missing on RemoteServiceGatewayCredentials.");
-      this.pushStatus(BOOK_PAGES_STATUS.tokenMissing);
-      return;
-    }
     this.runDetection().catch((e) => {
       print("[BookPagesMain] detection flow error: " + e);
       this.finishDetection("notFound", BOOK_PAGES_STATUS.requestFailed);
@@ -179,12 +159,10 @@ export class BookPagesMain extends BaseScriptComponent {
         this.finishDetection("notFound", BOOK_PAGES_STATUS.cameraNotReady);
         return;
       }
-      this.detector.setModel(this.geminiModel);
-      this.detector.setPrompt(this.detectionPrompt);
-      const result: BookPagesDetection = await this.detector.detect(texture);
+      const result: BookPagesDetection = this.detector.detect(texture);
 
       if (result.outcome === "error") {
-        const status = result.message === "token missing" ? BOOK_PAGES_STATUS.tokenMissing : BOOK_PAGES_STATUS.requestFailed;
+        const status = BOOK_PAGES_STATUS.requestFailed;
         print("[BookPagesMain] detection error: " + result.message);
         this.finishDetection("notFound", status);
         return;

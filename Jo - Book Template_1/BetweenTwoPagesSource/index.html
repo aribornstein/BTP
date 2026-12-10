@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Between Two Pages — Le Livre des paradoxes</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="engine.js"></script>
+  <script defer src="scene.js"></script>
+  <script defer src="game.js"></script>
+</head>
+<body>
+  <header class="masthead">
+    <div class="wordmark">
+      <svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><path d="M16 8C12 5 7 5 2 6v18c5-1 10-1 14 2 4-3 9-3 14-2V6c-5-1-10-1-14 2Zm0 0v18M6 11c2-.2 4.5 .2 6 1M20 12c1.5-.8 4-1.2 6-1" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round"/><path d="M16 11v9m-4.5-4.5h9" stroke="currentColor" stroke-width="1" opacity=".6"/></svg>
+      <span>Between Two Pages <i lang="fr">Le Livre des paradoxes</i></span>
+    </div>
+    <button class="sound" id="sound" type="button" aria-pressed="false">
+      <svg width="16" height="16" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M3 8h3l4-3v10l-4-3H3V8Zm10-.5a4 4 0 0 1 0 5m2-7a7 7 0 0 1 0 9" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span>Sound off</span>
+    </button>
+  </header>
+  <main>
+    <section class="spread" aria-labelledby="title">
+      <div class="caption">
+        <div class="chapter"><span id="folio"></span><h1 id="title"></h1></div>
+        <p id="goal"></p>
+        <nav id="chapters" aria-label="Choose a spread"></nav>
+      </div>
+      <div class="stage">
+        <svg id="book" viewBox="0 0 900 600" role="group" aria-labelledby="title" aria-describedby="instruction">
+          <g id="surface" aria-hidden="true"></g>
+          <g id="figures"></g>
+        </svg>
+      </div>
+      <div class="below">
+        <div class="help">
+          <button type="button" class="quiet" id="hint" aria-controls="hint-card" aria-expanded="false">Hint</button>
+          <button type="button" class="quiet" id="reset">Reset</button>
+        </div>
+        <div class="response"><p id="instruction">Drag an object and watch the facing page.</p><p id="status" role="status" aria-atomic="true"></p><p id="keyboard-help">Arrow keys move · Enter activates</p></div>
+        <button type="button" class="turn" id="next" disabled>Turn page <span aria-hidden="true">→</span></button>
+      </div>
+      <div id="hint-card" class="hint-card" hidden>
+        <span id="hint-index"></span>
+        <p id="hint-text"></p>
+        <button type="button" class="quiet" id="hint-next">Next hint</button>
+      </div>
+    </section>
+  </main>
+  <noscript>Enable JavaScript to play Between Two Pages.</noscript>
+</body>
+</html>

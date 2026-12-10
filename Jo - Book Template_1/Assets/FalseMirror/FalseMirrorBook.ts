@@ -15,10 +15,6 @@ export class FalseMirrorBook extends BaseScriptComponent {
   @input cloudLayer: RenderMeshVisual;
   @input eyeProjection: SceneObject;
   @input projectionRays: SceneObject;
-  @input latitude: number = 50.85;
-  @input longitude: number = 4.35;
-  @input weatherUrl: string = "";
-  @input useLiveWeather: boolean = true;
 
   private cloudMaterial: Material;
   private coverOpenedAt = 0;
@@ -28,7 +24,6 @@ export class FalseMirrorBook extends BaseScriptComponent {
   private cloudAngle = 0;
   private cloudOpacity = 0.68;
   private cloudSpeed = 0.13;
-  private nextWeatherAt = 0;
   private liftStart: vec3;
   private rayScale: vec3;
   private openingFinished = false;
@@ -88,10 +83,7 @@ export class FalseMirrorBook extends BaseScriptComponent {
     );
     this.cloudMaterial.mainPass.baseColorFactor = new vec4(1, 1, 1, this.cloudOpacity);
 
-    if (this.useLiveWeather && now >= this.nextWeatherAt) {
-      this.nextWeatherAt = now + 600;
-      void this.refreshWeather();
-    }
+
   }
 
   private animateOpening(elapsed: number): void {
@@ -128,25 +120,4 @@ export class FalseMirrorBook extends BaseScriptComponent {
     this.cloudSpeed = direction * Math.min(0.65, Math.max(0, wind_speed_10m) * 0.035);
   }
 
-  private async refreshWeather(): Promise<void> {
-    try {
-      const internet: InternetModule = require("LensStudio:InternetModule");
-      const forecastUrl = "https://api.open-meteo.com/v1/forecast" +
-        "?latitude=" + this.latitude + "&longitude=" + this.longitude +
-        "&current=cloud_cover,wind_speed_10m,wind_direction_10m&wind_speed_unit=ms";
-      const response = await internet.fetch(this.weatherUrl.trim() || forecastUrl);
-      if (!response.ok) {
-        throw new Error("Weather HTTP " + response.status);
-      }
-      const payload = await response.json() as { current?: WeatherSample };
-      if (payload.current) {
-        this.setWeather(payload.current);
-        print("[False Mirror] Weather at " + this.latitude + ", " + this.longitude +
-          ": " + payload.current.cloud_cover + "% cloud cover, " +
-          payload.current.wind_speed_10m + " m/s wind");
-      }
-    } catch (error) {
-      print("[False Mirror] Weather unavailable. Using the last valid sky. " + error);
-    }
-  }
 }

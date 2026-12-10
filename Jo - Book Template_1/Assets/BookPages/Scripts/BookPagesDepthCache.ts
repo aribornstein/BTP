@@ -105,6 +105,14 @@ export class BookPagesDepthCache {
     }
     this.colorRegistration = null;
 
+    this.stopDepthTracking();
+    this.camTexture = null;
+    this.camProvider = null;
+    this.colorReady = false;
+    this.started = false;
+  }
+
+  stopDepthTracking():void {
     try {
       if (this.depthSession) {
         if (this.depthRegistration) this.depthSession.onNewFrame.remove(this.depthRegistration);
@@ -115,8 +123,8 @@ export class BookPagesDepthCache {
     }
     this.depthRegistration = null;
     this.depthSession = null;
+    this.latestPair = null;
     this.history.length = 0;
-    this.started = false;
   }
 
   isColorReady(): boolean {
@@ -212,7 +220,7 @@ export class BookPagesDepthCache {
 
   private onColorFrame(frame: CameraFrame): void {
     this.colorReady = true;
-    if (this.isEditor || !this.camTexture) return;
+    if (this.isEditor || !this.camTexture || !this.depthSession) return;
     try {
       this.history.push(new BookPagesColorFrame(this.camTexture.copyFrame(), frame.timestampSeconds));
       if (this.history.length > HISTORY_MAX) this.history.shift();

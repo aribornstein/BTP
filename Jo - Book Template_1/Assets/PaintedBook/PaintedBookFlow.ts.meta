@@ -32,11 +32,11 @@
     artworkRoot: false
     bird: false
     camera: false
-    cloudLayer: false
+    cropMaterial: false
     eye: false
-    latitude: false
-    longitude: false
     menu: false
+    previewStartSpread: false
+    puzzle: false
     simulateBookInPreview: false
   ScriptTypesHidden:
     {}
@@ -52,10 +52,10 @@
       artworkRoot: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
       eye: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
       bird: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
-      cloudLayer: !<reference.RenderMeshVisual> 00000000-0000-0000-0000-000000000000
-      latitude: 50.849998
-      longitude: 4.350000
+      puzzle: !<MappingBased.AssignableType_2> 00000000-0000-0000-0000-000000000000
+      cropMaterial: !<reference.Material> 00000000-0000-0000-0000-000000000000
       simulateBookInPreview: false
+      previewStartSpread: !<float> 1.000000
   ScriptTypes:
     -
       {}
@@ -65,7 +65,7 @@
     - // @input SceneObject artworkRoot
     - // @input SceneObject eye
     - // @input SceneObject bird
-    - // @input Component.RenderMeshVisual cloudLayer
-    - // @input float latitude = 50.85
-    - // @input float longitude = 4.35
-    - // @input bool simulateBookInPreview
+    - // @input AssignableType_2 puzzle
+    - // @input Asset.Material cropMaterial
+    - // @input bool simulateBookInPreview = true
+    - // @input float previewStartSpread = 1

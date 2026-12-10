@@ -73,9 +73,28 @@ export class BookPagesUI extends BaseScriptComponent {
   private statusContent: ElementContent | null = null
   private detectButton: Button | null = null
   private actionContent: ElementContent | null = null
+  private declineContent: ElementContent | null = null
+  private declineLabel = "No"
   private declineHost: SceneObject | null = null
   private acceptHost: SceneObject | null = null
   private built: boolean = false
+
+  private titleHost: SceneObject | null = null
+  private column: FlexLayout | null = null
+  private compact = false
+  public followGaze = false
+
+  public setCompact(compact: boolean): void {
+    this.compact = compact
+    if (this.titleHost) this.titleHost.enabled = !compact
+    const height = compact ? 8.2 : INNER_H
+    if (this.frame) this.frame.innerSize = new vec2(INNER_W, height)
+    if (this.column) {
+      this.column.height = height
+      this.column.rowGap = compact ? 0.35 : 0.8
+      this.column.refreshChildren()
+    }
+  }
 
   // ---- follow ----
   private camTransform: Transform | null = null
@@ -119,10 +138,12 @@ export class BookPagesUI extends BaseScriptComponent {
     this.applyButtonState()
   }
 
-  public setActions(acceptLabel: string, showDecline: boolean): void {
+  public setActions(acceptLabel: string, showDecline: boolean, declineLabel = "No"): void {
     this.actionLabel = acceptLabel
     this.showAccept = acceptLabel.length > 0
     this.showDecline = showDecline
+    this.declineLabel = declineLabel
+    if (this.declineContent) this.declineContent.text = declineLabel
     if (this.actionContent) this.actionContent.text = acceptLabel
     if (this.acceptHost) this.acceptHost.enabled = this.showAccept
     if (this.declineHost) this.declineHost.enabled = showDecline
@@ -166,6 +187,7 @@ export class BookPagesUI extends BaseScriptComponent {
     contentRoot.getTransform().setLocalPosition(new vec3(0, 0, 0.3))
 
     const col = contentRoot.createComponent(FlexLayout.getTypeName()) as FlexLayout
+    this.column = col
     col.direction = FlexDirection.Column
     col.width = INNER_W
     col.height = INNER_H
@@ -175,6 +197,7 @@ export class BookPagesUI extends BaseScriptComponent {
 
     // Title row: icon + "Book Pages"
     const titleObj = createChildSceneObjectWithParentLayer("Title", contentRoot)
+    this.titleHost = titleObj
     const titleItem = titleObj.createComponent(FlexItem.getTypeName()) as FlexItem
     titleItem.flexShrink = 0
     const titleContent = addContentToElement(titleObj, {
@@ -212,11 +235,11 @@ export class BookPagesUI extends BaseScriptComponent {
     this.detectButton = this.makeAction(this.acceptHost, this.actionLabel || this.detectLabel, true)
     this.acceptHost.enabled = this.showAccept
     this.declineHost = createChildSceneObjectWithParentLayer("No Button", actions)
-    this.makeAction(this.declineHost, "No", false)
+    this.makeAction(this.declineHost, this.declineLabel, false)
     this.declineHost.enabled = this.showDecline
     row.refreshChildren()
 
-    col.refreshChildren()
+    this.setCompact(this.compact)
 
     // Apply cached state last, after every widget exists.
     this.setStatus(this.statusText)
@@ -233,6 +256,7 @@ export class BookPagesUI extends BaseScriptComponent {
     button.initialize()
     const content = addContentToElement(host, {text: label, textSize: 36})
     if (primary) this.actionContent = content
+    else this.declineContent = content
     button.onTriggerUp.add(() => {
       if (primary) {
         if (this.isDetectAvailable()) this.detectEvent.invoke()
@@ -271,7 +295,7 @@ export class BookPagesUI extends BaseScriptComponent {
     const camPos = this.camTransform.getWorldPosition()
     // Camera looks down its local -Z; flatten onto the horizontal plane.
     const back = this.camTransform.forward
-    let ahead = new vec3(-back.x, 0, -back.z)
+    let ahead = this.followGaze ? back.uniformScale(-1) : new vec3(-back.x, 0, -back.z)
     if (ahead.length < 1e-4) {
       ahead = new vec3(0, 0, -1)
     }
@@ -279,7 +303,7 @@ export class BookPagesUI extends BaseScriptComponent {
 
     const target = camPos
       .add(ahead.uniformScale(this.followDistanceCm))
-      .add(new vec3(0, this.verticalOffsetCm, 0))
+      .add((this.followGaze ? this.camTransform.up : vec3.up()).uniformScale(this.verticalOffsetCm))
 
     const t = this.getTransform()
     let pos = target
@@ -291,9 +315,9 @@ export class BookPagesUI extends BaseScriptComponent {
     t.setWorldPosition(pos)
 
     const toCam = camPos.sub(pos)
-    const flat = new vec3(toCam.x, 0, toCam.z)
+    const flat = this.followGaze ? toCam : new vec3(toCam.x, 0, toCam.z)
     if (flat.length > 1e-4) {
-      t.setWorldRotation(quat.lookAt(flat.normalize(), vec3.up()))
+      t.setWorldRotation(quat.lookAt(flat.normalize(), this.followGaze ? this.camTransform.up : vec3.up()))
     }
   }
 }

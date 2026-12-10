@@ -1,0 +1,663 @@
+- !<AssetImportMetadata/c51a5fb2-78d9-46e5-8ab0-a039cfba70aa>
+  ImportedAssetIds:
+    .hidden/Brass: !<reference> f4064e8d-d7fc-4b4c-acfa-8da30fe9d110
+    0190f23c73e99d8f: !<reference> 0477484f-c4d6-445e-ac45-9fbec0d766ae
+    0c7cd6717c44f016: !<reference> 506eb6d1-63f7-4d28-9e98-9f81e114ecbd
+    0fb8b96f2e21545d: !<reference> 6ac3dbee-ff38-4f05-b441-d28cf9fe56f6
+    26ba073d67b9d0dd: !<reference> ee777634-51a3-497e-874e-3fd8f47fc05b
+    2873aba83217efe2: !<reference> 3566b794-84c7-4b0c-9597-2f9ae1e98d6c
+    2fe34377ffb3caaf: !<reference> 9cdd112f-a694-4b1e-aa5c-eea2ba3588c2
+    31f00ab2bafb3b70: !<reference> 0f36577a-cf7f-4966-8314-56aa21258233
+    3891e3018755c4b9: !<reference> f4512e24-18a0-4663-8a2c-879bc1a4351e
+    39cf5810ac0be9a8: !<reference> 0d253087-d0ee-48ab-ade6-80c0da41e382
+    3e414b6fa9dc63af: !<reference> a7afa68d-8ec8-42c4-97e9-adad54b03fb2
+    4086dc67c17faa6f: !<reference> 38feb485-7eeb-411c-b7ce-db3b2888678d
+    49709452919fe4b4: !<reference> 0b8870ec-0db7-40d1-b3b5-446399da3d2f
+    4b271f89d7d44f9c: !<reference> 0b012c69-00bc-4205-95ae-11b5130e35cd
+    5ba20c2345db3058: !<reference> a995f524-f48c-4fcd-a789-f8fa7b432827
+    61a4b97835dc39f6: !<reference> 40358789-22e3-461a-a899-b2402dc1e791
+    657c264db4d38ac9: !<reference> 62b0651b-5753-4f93-a42a-549092b8fa4f
+    81ade55a2d4e0a7b: !<reference> 69888cea-a9d2-48da-8236-aa9796cf3fda
+    86512bc162c8e07f: !<reference> deda0c69-3165-483b-a635-b01d053319ed
+    88ab437fd121cc69: !<reference> 0f8f2b60-0f88-470a-b6e1-0cf07959d670
+    8ca9872ac0f44ef5: !<reference> caa2ab02-d051-4123-90c7-870b9938e29b
+    90cecc37e851dc3e: !<reference> 36b7b5f9-94f2-4ffa-86e9-a1e5ade45dc5
+    96f6f29fda6947dd: !<reference> ddcb3675-1c64-4a75-be47-95f6a763af73
+    9a3cca114c5d4475: !<reference> 7c960c3d-8be2-4ad6-b9b7-3df0039a53a6
+    9bb8b806dd6bc36c: !<reference> d7f17de1-d6c6-4133-8c27-1213879e5043
+    Materials/Brass: !<reference> 7fb6dc22-6a52-433a-a72e-af172aa8f40d
+    Materials/Brass|Brass|GraphPassInfo: !<reference> 0e5df9f4-3ce7-4724-9ad5-8ecbbe965fde
+    Materials/Honey glass panes: !<reference> 985a6107-c0eb-4185-9faa-5e3c9e6f2d84
+    Materials/Honey glass panes|Honey glass panes|GraphPassInfo: !<reference> 8bc044fd-0251-4ecb-9338-8b6316c4c519
+    Materials/Iron: !<reference> 442e3004-8305-4042-9497-4fdf6d5cf1e6
+    Materials/Iron|Iron|GraphPassInfo: !<reference> 1f53463a-f027-4eb0-9279-e7cabd54e617
+    Materials/Ivory lamp core: !<reference> b1b243a6-da07-4f9a-9fb1-254b2b20d416
+    Materials/Ivory lamp core|Ivory lamp core|GraphPassInfo: !<reference> 08ddcc0f-1c74-4ebf-bdff-e518d035f2e8
+    Meshes/Cone.036: !<reference> 35cfa61d-7bc1-4f6e-8273-cbcd3f9b1bb5
+    Meshes/Cone.037: !<reference> 65599512-077c-48ac-927e-3a386cb63f8b
+    Meshes/Cone.038: !<reference> e34697a7-b567-4b97-a0e8-efc199d5c521
+    Meshes/Cone.039: !<reference> 0647d88a-1bbe-437d-850e-29e914d2bcf7
+    Meshes/Cone.040: !<reference> f06f5efe-8fbb-4dcc-a2c6-37f5d04c99c7
+    Meshes/Cube.012: !<reference> 41d8d126-d3bf-4cab-be9c-81ddb1a14bff
+    Meshes/Cube.013: !<reference> b1df11a9-90c5-4054-b883-f2dcd92d82e8
+    Meshes/Sphere.034: !<reference> 6f644842-2263-4a1e-8f93-6026b09d4e89
+    Meshes/Sphere.035: !<reference> 43467ff2-e673-41d1-8592-9949a38bf1a4
+    Meshes/Turned lamp base and shaft: !<reference> ec74a539-4631-44e1-a85c-e300ad8267e9
+    Meshes/Warm glass pane: !<reference> 7243fd7f-4a7a-4806-a464-4f60653acf25
+    Meshes/Warm glass pane.001: !<reference> bcf38155-d8d5-49f8-bde6-fd84c0aceb5a
+    Meshes/Warm glass pane.002: !<reference> e275e4f1-cd08-42b7-b6e3-beb5363e9558
+    Meshes/Warm glass pane.003: !<reference> 4333c189-07d6-4cf6-b965-5ad4da6b6543
+    Scene: !<reference> 04e5d3c9-036b-4ad3-80b3-fb4d76cc9510
+    Textures/brass: !<reference> 1030c022-a284-4fd7-a77c-1fc9aca8592d
+    Textures/iron: !<reference> 83dbbac8-9a9c-4243-a23c-6a07958c2bce
+    a23d56c5ef6763d5: !<reference> 3a75fd3f-b358-4787-9236-7c74c775411c
+    b8c363082b83a73e: !<reference> c87d46f9-17d0-47ca-a2ea-ea0859ccad98
+    c4c6d198243cc3cc: !<reference> d8ba7e5a-af14-4453-89ce-b16fd6944e45
+    dc60ab32bc99e6e7: !<reference> 4b539b4d-d1e6-4e3f-a575-fc5b46e34768
+    eebd3d585aa82fc9: !<reference> 8f251aa6-0352-4440-9645-8668c2dbc238
+    f094485e0a1e0263: !<reference> 62a32548-fd5d-4867-ba79-9aed4ca69f8c
+    f37605ecba3b33bb: !<reference> b10172b1-085e-4fcd-a78a-84ac772825a2
+    f3b5eb09c6c65299: !<reference> 3c074b28-9fc4-4428-abbf-e14f68b987ad
+  ImporterName: GltfImporter
+  PrimaryAsset: !<reference> 04e5d3c9-036b-4ad3-80b3-fb4d76cc9510
+  PackageType: LegacyPackage
+  LegacyPackagePolicy: CanBeUnpackedTransparent
+  ExtraData:
+    {}
+  AssetDataMap:
+    Scene: !<own> 9a6a60b3-5f0e-4dd1-af5c-4f03628b9072
+  DependentFiles:
+    []
+  ImporterSettings: !<GltfImporterSettings>
+    UseLegacyImporter: false
+    WithMaterials: true
+    NamingConvention: ByCategorySanitizeV2
+    PersistentIdGenerationAlgorithm: DescriptorBasedV2
+    AnimationCurveOptimization: true
+    CustomAnimationSamplingRate: 30.000000
+    ImportVertexColor: true
+    ImportTangents: true
+    ImportMorphTargetAnimation: true
+    ConvertMetersToCentimeters: true
+    RegenerateTangents: false
+    OptimizeMesh: true
+  CompressionSettings: !<ComplexCompressionSettings>
+    Presets:
+      None Compression: !<FileCompressionSettings>
+        {}
+      Performance Compression: !<PerformanceCompressionSettings>
+        Level: Medium
+        Mipmap: false
+    ExtensionMappings:
+      mesh: None Compression
+      png: Performance Compression
+    Overrides:
+      {}
+- !<RenderMeshVisual/0477484f-c4d6-445e-53ba-60413f289951>
+  PrefabRemaps:
+    []
+  Name: Sphere.035
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 7fb6dc22-6a52-433a-a72e-af172aa8f40d
+  Mesh: !<reference> 43467ff2-e673-41d1-8592-9949a38bf1a4
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<RenderMeshVisual/0b012c69-00bc-4205-6a51-ee4aecf1ca32>
+  PrefabRemaps:
+    []
+  Name: Cone.039
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 442e3004-8305-4042-9497-4fdf6d5cf1e6
+  Mesh: !<reference> 0647d88a-1bbe-437d-850e-29e914d2bcf7
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/0b8870ec-0db7-40d1-4c4a-bb9c6625c2d0>
+  PrefabRemaps:
+    []
+  Name: Pitched roof
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 4.905000, z: 0.000000}
+    Rotation: {x: 180.000000, y: 0.000000, z: 180.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 3566b794-84c7-4b0c-6a68-d0651e167293
+- !<SceneObject/0d253087-d0ee-48ab-5219-7f3f25be1c7d>
+  PrefabRemaps:
+    []
+  Name: Iron window mullion.001
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.370000, y: 4.160000, z: 0.370000}
+    Rotation: {x: -174.365082, y: -45.000000, z: -179.999985}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> ddcb3675-1c64-4a75-41b8-6a09589c508c
+- !<SceneObject/0f36577a-cf7f-4966-7ceb-a955deda7dcc>
+  PrefabRemaps:
+    []
+  Name: Roof cap
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 5.170000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 0.110000, y: 0.140000, z: 0.110000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 0477484f-c4d6-445e-53ba-60413f289951
+- !<SceneObject/0f8f2b60-0f88-470a-491e-f30f86a6298f>
+  PrefabRemaps:
+    []
+  Name: Scenes
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> 62b0651b-5753-4f93-5bd5-ab6f6d4705b0
+  Components:
+    []
+- !<RenderMeshVisual/3566b794-84c7-4b0c-6a68-d0651e167293>
+  PrefabRemaps:
+    []
+  Name: Cone.040
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 442e3004-8305-4042-9497-4fdf6d5cf1e6
+  Mesh: !<reference> f06f5efe-8fbb-4dcc-a2c6-37f5d04c99c7
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<RenderMeshVisual/36b7b5f9-94f2-4ffa-7916-5e1a521ba23a>
+  PrefabRemaps:
+    []
+  Name: Warm glass pane.002
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 985a6107-c0eb-4185-9faa-5e3c9e6f2d84
+  Mesh: !<reference> e275e4f1-cd08-42b7-b6e3-beb5363e9558
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/38feb485-7eeb-411c-4831-24c4d7779872>
+  PrefabRemaps:
+    []
+  Name: Turned lamp base and shaft
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 3a75fd3f-b358-4787-6dc9-838b388abee3
+- !<RenderMeshVisual/3a75fd3f-b358-4787-6dc9-838b388abee3>
+  PrefabRemaps:
+    []
+  Name: Turned lamp base and shaft
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 442e3004-8305-4042-9497-4fdf6d5cf1e6
+  Mesh: !<reference> ec74a539-4631-44e1-a85c-e300ad8267e9
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/3c074b28-9fc4-4428-5440-1eb097467852>
+  PrefabRemaps:
+    []
+  Name: Iron window mullion.002
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.370000, y: 4.160000, z: -0.370000}
+    Rotation: {x: 5.634912, y: -45.000034, z: -0.000020}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> a7afa68d-8ec8-42c4-6816-5252ab4fc04d
+- !<RenderMeshVisual/40358789-22e3-461a-5766-4dbfd23e186e>
+  PrefabRemaps:
+    []
+  Name: Warm glass pane.003
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 985a6107-c0eb-4185-9faa-5e3c9e6f2d84
+  Mesh: !<reference> 4333c189-07d6-4cf6-b965-5ad4da6b6543
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<RenderMeshVisual/4b539b4d-d1e6-4e3f-5a8a-03a4b91cb897>
+  PrefabRemaps:
+    []
+  Name: Cone.036
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 442e3004-8305-4042-9497-4fdf6d5cf1e6
+  Mesh: !<reference> 35cfa61d-7bc1-4f6e-8273-cbcd3f9b1bb5
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<RenderMeshVisual/506eb6d1-63f7-4d28-6167-607e1eeb1342>
+  PrefabRemaps:
+    []
+  Name: Cube.012
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 7fb6dc22-6a52-433a-a72e-af172aa8f40d
+  Mesh: !<reference> 41d8d126-d3bf-4cab-be9c-81ddb1a14bff
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<RenderMeshVisual/62a32548-fd5d-4867-4586-6512b3596073>
+  PrefabRemaps:
+    []
+  Name: Sphere.034
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> b1b243a6-da07-4f9a-9fb1-254b2b20d416
+  Mesh: !<reference> 6f644842-2263-4a1e-8f93-6026b09d4e89
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/62b0651b-5753-4f93-5bd5-ab6f6d4705b0>
+  PrefabRemaps:
+    []
+  Name: Scene
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> d7f17de1-d6c6-4133-73d8-edec7861afbc
+  Components:
+    []
+- !<SceneObject/69888cea-a9d2-48da-7dc9-55686930c025>
+  PrefabRemaps:
+    []
+  Name: Warm glass pane
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> d8ba7e5a-af14-4453-7631-4e90296bb1ba
+- !<SceneObject/6ac3dbee-ff38-4f05-4bbe-2d730601a909>
+  PrefabRemaps:
+    []
+  Name: Iron window mullion
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: -0.370000, y: 4.160000, z: 0.370000}
+    Rotation: {x: -174.365082, y: 45.000000, z: 179.999985}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 4b539b4d-d1e6-4e3f-5a8a-03a4b91cb897
+- !<RenderMeshVisual/7c960c3d-8be2-4ad6-4648-c20ffc65ac59>
+  PrefabRemaps:
+    []
+  Name: Warm glass pane.001
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 985a6107-c0eb-4185-9faa-5e3c9e6f2d84
+  Mesh: !<reference> bcf38155-d8d5-49f8-bde6-fd84c0aceb5a
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/8f251aa6-0352-4440-69ba-79973d243dc7>
+  PrefabRemaps:
+    []
+  Name: Window sill
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 3.650000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 506eb6d1-63f7-4d28-6167-607e1eeb1342
+- !<ObjectPrefabAssetData/9a6a60b3-5f0e-4dd1-af5c-4f03628b9072>
+  Prototype: !<ObjectOwner/1c9d7baf-f894-4536-8d1f-eb5ec07119f2>
+    PackagePath: ""
+    objects:
+      - !<own> ee777634-51a3-497e-78b1-c0270b803fa4
+- !<SceneObject/9cdd112f-a694-4b1e-55a3-115d45ca773d>
+  PrefabRemaps:
+    []
+  Name: Warm glass pane.001
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 7c960c3d-8be2-4ad6-4648-c20ffc65ac59
+- !<RenderMeshVisual/a7afa68d-8ec8-42c4-6816-5252ab4fc04d>
+  PrefabRemaps:
+    []
+  Name: Cone.038
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 442e3004-8305-4042-9497-4fdf6d5cf1e6
+  Mesh: !<reference> e34697a7-b567-4b97-a0e8-efc199d5c521
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<RenderMeshVisual/a995f524-f48c-4fcd-5876-070584bcd7d8>
+  PrefabRemaps:
+    []
+  Name: Cube.013
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 442e3004-8305-4042-9497-4fdf6d5cf1e6
+  Mesh: !<reference> b1df11a9-90c5-4054-b883-f2dcd92d82e8
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/b10172b1-085e-4fcd-5875-7b5388d7da5d>
+  PrefabRemaps:
+    []
+  Name: Overhanging eave
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 4.619999, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> a995f524-f48c-4fcd-5876-070584bcd7d8
+- !<SceneObject/c87d46f9-17d0-47ca-5d15-15f7a6335267>
+  PrefabRemaps:
+    []
+  Name: Iron window mullion.003
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: -0.370000, y: 4.160000, z: -0.370000}
+    Rotation: {x: 5.634912, y: 45.000034, z: 0.000020}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 0b012c69-00bc-4205-6a51-ee4aecf1ca32
+- !<SceneObject/caa2ab02-d051-4123-6f38-78f466c71d64>
+  PrefabRemaps:
+    []
+  Name: Removable lamp ember
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 4.060000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 0.170000, y: 0.280000, z: 0.180000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 62a32548-fd5d-4867-4586-6512b3596073
+- !<SceneObject/d7f17de1-d6c6-4133-73d8-edec7861afbc>
+  PrefabRemaps:
+    []
+  Name: Daylight lamp
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 0.010000, y: 0.010000, z: 0.010000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> 6ac3dbee-ff38-4f05-4bbe-2d730601a909
+    - !<own> 0d253087-d0ee-48ab-5219-7f3f25be1c7d
+    - !<own> 3c074b28-9fc4-4428-5440-1eb097467852
+    - !<own> c87d46f9-17d0-47ca-5d15-15f7a6335267
+    - !<own> b10172b1-085e-4fcd-5875-7b5388d7da5d
+    - !<own> 0b8870ec-0db7-40d1-4c4a-bb9c6625c2d0
+    - !<own> caa2ab02-d051-4123-6f38-78f466c71d64
+    - !<own> 0f36577a-cf7f-4966-7ceb-a955deda7dcc
+    - !<own> 38feb485-7eeb-411c-4831-24c4d7779872
+    - !<own> 69888cea-a9d2-48da-7dc9-55686930c025
+    - !<own> 9cdd112f-a694-4b1e-55a3-115d45ca773d
+    - !<own> deda0c69-3165-483b-59ca-4fe2facce612
+    - !<own> f4512e24-18a0-4663-75d3-78643e5bcae1
+    - !<own> 8f251aa6-0352-4440-69ba-79973d243dc7
+  Components:
+    []
+- !<RenderMeshVisual/d8ba7e5a-af14-4453-7631-4e90296bb1ba>
+  PrefabRemaps:
+    []
+  Name: Warm glass pane
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 985a6107-c0eb-4185-9faa-5e3c9e6f2d84
+  Mesh: !<reference> 7243fd7f-4a7a-4806-a464-4f60653acf25
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<RenderMeshVisual/ddcb3675-1c64-4a75-41b8-6a09589c508c>
+  PrefabRemaps:
+    []
+  Name: Cone.037
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 442e3004-8305-4042-9497-4fdf6d5cf1e6
+  Mesh: !<reference> 65599512-077c-48ac-927e-3a386cb63f8b
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/deda0c69-3165-483b-59ca-4fe2facce612>
+  PrefabRemaps:
+    []
+  Name: Warm glass pane.002
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 36b7b5f9-94f2-4ffa-7916-5e1a521ba23a
+- !<SceneObject/ee777634-51a3-497e-78b1-c0270b803fa4>
+  PrefabRemaps:
+    []
+  Name: daylight-lamp
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 100.000000, y: 100.000000, z: 100.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> 0f8f2b60-0f88-470a-491e-f30f86a6298f
+  Components:
+    []
+- !<SceneObject/f4512e24-18a0-4663-75d3-78643e5bcae1>
+  PrefabRemaps:
+    []
+  Name: Warm glass pane.003
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 40358789-22e3-461a-5766-4dbfd23e186e

@@ -1,0 +1,2297 @@
+- !<AssetImportMetadata/f25eb361-e97e-408a-8a06-6a767344229b>
+  ImportedAssetIds:
+    .hidden/Aged silver around the glass: !<reference> b5d520a8-b8fe-4762-9bf3-3d6862671396
+    00120719a8d7e9f2: !<reference> 04cfa93e-71aa-423e-a289-5bb8f6a99ffd
+    04343612a07a161e: !<reference> f653e831-2158-4e7b-af15-84503e29f0a7
+    04385b8f8bddc7e6: !<reference> adc1fdb2-d905-406b-bd75-bea4dd631c86
+    07479e932f6e71f0: !<reference> 91c2c918-11a3-4bbf-bf5e-5999ab44b9af
+    091ab9a7e35d29cb: !<reference> 7863cb61-b0f2-4211-8e02-76c9e02b6072
+    0d3b3a8ce509a99f: !<reference> 334d6f44-bdd1-4b51-b139-e85d42e06ea0
+    0ddbf7091310c5df: !<reference> 6810eef3-65a1-4668-843d-c081aff1609d
+    0f34b8c0546b3fb3: !<reference> 3eb38b20-7161-45a0-a11c-42cba4e4d9ce
+    1942f1047d0a7574: !<reference> 39decbe8-0f16-4258-bb5b-c73ae99d3643
+    1bbd1cdd8d6f7e5f: !<reference> e3f14c4c-11fc-4dc0-8acf-6486f7138b08
+    1bbd91faf3bca010: !<reference> 08ccdf55-e22f-4257-974d-98016ac6004d
+    1c0c5152c45d7340: !<reference> 23683fef-3127-4bc2-a125-8fcb596ed9f5
+    2095db08f5e78243: !<reference> 5f62e0ae-f5cf-4a1c-9461-a20e3110209d
+    2131b017caf17050: !<reference> 25c2de89-2366-4106-b779-7e63932f0217
+    218c25d06a54f4b6: !<reference> 2a06ca71-8ec9-47ea-94cc-6720600ff236
+    21b418f1d6ed6e77: !<reference> 3d5a93e9-c9fe-4c03-b389-1ab0cc0a62db
+    21e545a86824e9f1: !<reference> a4597687-7f33-4c7b-a243-183fd24880dc
+    26ba073d67b9d0dd: !<reference> ef7ecc54-ac89-4ed2-9dde-522f93974c5f
+    2fceecb012c80b87: !<reference> f23db381-3bbb-4447-9724-a34736999d6f
+    30afcc6b91599acf: !<reference> 3bcff468-2cd7-466c-97c2-66a7e708a9fc
+    33f4aa17f8891aa1: !<reference> 9be63c87-f800-49fd-93da-a44229c6c6f1
+    373b96b6dee5418d: !<reference> 1ba6ef89-d57f-44bc-a1eb-9dc6b61188bb
+    39a020cb7e6a819c: !<reference> 2344befa-e3c5-4568-9b4d-53a2cbf681e5
+    39a11e887e3bb784: !<reference> 0762ec0f-a612-4dd1-a021-b4e9b49dddc1
+    3b3927915a049627: !<reference> 1e5f03ba-22af-4012-bbe8-c30d0a54d814
+    3b59e551e666bfc8: !<reference> 49b90358-4775-4ebc-8112-0966d28b82fb
+    3d2167c790861c71: !<reference> 31bd9d50-1a58-4cb9-8ae6-fbc1cdfcdd0d
+    3fa4423a61c4d7a0: !<reference> 79c99444-1820-44fc-8692-286f02b51aaa
+    405822b5d28fa723: !<reference> b791f0c7-127b-494c-b549-478154e815d5
+    429097cc8d6b47e1: !<reference> b4ad5c14-df6d-4a23-b0fb-5786b343d4fe
+    44e89eb8bbf285ea: !<reference> a99e06cb-6847-45d7-ba79-072453607017
+    45590bb7d32bf151: !<reference> 9ba91a5d-b2a8-49e7-957b-178d7da2fcc0
+    46bbc86f544c1176: !<reference> a5b9b64f-d733-42be-8dda-059505b83be4
+    48f52eb79dc026f2: !<reference> a5b6e2a4-c352-4d7b-80a7-a5fbe441d9ef
+    4c68d784037af29f: !<reference> c83ce4d1-53b1-4369-9dbf-1577cfece568
+    4cbbfd607a5e56b0: !<reference> 071ee680-2193-419b-a3fe-6bf2395411fc
+    4cdc0e9632b7a31a: !<reference> 0e1820a4-a065-4d16-b4fc-d4712baae210
+    4fbcb995e62c859f: !<reference> f3324de8-d836-4eea-bb52-74557bda8a05
+    50c3958558124a7d: !<reference> 29b69dfc-7320-4bff-8d27-05e987c6c3b8
+    515f8720e9a6b223: !<reference> 74c161e1-729b-4b05-bfeb-76446056117c
+    521e3b8bdc7689ee: !<reference> e3652229-5230-4a92-b114-e0d67cff705f
+    5a114db748ce92ce: !<reference> 713655da-df79-42ee-a94e-318fd3279f32
+    5e351844c0cb5e32: !<reference> 667ef2be-8624-4d83-a615-c85821bb491b
+    615569d02a0de7e6: !<reference> b86a573a-c1bf-4f92-a78c-00474f9f5f9c
+    655a6bbcb44f1eed: !<reference> 581db7f2-e618-478e-a9ee-cbd11696e275
+    657c264db4d38ac9: !<reference> 320e8444-6687-4b08-8270-008e54e2f5c2
+    69216dc5765a1c45: !<reference> f9ac7e38-649c-4224-bdc4-de7e08afbcbd
+    6c9e9cd30d3ff0e1: !<reference> c7bbde5d-0e49-49df-acfa-37b34bf353b3
+    6e4a93b7df0931bf: !<reference> 86f359b2-d362-4478-82a5-b94059874a8f
+    6f20e1c0d50f6dfd: !<reference> 8b865851-a4f2-4232-b859-363535015916
+    6f8ec33eb7949bf7: !<reference> c7c64018-ab42-433e-9fb8-56802e49d2fa
+    711d98c796794eea: !<reference> 94edf346-8003-44de-acf4-48ed947ca7e0
+    72b1c98c26e41fd7: !<reference> 99ccc3c3-40aa-45ac-9009-c88d8ed25940
+    73112131d283302f: !<reference> 70139327-7a39-4210-88f6-df22812ed9e3
+    74959aba047552b6: !<reference> 9e7b9f22-36d7-4983-98b7-2995f01b96af
+    7adee8932dafc5cb: !<reference> ed5eb800-5656-4109-a595-cc7c79e6bce7
+    7d2831660239fff5: !<reference> ca992a62-02b8-49eb-8d39-254db23e666f
+    7dfde489c1c88fa0: !<reference> 67746e52-c2d7-451e-b730-541a6aa56d50
+    84cee43ae656d6de: !<reference> 78881694-fe3e-49e1-99db-ae46911ce626
+    859cca65b063a1ba: !<reference> 1cf25887-3526-47a1-8fe2-f8c608ce7e63
+    85e8200645e39661: !<reference> 146d46a0-6184-4885-b426-bae83aebfd2f
+    87ff541180cb7455: !<reference> 1e885d0b-da74-4512-bd40-b79dae85c2bd
+    88ab437fd121cc69: !<reference> 3e284c48-f7dc-411f-a731-c135e4ba8903
+    892d6d2e0db0de1a: !<reference> def850dd-254c-41a9-959c-e8fc64650b69
+    8a1d7d689e829d34: !<reference> 1177bc60-4b91-40ab-afca-8a4038c2837f
+    8b57c57918a64c1e: !<reference> ce3e91ba-c57c-4f65-bf80-5af08f001d1d
+    8d33c5dccd4e14e2: !<reference> 84051160-da03-49bb-9427-c781d237728a
+    92d80898b3feda07: !<reference> 467b74cd-2a77-46fb-959a-93797b529bde
+    977345dbc3979e42: !<reference> 362c28b7-4288-45df-b5b3-fa04588804d4
+    97e2ef654e8036ab: !<reference> f8c7ac08-6529-4c82-b9ec-11e113da727c
+    9abd1f8be7661f1f: !<reference> d3398269-05a8-40a6-b46b-e35c84fcd65c
+    9e7eee2c91ec86e1: !<reference> 7aff6902-f258-47f3-b821-cb3240da5297
+    Materials/Aged silver around the glass: !<reference> 0b84f1cd-3507-496e-ab13-b4a6f50b31fe
+    Materials/Aged silver around the glass|Aged silver around the glass|GraphPassInfo: !<reference> b4ee89bf-3395-4e1d-b75f-5aca0cc06d8d
+    Materials/Brass: !<reference> ef2e1441-2073-47db-973e-16ed1fdce6ba
+    Materials/Brass|Brass|GraphPassInfo: !<reference> 5445c2cd-0934-4d1e-b19b-a91dd37d3e56
+    Materials/Dark bronze casting: !<reference> eb7162a7-889d-4b03-98c7-a23e353242ae
+    Materials/Dark bronze casting|Dark bronze casting|GraphPassInfo: !<reference> 2fc9396e-d18e-4516-9986-f4c80efec1f0
+    Materials/Painted sky in the mirror: !<reference> 3bc48fe1-1937-4f9a-aa90-0285451d282e
+    Materials/Painted sky in the mirror|Painted sky in the mirror|GraphPassInfo: !<reference> d2b9402c-c901-4aef-8d77-da51786d75b6
+    Materials/Warm Limestone: !<reference> ae56bf6e-0acc-4fa3-991e-c01ed45ca5e3
+    Materials/Warm Limestone|Warm Limestone|GraphPassInfo: !<reference> b8d08f0a-65fe-4fa9-ab06-5629e1fb7b39
+    Meshes/Cast oval molding: !<reference> 1aacfcc4-03e4-4d1e-89ee-b802892ee2fe
+    Meshes/Cast oval molding.001: !<reference> 9f1d51f5-7496-452e-96eb-f31a3ae4f38e
+    Meshes/Cast oval molding.002: !<reference> dc204427-69fe-406d-adc5-bef2682a76d9
+    Meshes/Cast oval molding.003: !<reference> 469eb86b-aefd-408c-80f0-5d2753f75338
+    Meshes/Cone: !<reference> 5958e444-7fb5-4f6c-a8b4-1ce3f387644d
+    Meshes/Cone.001: !<reference> 440ec597-2461-41e3-a258-2270b2f644a0
+    Meshes/Cone.002: !<reference> 64bc801d-3e55-492a-9c45-abbe96c1bbad
+    Meshes/Cube: !<reference> 951e0992-a9a3-4317-bc67-9e05608e4fe0
+    Meshes/Cube.001: !<reference> 0a8dc076-ef97-4682-840f-ebcb448decdb
+    Meshes/Sky glass: !<reference> 1cdbd9f1-c689-4f45-9e7e-7b5fd5a3f73b
+    Meshes/Sphere: !<reference> cb8b8d1e-5e22-4433-b715-3754ab7e9e42
+    Meshes/Sphere.001: !<reference> b4cad55e-afdf-4529-94c5-e9d8990465da
+    Meshes/Sphere.002: !<reference> 80f42326-4e8e-4e37-8d32-bf86290f4d90
+    Meshes/Sphere.003: !<reference> f571e52b-c3dc-4eee-81e4-f9db72c9c6ad
+    Meshes/Sphere.004: !<reference> 7df418be-b794-4492-be6d-86a7193483fd
+    Meshes/Sphere.005: !<reference> d23e446f-e785-49d7-9523-b4301c809e0e
+    Meshes/Sphere.006: !<reference> 4f6a03e1-8806-486a-9600-e37f52ed79a4
+    Meshes/Sphere.007: !<reference> 42fa8aef-f75f-4dcd-9cae-6e97196927cf
+    Meshes/Sphere.008: !<reference> 789ae92e-78ce-451e-ab6f-b481c41da4c8
+    Meshes/Sphere.009: !<reference> 214a8621-53a7-473f-963b-a93a385207bd
+    Meshes/Sphere.010: !<reference> 21605e9d-6bd2-4883-87d6-fc4a3b20099e
+    Meshes/Sphere.011: !<reference> c35cbde7-5015-44a5-bbf1-fb5dd8327c6c
+    Meshes/Sphere.012: !<reference> 93f1c742-8d82-4613-9094-ccee990d8382
+    Meshes/Sphere.013: !<reference> 59738f96-2be7-40ba-bbe3-978149af4e31
+    Meshes/Sphere.014: !<reference> 94b8a050-324d-415e-982a-4bb496690028
+    Meshes/Sphere.015: !<reference> b61428fd-c447-4a71-bc30-01d60ffde0d8
+    Meshes/Sphere.016: !<reference> d923ec17-1b57-4a93-83b3-5ec244283822
+    Meshes/Sphere.017: !<reference> 8c89e47f-3925-4d76-a7b2-4bb46ac853c9
+    Meshes/Sphere.018: !<reference> 68dfd22d-578b-4e5c-8ce1-ca1977ccef13
+    Meshes/Sphere.019: !<reference> aeed9599-51b8-48a7-95be-938ac2fb1414
+    Meshes/Sphere.020: !<reference> 5fd40951-68ba-4523-9696-35350af40840
+    Meshes/Sphere.021: !<reference> a25c8cc8-2ad6-48da-bf65-37ad673f44c1
+    Meshes/Sphere.022: !<reference> fb7469d7-1491-4fb4-b9a9-022a035f1246
+    Meshes/Sphere.023: !<reference> 0b39f147-81a3-4c8c-938c-c2b458623c51
+    Meshes/Sphere.024: !<reference> 55fb3b5a-7878-4f24-9dae-1d928ca31b01
+    Meshes/Sphere.025: !<reference> 850e8904-8e34-497b-92ee-912205be1f95
+    Meshes/Sphere.026: !<reference> ab5e9f06-fd0c-45d0-b8a0-61c075a948a6
+    Meshes/Sphere.027: !<reference> 1ba252e1-5180-40ab-8ddd-80cb22fba772
+    Meshes/Sphere.028: !<reference> a2110fa1-1898-452f-a3d1-5bca60cf817e
+    Meshes/Sphere.029: !<reference> a77649e1-13c9-4154-aed8-f2339786a353
+    Meshes/Sphere.030: !<reference> 3c67589b-4cf1-4acf-bfff-726990710d08
+    Meshes/Sphere.031: !<reference> 3ef01f60-d489-48b4-af9a-ecf6f9459759
+    Meshes/Sphere.032: !<reference> ba1071e6-6c1a-4251-8f42-a61310975a8b
+    Meshes/Sphere.033: !<reference> ebd2c7af-c94e-4248-925d-703fee12c7f0
+    Meshes/Sphere.034: !<reference> e3a25241-1b2f-46f0-954b-dc779e0c973b
+    Meshes/Sphere.035: !<reference> 48650f08-22d6-402e-a20f-a83929979009
+    Meshes/Sphere.036: !<reference> 8e824ca0-ec46-43ff-b3b4-5fb6a86def7a
+    Meshes/Sphere.037: !<reference> bcf469d0-b7f2-44e2-b380-edc3260e2165
+    Meshes/Sphere.038: !<reference> 692e9261-5baf-4673-99f0-4c66fe8a31b3
+    Meshes/Sphere.039: !<reference> 8a95a538-2853-47c0-b581-9fe052d76440
+    Meshes/Sphere.040: !<reference> ea87b447-f29b-4ce2-8be3-84c2360ab5ac
+    Meshes/Sphere.041: !<reference> 0ebed936-755d-42e0-8d58-6041a3efdad2
+    Meshes/Sphere.042: !<reference> 11a6d5dc-951c-4595-9ea9-205cd46a72c7
+    Meshes/Top scroll: !<reference> f2835fb7-67cd-44b4-aad5-30d2a434e0c7
+    Meshes/Top scroll.001: !<reference> 56e4843e-8ecc-48b3-8c00-573cfd61481e
+    Scene: !<reference> e65154b7-84c8-4c60-b8ec-cd79bd42cdc0
+    Textures/brass: !<reference> 78c2879a-ab2b-4559-955f-94dc9578a4af
+    Textures/reflection-sky: !<reference> 44f5df8b-fece-4dd6-b346-7ece9b728fec
+    Textures/warm limestone: !<reference> bbab7754-dc45-4464-abe7-d40fa0db5ab2
+    a07efcaa41265f29: !<reference> f1a484c9-f962-432f-9d4b-df0e1548a9b7
+    a26fa7e5bcf6ca1c: !<reference> 5ab8b966-15ab-4bb3-89c4-bcbfec62da2d
+    a714a097d921d081: !<reference> 8da53bb6-1e67-42e1-b762-8f40dcbeab4c
+    acf0d421f81ed396: !<reference> 43bab437-bb32-4077-909a-1528cfc607b9
+    ada2e79649bcb535: !<reference> b7d00a60-aa7c-4b15-81aa-ad40533fb711
+    adb491fadfd5707d: !<reference> 112051c5-e30d-4afe-bb24-ff98ca48a203
+    b1f3169beb3a5983: !<reference> 71c7e1f7-45b2-49d8-a7d7-a01551f4f6a5
+    b64c167c1e386a9f: !<reference> b34a1d7c-ffd0-456c-9a67-ba6fe807ae75
+    b98113ca2964c195: !<reference> f7a8890a-2363-468d-8723-b6a51bd85761
+    bbf7491f0188e75f: !<reference> e3f274f9-0bcb-4acd-8e85-76b69e7f4998
+    bc0de9c6e1605842: !<reference> 7cbd88d9-3555-4d54-8af5-aa49a00d03d0
+    be808800def50eca: !<reference> ce88930e-af2c-47d0-a827-e73345a394f0
+    c02d0b506d4f2569: !<reference> 2fa84c58-2c71-492c-b07c-13d9939185cc
+    c6a38ea3e8d89e5c: !<reference> c4c6ff45-4281-4d87-97aa-39acb30deb8f
+    c76b899f5027fe20: !<reference> b861b5bf-befb-47c1-986a-610f910fb9a0
+    cadec5153b7a7224: !<reference> 35275291-0e71-4157-af4d-74842872091f
+    cc616290eaf136c4: !<reference> ee2d080c-093a-4656-a815-c58474b9ff19
+    d1283126ec4fce35: !<reference> 655e12ac-104c-4712-ad1e-41db3e9edcc3
+    d25646eb4b36433e: !<reference> aa9f3b37-f89f-4f7f-b9f7-de2af33c0f98
+    d3341dd016fefea7: !<reference> d1c119cf-9d72-4037-afdc-f499130ecc5c
+    d3c94feb7917ad06: !<reference> a810419a-8c2d-4363-8fab-6da96f781984
+    d56c43f106a555d0: !<reference> 00d7ba69-96a7-4f43-8323-0ac3b176d80a
+    d5d121e08c3247c3: !<reference> dea56e3e-e271-4736-bbb1-b20919579fb7
+    d8511a3172753826: !<reference> 0bf9b91d-2c95-4958-b819-236c86eb375d
+    da7fa2b3e160c097: !<reference> 071bbfa8-066c-41d2-ac4a-bc70ae0354fd
+    dae55c1f52ec44ba: !<reference> 13f68a10-da32-4d0a-96f1-5b3c322c8f8c
+    dbfda54a5c136a83: !<reference> 7590880f-d4c0-4c85-9021-242dc7dc101f
+    dc4f2a600e97a178: !<reference> 0620ba94-3a2f-47f2-8188-7db313a00c56
+    e0ca223c5ea2e4ec: !<reference> 828f5720-bd46-4eef-9f3f-1687aef4cc60
+    e40af1ead1504a74: !<reference> c8a1bb2d-bc96-4dc6-a045-2f2df0065d4e
+    e56b72f4f2d1b1d7: !<reference> b351ecc2-cb35-415e-be54-b5253c6d21b7
+    e69cae536e630635: !<reference> 69daf713-8985-4e51-9b7f-c2312d6b02f1
+    ecf4549606aabba1: !<reference> 2c5df500-3f87-4a8a-81a0-7656e1ec1810
+    f056af0cf9fc2b5e: !<reference> fd7ae88c-8441-4dc7-9cfa-7ed4148b592e
+    f3b258c52bbbf461: !<reference> 21513b03-4fa0-42d1-a25a-3d79344863ee
+    f3edce50297246ce: !<reference> 89a7465f-faec-4174-8a6c-e8ae193495aa
+    f42a9a1656685454: !<reference> 29e01c73-b353-4894-be6b-0cf0d2c9bf7c
+    f4faff3a5dc21483: !<reference> dcd9e42f-0a54-4875-b2fe-4443bc484f31
+    f63a96f639adc9ae: !<reference> 800e12c5-0fb7-4a90-b8ec-c22b36bc187f
+    f7425b39d03c5080: !<reference> 5574320f-278b-4548-8c9b-05cb99bea68c
+    fbf1a2820fd7aee0: !<reference> 6efa2e41-1fa5-4eeb-968e-90d1c8ba4a18
+    fc18de96ac0a81b0: !<reference> 58a49660-c113-47db-8dfa-3ac8f6748318
+    ff4df169cbc88de3: !<reference> 51ac85ed-c13f-4150-a677-e8acaf735a92
+    ffe5ca464b2daf4b: !<reference> 40f88d4e-3168-4b9d-8d22-23e4728c8077
+  ImporterName: GltfImporter
+  PrimaryAsset: !<reference> e65154b7-84c8-4c60-b8ec-cd79bd42cdc0
+  PackageType: LegacyPackage
+  LegacyPackagePolicy: CanBeUnpackedTransparent
+  ExtraData:
+    {}
+  AssetDataMap:
+    Scene: !<own> f4e51cfd-b4b1-41fc-a3bc-4ce69493a662
+  DependentFiles:
+    []
+  ImporterSettings: !<GltfImporterSettings>
+    UseLegacyImporter: false
+    WithMaterials: true
+    NamingConvention: ByCategorySanitizeV2
+    PersistentIdGenerationAlgorithm: DescriptorBasedV2
+    AnimationCurveOptimization: true
+    CustomAnimationSamplingRate: 30.000000
+    ImportVertexColor: true
+    ImportTangents: true
+    ImportMorphTargetAnimation: true
+    ConvertMetersToCentimeters: true
+    RegenerateTangents: false
+    OptimizeMesh: true
+  CompressionSettings: !<ComplexCompressionSettings>
+    Presets:
+      None Compression: !<FileCompressionSettings>
+        {}
+      Performance Compression: !<PerformanceCompressionSettings>
+        Level: Medium
+        Mipmap: false
+    ExtensionMappings:
+      mesh: None Compression
+      png: Performance Compression
+    Overrides:
+      {}
+- !<RenderMeshVisual/00d7ba69-96a7-4f43-7cdc-f53c4e8927f5>
+  PrefabRemaps:
+    []
+  Name: Sphere.038
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> ef2e1441-2073-47db-973e-16ed1fdce6ba
+  Mesh: !<reference> 692e9261-5baf-4673-99f0-4c66fe8a31b3
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<RenderMeshVisual/04cfa93e-71aa-423e-5d76-a44709566002>
+  PrefabRemaps:
+    []
+  Name: Sphere.041
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> ef2e1441-2073-47db-973e-16ed1fdce6ba
+  Mesh: !<reference> 0ebed936-755d-42e0-8d58-6041a3efdad2
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<RenderMeshVisual/0620ba94-3a2f-47f2-7e77-824cec5ff3a9>
+  PrefabRemaps:
+    []
+  Name: Sphere.004
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> ef2e1441-2073-47db-973e-16ed1fdce6ba
+  Mesh: !<reference> 7df418be-b794-4492-be6d-86a7193483fd
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/071bbfa8-066c-41d2-53b5-438f51fcab02>
+  PrefabRemaps:
+    []
+  Name: Brass beading.035
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.903500, y: 0.430199, z: 0.237000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 0.066000, y: 0.066000, z: 0.054000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> ca992a62-02b8-49eb-72c6-dab24dc19990
+- !<RenderMeshVisual/071ee680-2193-419b-5c01-940dc6abee03>
+  PrefabRemaps:
+    []
+  Name: Sphere.008
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> ef2e1441-2073-47db-973e-16ed1fdce6ba
+  Mesh: !<reference> 789ae92e-78ce-451e-ab6f-b481c41da4c8
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<RenderMeshVisual/0762ec0f-a612-4dd1-5fde-4b164b62223e>
+  PrefabRemaps:
+    []
+  Name: Sphere.021
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> ef2e1441-2073-47db-973e-16ed1fdce6ba
+  Mesh: !<reference> a25c8cc8-2ad6-48da-bf65-37ad673f44c1
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/08ccdf55-e22f-4257-68b2-67fe9539ffb2>
+  PrefabRemaps:
+    []
+  Name: Hinge sleeve
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: -2.050000, y: 0.690000, z: -0.080000}
+    Rotation: {x: 180.000000, y: 0.000000, z: 180.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 2fa84c58-2c71-492c-4f83-ec266c6e7a33
+- !<RenderMeshVisual/0bf9b91d-2c95-4958-47e6-dc937914c8a2>
+  PrefabRemaps:
+    []
+  Name: Sphere.003
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> ef2e1441-2073-47db-973e-16ed1fdce6ba
+  Mesh: !<reference> f571e52b-c3dc-4eee-81e4-f9db72c9c6ad
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/0e1820a4-a065-4d16-4b03-2b8ed4551def>
+  PrefabRemaps:
+    []
+  Name: Brass beading.027
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: -1.126646, y: 0.631423, z: 0.237000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 0.066000, y: 0.066000, z: 0.054000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> c7bbde5d-0e49-49df-5305-c84cb40cac4c
+- !<SceneObject/112051c5-e30d-4afe-44db-006735b75dfc>
+  PrefabRemaps:
+    []
+  Name: Brass beading.017
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: -1.493014, y: 3.846334, z: 0.237000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 0.066000, y: 0.066000, z: 0.054000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 146d46a0-6184-4885-4bd9-4517c51402d0
+- !<RenderMeshVisual/1177bc60-4b91-40ab-5035-75bfc73d7c80>
+  PrefabRemaps:
+    []
+  Name: Sphere.019
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> ef2e1441-2073-47db-973e-16ed1fdce6ba
+  Mesh: !<reference> aeed9599-51b8-48a7-95be-938ac2fb1414
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<RenderMeshVisual/13f68a10-da32-4d0a-690e-a4c3cdd37073>
+  PrefabRemaps:
+    []
+  Name: Sphere.028
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> ef2e1441-2073-47db-973e-16ed1fdce6ba
+  Mesh: !<reference> a2110fa1-1898-452f-a3d1-5bca60cf817e
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<RenderMeshVisual/146d46a0-6184-4885-4bd9-4517c51402d0>
+  PrefabRemaps:
+    []
+  Name: Sphere.017
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> ef2e1441-2073-47db-973e-16ed1fdce6ba
+  Mesh: !<reference> 8c89e47f-3925-4d76-a7b2-4bb46ac853c9
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/1ba6ef89-d57f-44bc-5e14-623949ee7744>
+  PrefabRemaps:
+    []
+  Name: Brass beading.002
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 1.726720, y: 3.204465, z: 0.237000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 0.066000, y: 0.066000, z: 0.054000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 91c2c918-11a3-4bbf-40a1-a66654bb4650
+- !<RenderMeshVisual/1cf25887-3526-47a1-701d-0739f731819c>
+  PrefabRemaps:
+    []
+  Name: Cast oval molding.001
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> ef2e1441-2073-47db-973e-16ed1fdce6ba
+  Mesh: !<reference> 9f1d51f5-7496-452e-96eb-f31a3ae4f38e
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<RenderMeshVisual/1e5f03ba-22af-4012-4417-3cf2f5ab27eb>
+  PrefabRemaps:
+    []
+  Name: Sphere.022
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> ef2e1441-2073-47db-973e-16ed1fdce6ba
+  Mesh: !<reference> fb7469d7-1491-4fb4-b9a9-022a035f1246
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/1e885d0b-da74-4512-42bf-4862517a3d42>
+  PrefabRemaps:
+    []
+  Name: Cast oval molding.002
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> b86a573a-c1bf-4f92-5873-ffb8b060a063
+- !<SceneObject/21513b03-4fa0-42d1-5da5-c286cbb79c11>
+  PrefabRemaps:
+    []
+  Name: Cast oval molding.003
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 70139327-7a39-4210-7709-20dd7ed1261c
+- !<SceneObject/2344befa-e3c5-4568-64b2-ac5d34097e1a>
+  PrefabRemaps:
+    []
+  Name: Brass beading.040
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 1.726720, y: 1.795535, z: 0.237000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 0.066000, y: 0.066000, z: 0.054000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 43bab437-bb32-4077-6f65-ead73039f846
+- !<SceneObject/23683fef-3127-4bc2-5eda-7034a691260a>
+  PrefabRemaps:
+    []
+  Name: Brass beading.006
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 1.126646, y: 4.368577, z: 0.237000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 0.066000, y: 0.066000, z: 0.054000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> a4597687-7f33-4c7b-5dbc-e7c02db77f23
+- !<SceneObject/25c2de89-2366-4106-4886-819c6cd0fde8>
+  PrefabRemaps:
+    []
+  Name: Hinge sleeve.002
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: -2.050000, y: 4.840000, z: -0.080000}
+    Rotation: {x: 180.000000, y: 0.000000, z: 180.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 79c99444-1820-44fc-796d-d790fd4ae555
+- !<RenderMeshVisual/29b69dfc-7320-4bff-72d8-fa1678393c47>
+  PrefabRemaps:
+    []
+  Name: Sphere.011
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> ef2e1441-2073-47db-973e-16ed1fdce6ba
+  Mesh: !<reference> c35cbde7-5015-44a5-bbf1-fb5dd8327c6c
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/29e01c73-b353-4894-4194-f30f2d364083>
+  PrefabRemaps:
+    []
+  Name: Brass beading.011
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: -0.135037, y: 4.883317, z: 0.237000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 0.066000, y: 0.066000, z: 0.054000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 29b69dfc-7320-4bff-72d8-fa1678393c47
+- !<SceneObject/2a06ca71-8ec9-47ea-6b33-98df9ff00dc9>
+  PrefabRemaps:
+    []
+  Name: Brass beading.030
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: -0.402095, y: 0.169922, z: 0.237000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 0.066000, y: 0.066000, z: 0.054000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> b351ecc2-cb35-415e-41ab-4adac392de48
+- !<SceneObject/2c5df500-3f87-4a8a-7e5f-89a91e13e7ef>
+  PrefabRemaps:
+    []
+  Name: Brass beading.041
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 1.786817, y: 2.143789, z: 0.237000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 0.066000, y: 0.066000, z: 0.054000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 04cfa93e-71aa-423e-5d76-a44709566002
+- !<RenderMeshVisual/2fa84c58-2c71-492c-4f83-ec266c6e7a33>
+  PrefabRemaps:
+    []
+  Name: Cone
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> ef2e1441-2073-47db-973e-16ed1fdce6ba
+  Mesh: !<reference> 5958e444-7fb5-4f6c-a8b4-1ce3f387644d
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<RenderMeshVisual/31bd9d50-1a58-4cb9-7519-043e320322f2>
+  PrefabRemaps:
+    []
+  Name: Sky glass
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 3bc48fe1-1937-4f9a-aa90-0285451d282e
+  Mesh: !<reference> 1cdbd9f1-c689-4f45-9e7e-7b5fd5a3f73b
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/320e8444-6687-4b08-7d8f-ff71ab1d0a3d>
+  PrefabRemaps:
+    []
+  Name: Scene
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> 7aff6902-f258-47f3-47de-34cdbf25ad68
+  Components:
+    []
+- !<SceneObject/334d6f44-bdd1-4b51-4ec6-17a2bd1f915f>
+  PrefabRemaps:
+    []
+  Name: Brass beading.020
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: -1.786817, y: 2.856211, z: 0.237000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 0.066000, y: 0.066000, z: 0.054000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> dea56e3e-e271-4736-444e-4df6e6a86048
+- !<SceneObject/35275291-0e71-4157-50b2-8b7bd78df6e0>
+  PrefabRemaps:
+    []
+  Name: Brass beading.014
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: -0.903500, y: 4.569800, z: 0.237000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 0.066000, y: 0.066000, z: 0.054000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 6efa2e41-1fa5-4eeb-6971-6f2e3745b5e7
+- !<RenderMeshVisual/362c28b7-4288-45df-4a4c-05fba777fb2b>
+  PrefabRemaps:
+    []
+  Name: Top scroll.001
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> ef2e1441-2073-47db-973e-16ed1fdce6ba
+  Mesh: !<reference> 56e4843e-8ecc-48b3-8c00-573cfd61481e
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/39decbe8-0f16-4258-44a4-38c51662c9bc>
+  PrefabRemaps:
+    []
+  Name: Oval and glass
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 2.100000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> 828f5720-bd46-4eef-60c0-e978510b339f
+    - !<own> 3bcff468-2cd7-466c-683d-995818f75603
+    - !<own> 1ba6ef89-d57f-44bc-5e14-623949ee7744
+    - !<own> 49b90358-4775-4ebc-7eed-f6992d747d04
+    - !<own> 84051160-da03-49bb-6bd8-387e2dc88d75
+    - !<own> aa9f3b37-f89f-4f7f-4608-21d50cc3f067
+    - !<own> 23683fef-3127-4bc2-5eda-7034a691260a
+    - !<own> 7863cb61-b0f2-4211-71fd-89361fd49f8d
+    - !<own> 67746e52-c2d7-451e-48cf-abe5955a92af
+    - !<own> ce88930e-af2c-47d0-57d8-18ccba5c6b0f
+    - !<own> f3324de8-d836-4eea-44ad-8baa842575fa
+    - !<own> 29e01c73-b353-4894-4194-f30f2d364083
+    - !<own> 71c7e1f7-45b2-49d8-5828-5feaae0b095a
+    - !<own> f653e831-2158-4e7b-50ea-7bafc1d60f58
+    - !<own> 35275291-0e71-4157-50b2-8b7bd78df6e0
+    - !<own> 74c161e1-729b-4b05-4014-89bb9fa9ee83
+    - !<own> f1a484c9-f962-432f-62b4-20f1eab75648
+    - !<own> 112051c5-e30d-4afe-44db-006735b75dfc
+    - !<own> 99ccc3c3-40aa-45ac-6ff6-3772712da6bf
+    - !<own> 5ab8b966-15ab-4bb3-763b-4340139d25d2
+    - !<own> 334d6f44-bdd1-4b51-4ec6-17a2bd1f915f
+    - !<own> 69daf713-8985-4e51-6480-3dced294fd0e
+    - !<own> fd7ae88c-8441-4dc7-6305-812beb74a6d1
+    - !<own> 6810eef3-65a1-4668-7bc2-3f7e500e9f62
+    - !<own> c8a1bb2d-bc96-4dc6-5fba-d0d20ff9a2b1
+    - !<own> c4c6ff45-4281-4d87-6855-c6534cf21470
+    - !<own> 7cbd88d9-3555-4d54-750a-55b65ff2fc2f
+    - !<own> 0e1820a4-a065-4d16-4b03-2b8ed4551def
+    - !<own> ce3e91ba-c57c-4f65-407f-a50f70ffe2e2
+    - !<own> 667ef2be-8624-4d83-59ea-37a7de44b6e4
+    - !<own> 2a06ca71-8ec9-47ea-6b33-98df9ff00dc9
+    - !<own> def850dd-254c-41a9-6a63-17039b9af496
+    - !<own> f23db381-3bbb-4447-68db-5cb8c9666290
+    - !<own> 581db7f2-e618-478e-5611-342ee9691d8a
+    - !<own> e3f274f9-0bcb-4acd-717a-89496180b667
+    - !<own> 071bbfa8-066c-41d2-53b5-438f51fcab02
+    - !<own> b861b5bf-befb-47c1-6795-9ef06ef0465f
+    - !<own> 78881694-fe3e-49e1-6624-51b96ee319d9
+    - !<own> c83ce4d1-53b1-4369-6240-ea8830131a97
+    - !<own> b4ad5c14-df6d-4a23-4f04-a8794cbc2b01
+    - !<own> 2344befa-e3c5-4568-64b2-ac5d34097e1a
+    - !<own> 2c5df500-3f87-4a8a-7e5f-89a91e13e7ef
+    - !<own> dcd9e42f-0a54-4875-4d01-bbbc43b7b0ce
+    - !<own> 3d5a93e9-c9fe-4c03-4c76-e54f33f59d24
+    - !<own> 1e885d0b-da74-4512-42bf-4862517a3d42
+    - !<own> 21513b03-4fa0-42d1-5da5-c286cbb79c11
+    - !<own> f7a8890a-2363-468d-78dc-495ae427a89e
+    - !<own> 9be63c87-f800-49fd-6c25-5bbdd639390e
+    - !<own> 89a7465f-faec-4174-7593-1751e6cb6a55
+    - !<own> 7590880f-d4c0-4c85-6fde-dbd23823efe0
+  Components:
+    []
+- !<SceneObject/3bcff468-2cd7-466c-683d-995818f75603>
+  PrefabRemaps:
+    []
+  Name: Brass beading.001
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 1.786817, y: 2.856211, z: 0.237000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 0.066000, y: 0.066000, z: 0.054000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> ed5eb800-5656-4109-5a6a-338386194318
+- !<SceneObject/3d5a93e9-c9fe-4c03-4c76-e54f33f59d24>
+  PrefabRemaps:
+    []
+  Name: Cast oval molding.001
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 1cf25887-3526-47a1-701d-0739f731819c
+- !<SceneObject/3e284c48-f7dc-411f-58ce-3eca1b4576fc>
+  PrefabRemaps:
+    []
+  Name: Scenes
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> 320e8444-6687-4b08-7d8f-ff71ab1d0a3d
+  Components:
+    []
+- !<RenderMeshVisual/3eb38b20-7161-45a0-5ee3-bd345b1b2631>
+  PrefabRemaps:
+    []
+  Name: Sphere.039
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> ef2e1441-2073-47db-973e-16ed1fdce6ba
+  Mesh: !<reference> 8a95a538-2853-47c0-b581-9fe052d76440
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<RenderMeshVisual/40f88d4e-3168-4b9d-72dd-dc1b8d737f88>
+  PrefabRemaps:
+    []
+  Name: Sphere.023
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> ef2e1441-2073-47db-973e-16ed1fdce6ba
+  Mesh: !<reference> 0b39f147-81a3-4c8c-938c-c2b458623c51
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<RenderMeshVisual/43bab437-bb32-4077-6f65-ead73039f846>
+  PrefabRemaps:
+    []
+  Name: Sphere.040
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> ef2e1441-2073-47db-973e-16ed1fdce6ba
+  Mesh: !<reference> ea87b447-f29b-4ce2-8be3-84c2360ab5ac
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<RenderMeshVisual/467b74cd-2a77-46fb-6a65-6c8684ad6421>
+  PrefabRemaps:
+    []
+  Name: Sphere.042
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> ef2e1441-2073-47db-973e-16ed1fdce6ba
+  Mesh: !<reference> 11a6d5dc-951c-4595-9ea9-205cd46a72c7
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/49b90358-4775-4ebc-7eed-f6992d747d04>
+  PrefabRemaps:
+    []
+  Name: Brass beading.003
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 1.628051, y: 3.536982, z: 0.237000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 0.066000, y: 0.066000, z: 0.054000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 0bf9b91d-2c95-4958-47e6-dc937914c8a2
+- !<RenderMeshVisual/51ac85ed-c13f-4150-5988-1753508ca56d>
+  PrefabRemaps:
+    []
+  Name: Sphere.010
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> ef2e1441-2073-47db-973e-16ed1fdce6ba
+  Mesh: !<reference> 21605e9d-6bd2-4883-87d6-fc4a3b20099e
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<RenderMeshVisual/5574320f-278b-4548-7364-fa3466415973>
+  PrefabRemaps:
+    []
+  Name: Sphere.005
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> ef2e1441-2073-47db-973e-16ed1fdce6ba
+  Mesh: !<reference> d23e446f-e785-49d7-9523-b4301c809e0e
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/581db7f2-e618-478e-5611-342ee9691d8a>
+  PrefabRemaps:
+    []
+  Name: Brass beading.033
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.402095, y: 0.169922, z: 0.237000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 0.066000, y: 0.066000, z: 0.054000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> e3f14c4c-11fc-4dc0-7530-9b7908ec74f7
+- !<RenderMeshVisual/58a49660-c113-47db-7205-c537098b7ce7>
+  PrefabRemaps:
+    []
+  Name: Sphere.016
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> ef2e1441-2073-47db-973e-16ed1fdce6ba
+  Mesh: !<reference> d923ec17-1b57-4a93-83b3-5ec244283822
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/5ab8b966-15ab-4bb3-763b-4340139d25d2>
+  PrefabRemaps:
+    []
+  Name: Brass beading.019
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: -1.726720, y: 3.204465, z: 0.237000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 0.066000, y: 0.066000, z: 0.054000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 1177bc60-4b91-40ab-5035-75bfc73d7c80
+- !<RenderMeshVisual/5f62e0ae-f5cf-4a1c-6b9e-5df1ceefdf62>
+  PrefabRemaps:
+    []
+  Name: Sphere.037
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> ef2e1441-2073-47db-973e-16ed1fdce6ba
+  Mesh: !<reference> bcf469d0-b7f2-44e2-b380-edc3260e2165
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<RenderMeshVisual/655e12ac-104c-4712-52e1-be24c161233c>
+  PrefabRemaps:
+    []
+  Name: Sphere.007
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> ef2e1441-2073-47db-973e-16ed1fdce6ba
+  Mesh: !<reference> 42fa8aef-f75f-4dcd-9cae-6e97196927cf
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/667ef2be-8624-4d83-59ea-37a7de44b6e4>
+  PrefabRemaps:
+    []
+  Name: Brass beading.029
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: -0.660171, y: 0.275212, z: 0.237000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 0.066000, y: 0.066000, z: 0.054000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 8da53bb6-1e67-42e1-489d-70bf234154b3
+- !<SceneObject/67746e52-c2d7-451e-48cf-abe5955a92af>
+  PrefabRemaps:
+    []
+  Name: Brass beading.008
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.660171, y: 4.724788, z: 0.237000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 0.066000, y: 0.066000, z: 0.054000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 071ee680-2193-419b-5c01-940dc6abee03
+- !<SceneObject/6810eef3-65a1-4668-7bc2-3f7e500e9f62>
+  PrefabRemaps:
+    []
+  Name: Brass beading.023
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: -1.726720, y: 1.795535, z: 0.237000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 0.066000, y: 0.066000, z: 0.054000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 40f88d4e-3168-4b9d-72dd-dc1b8d737f88
+- !<SceneObject/69daf713-8985-4e51-6480-3dced294fd0e>
+  PrefabRemaps:
+    []
+  Name: Brass beading.021
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: -1.807000, y: 2.500000, z: 0.237000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 0.066000, y: 0.066000, z: 0.054000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 0762ec0f-a612-4dd1-5fde-4b164b62223e
+- !<RenderMeshVisual/6efa2e41-1fa5-4eeb-6971-6f2e3745b5e7>
+  PrefabRemaps:
+    []
+  Name: Sphere.014
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> ef2e1441-2073-47db-973e-16ed1fdce6ba
+  Mesh: !<reference> 94b8a050-324d-415e-982a-4bb496690028
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<RenderMeshVisual/70139327-7a39-4210-7709-20dd7ed1261c>
+  PrefabRemaps:
+    []
+  Name: Cast oval molding.003
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 0b84f1cd-3507-496e-ab13-b4a6f50b31fe
+  Mesh: !<reference> 469eb86b-aefd-408c-80f0-5d2753f75338
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/713655da-df79-42ee-56b1-ce702cd860cd>
+  PrefabRemaps:
+    []
+  Name: Rear frame stand
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: -2.010000, y: 2.340000, z: -0.180000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 9ba91a5d-b2a8-49e7-6a84-e872825d033f
+- !<SceneObject/71c7e1f7-45b2-49d8-5828-5feaae0b095a>
+  PrefabRemaps:
+    []
+  Name: Brass beading.012
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: -0.402095, y: 4.830078, z: 0.237000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 0.066000, y: 0.066000, z: 0.054000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> a99e06cb-6847-45d7-4586-f8dbac9f8fe8
+- !<SceneObject/74c161e1-729b-4b05-4014-89bb9fa9ee83>
+  PrefabRemaps:
+    []
+  Name: Brass beading.015
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: -1.126646, y: 4.368577, z: 0.237000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 0.066000, y: 0.066000, z: 0.054000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> a5b9b64f-d733-42be-7225-fa6afa47c41b
+- !<SceneObject/7590880f-d4c0-4c85-6fde-dbd23823efe0>
+  PrefabRemaps:
+    []
+  Name: Top scroll.001
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 362c28b7-4288-45df-4a4c-05fba777fb2b
+- !<SceneObject/7863cb61-b0f2-4211-71fd-89361fd49f8d>
+  PrefabRemaps:
+    []
+  Name: Brass beading.007
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.903500, y: 4.569800, z: 0.237000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 0.066000, y: 0.066000, z: 0.054000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 655e12ac-104c-4712-52e1-be24c161233c
+- !<SceneObject/78881694-fe3e-49e1-6624-51b96ee319d9>
+  PrefabRemaps:
+    []
+  Name: Brass beading.037
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 1.324625, y: 0.874387, z: 0.237000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 0.066000, y: 0.066000, z: 0.054000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 5f62e0ae-f5cf-4a1c-6b9e-5df1ceefdf62
+- !<RenderMeshVisual/79c99444-1820-44fc-796d-d790fd4ae555>
+  PrefabRemaps:
+    []
+  Name: Cone.002
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> ef2e1441-2073-47db-973e-16ed1fdce6ba
+  Mesh: !<reference> 64bc801d-3e55-492a-9c45-abbe96c1bbad
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/7aff6902-f258-47f3-47de-34cdbf25ad68>
+  PrefabRemaps:
+    []
+  Name: Silver hinge mirror
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 0.010000, y: 0.010000, z: 0.010000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> 08ccdf55-e22f-4257-68b2-67fe9539ffb2
+    - !<own> f8c7ac08-6529-4c82-4613-ee1eec258d83
+    - !<own> 25c2de89-2366-4106-4886-819c6cd0fde8
+    - !<own> f9ac7e38-649c-4224-423b-2181f7504342
+    - !<own> c7c64018-ab42-433e-6047-a97fd1b62d05
+    - !<own> 713655da-df79-42ee-56b1-ce702cd860cd
+  Components:
+    []
+- !<SceneObject/7cbd88d9-3555-4d54-750a-55b65ff2fc2f>
+  PrefabRemaps:
+    []
+  Name: Brass beading.026
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: -1.324625, y: 0.874387, z: 0.237000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 0.066000, y: 0.066000, z: 0.054000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 86f359b2-d362-4478-7d5a-46bfa678b570
+- !<RenderMeshVisual/800e12c5-0fb7-4a90-4713-3dd4c943e780>
+  PrefabRemaps:
+    []
+  Name: Sphere.009
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> ef2e1441-2073-47db-973e-16ed1fdce6ba
+  Mesh: !<reference> 214a8621-53a7-473f-963b-a93a385207bd
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/828f5720-bd46-4eef-60c0-e978510b339f>
+  PrefabRemaps:
+    []
+  Name: Brass beading
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 1.807000, y: 2.500000, z: 0.237000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 0.066000, y: 0.066000, z: 0.054000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> b7d00a60-aa7c-4b15-7e55-52bfacc048ee
+- !<SceneObject/84051160-da03-49bb-6bd8-387e2dc88d75>
+  PrefabRemaps:
+    []
+  Name: Brass beading.004
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 1.493014, y: 3.846334, z: 0.237000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 0.066000, y: 0.066000, z: 0.054000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 0620ba94-3a2f-47f2-7e77-824cec5ff3a9
+- !<RenderMeshVisual/86f359b2-d362-4478-7d5a-46bfa678b570>
+  PrefabRemaps:
+    []
+  Name: Sphere.026
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> ef2e1441-2073-47db-973e-16ed1fdce6ba
+  Mesh: !<reference> ab5e9f06-fd0c-45d0-b8a0-61c075a948a6
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/89a7465f-faec-4174-7593-1751e6cb6a55>
+  PrefabRemaps:
+    []
+  Name: Top scroll
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> e3652229-5230-4a92-4eeb-1f2983008fa0
+- !<RenderMeshVisual/8b865851-a4f2-4232-47a6-c9cacafea6e9>
+  PrefabRemaps:
+    []
+  Name: Sphere.032
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> ef2e1441-2073-47db-973e-16ed1fdce6ba
+  Mesh: !<reference> ba1071e6-6c1a-4251-8f42-a61310975a8b
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<RenderMeshVisual/8da53bb6-1e67-42e1-489d-70bf234154b3>
+  PrefabRemaps:
+    []
+  Name: Sphere.029
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> ef2e1441-2073-47db-973e-16ed1fdce6ba
+  Mesh: !<reference> a77649e1-13c9-4154-aed8-f2339786a353
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<RenderMeshVisual/91c2c918-11a3-4bbf-40a1-a66654bb4650>
+  PrefabRemaps:
+    []
+  Name: Sphere.002
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> ef2e1441-2073-47db-973e-16ed1fdce6ba
+  Mesh: !<reference> 80f42326-4e8e-4e37-8d32-bf86290f4d90
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<RenderMeshVisual/94edf346-8003-44de-530b-b7126b83581f>
+  PrefabRemaps:
+    []
+  Name: Cone.001
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> ef2e1441-2073-47db-973e-16ed1fdce6ba
+  Mesh: !<reference> 440ec597-2461-41e3-a258-2270b2f644a0
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/99ccc3c3-40aa-45ac-6ff6-3772712da6bf>
+  PrefabRemaps:
+    []
+  Name: Brass beading.018
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: -1.628051, y: 3.536982, z: 0.237000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 0.066000, y: 0.066000, z: 0.054000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> ee2d080c-093a-4656-57ea-3a7b8b4600e6
+- !<RenderMeshVisual/9ba91a5d-b2a8-49e7-6a84-e872825d033f>
+  PrefabRemaps:
+    []
+  Name: Cube.001
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> eb7162a7-889d-4b03-98c7-a23e353242ae
+  Mesh: !<reference> 0a8dc076-ef97-4682-840f-ebcb448decdb
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/9be63c87-f800-49fd-6c25-5bbdd639390e>
+  PrefabRemaps:
+    []
+  Name: Sky glass
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 31bd9d50-1a58-4cb9-7519-043e320322f2
+- !<RenderMeshVisual/9e7b9f22-36d7-4983-6748-d66a0fe46950>
+  PrefabRemaps:
+    []
+  Name: Cube
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> ae56bf6e-0acc-4fa3-991e-c01ed45ca5e3
+  Mesh: !<reference> 951e0992-a9a3-4317-bc67-9e05608e4fe0
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<RenderMeshVisual/a4597687-7f33-4c7b-5dbc-e7c02db77f23>
+  PrefabRemaps:
+    []
+  Name: Sphere.006
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> ef2e1441-2073-47db-973e-16ed1fdce6ba
+  Mesh: !<reference> 4f6a03e1-8806-486a-9600-e37f52ed79a4
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<RenderMeshVisual/a5b6e2a4-c352-4d7b-7f58-5a041bbe2610>
+  PrefabRemaps:
+    []
+  Name: Sphere.036
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> ef2e1441-2073-47db-973e-16ed1fdce6ba
+  Mesh: !<reference> 8e824ca0-ec46-43ff-b3b4-5fb6a86def7a
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<RenderMeshVisual/a5b9b64f-d733-42be-7225-fa6afa47c41b>
+  PrefabRemaps:
+    []
+  Name: Sphere.015
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> ef2e1441-2073-47db-973e-16ed1fdce6ba
+  Mesh: !<reference> b61428fd-c447-4a71-bc30-01d60ffde0d8
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<RenderMeshVisual/a810419a-8c2d-4363-7054-92569087e67b>
+  PrefabRemaps:
+    []
+  Name: Sphere.025
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> ef2e1441-2073-47db-973e-16ed1fdce6ba
+  Mesh: !<reference> 850e8904-8e34-497b-92ee-912205be1f95
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<RenderMeshVisual/a99e06cb-6847-45d7-4586-f8dbac9f8fe8>
+  PrefabRemaps:
+    []
+  Name: Sphere.012
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> ef2e1441-2073-47db-973e-16ed1fdce6ba
+  Mesh: !<reference> 93f1c742-8d82-4613-9094-ccee990d8382
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/aa9f3b37-f89f-4f7f-4608-21d50cc3f067>
+  PrefabRemaps:
+    []
+  Name: Brass beading.005
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 1.324625, y: 4.125613, z: 0.237000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 0.066000, y: 0.066000, z: 0.054000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 5574320f-278b-4548-7364-fa3466415973
+- !<RenderMeshVisual/adc1fdb2-d905-406b-428a-415b229ce379>
+  PrefabRemaps:
+    []
+  Name: Cast oval molding
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> eb7162a7-889d-4b03-98c7-a23e353242ae
+  Mesh: !<reference> 1aacfcc4-03e4-4d1e-89ee-b802892ee2fe
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<RenderMeshVisual/b34a1d7c-ffd0-456c-6598-459017f8518a>
+  PrefabRemaps:
+    []
+  Name: Sphere.024
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> ef2e1441-2073-47db-973e-16ed1fdce6ba
+  Mesh: !<reference> 55fb3b5a-7878-4f24-9dae-1d928ca31b01
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<RenderMeshVisual/b351ecc2-cb35-415e-41ab-4adac392de48>
+  PrefabRemaps:
+    []
+  Name: Sphere.030
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> ef2e1441-2073-47db-973e-16ed1fdce6ba
+  Mesh: !<reference> 3c67589b-4cf1-4acf-bfff-726990710d08
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/b4ad5c14-df6d-4a23-4f04-a8794cbc2b01>
+  PrefabRemaps:
+    []
+  Name: Brass beading.039
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 1.628051, y: 1.463018, z: 0.237000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 0.066000, y: 0.066000, z: 0.054000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 3eb38b20-7161-45a0-5ee3-bd345b1b2631
+- !<RenderMeshVisual/b791f0c7-127b-494c-4ab6-b87eab17ea2a>
+  PrefabRemaps:
+    []
+  Name: Sphere.034
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> ef2e1441-2073-47db-973e-16ed1fdce6ba
+  Mesh: !<reference> e3a25241-1b2f-46f0-954b-dc779e0c973b
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<RenderMeshVisual/b7d00a60-aa7c-4b15-7e55-52bfacc048ee>
+  PrefabRemaps:
+    []
+  Name: Sphere
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> ef2e1441-2073-47db-973e-16ed1fdce6ba
+  Mesh: !<reference> cb8b8d1e-5e22-4433-b715-3754ab7e9e42
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/b861b5bf-befb-47c1-6795-9ef06ef0465f>
+  PrefabRemaps:
+    []
+  Name: Brass beading.036
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 1.126646, y: 0.631423, z: 0.237000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 0.066000, y: 0.066000, z: 0.054000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> a5b6e2a4-c352-4d7b-7f58-5a041bbe2610
+- !<RenderMeshVisual/b86a573a-c1bf-4f92-5873-ffb8b060a063>
+  PrefabRemaps:
+    []
+  Name: Cast oval molding.002
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> ef2e1441-2073-47db-973e-16ed1fdce6ba
+  Mesh: !<reference> dc204427-69fe-406d-adc5-bef2682a76d9
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/c4c6ff45-4281-4d87-6855-c6534cf21470>
+  PrefabRemaps:
+    []
+  Name: Brass beading.025
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: -1.493014, y: 1.153665, z: 0.237000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 0.066000, y: 0.066000, z: 0.054000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> a810419a-8c2d-4363-7054-92569087e67b
+- !<RenderMeshVisual/c7bbde5d-0e49-49df-5305-c84cb40cac4c>
+  PrefabRemaps:
+    []
+  Name: Sphere.027
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> ef2e1441-2073-47db-973e-16ed1fdce6ba
+  Mesh: !<reference> 1ba252e1-5180-40ab-8ddd-80cb22fba772
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/c7c64018-ab42-433e-6047-a97fd1b62d05>
+  PrefabRemaps:
+    []
+  Name: Pivot - rotating silver oval
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: -2.100000, y: 0.460000, z: -0.100000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> 39decbe8-0f16-4258-44a4-38c51662c9bc
+  Components:
+    []
+- !<SceneObject/c83ce4d1-53b1-4369-6240-ea8830131a97>
+  PrefabRemaps:
+    []
+  Name: Brass beading.038
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 1.493014, y: 1.153665, z: 0.237000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 0.066000, y: 0.066000, z: 0.054000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 00d7ba69-96a7-4f43-7cdc-f53c4e8927f5
+- !<SceneObject/c8a1bb2d-bc96-4dc6-5fba-d0d20ff9a2b1>
+  PrefabRemaps:
+    []
+  Name: Brass beading.024
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: -1.628051, y: 1.463018, z: 0.237000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 0.066000, y: 0.066000, z: 0.054000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> b34a1d7c-ffd0-456c-6598-459017f8518a
+- !<RenderMeshVisual/ca992a62-02b8-49eb-72c6-dab24dc19990>
+  PrefabRemaps:
+    []
+  Name: Sphere.035
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> ef2e1441-2073-47db-973e-16ed1fdce6ba
+  Mesh: !<reference> 48650f08-22d6-402e-a20f-a83929979009
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/ce3e91ba-c57c-4f65-407f-a50f70ffe2e2>
+  PrefabRemaps:
+    []
+  Name: Brass beading.028
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: -0.903500, y: 0.430199, z: 0.237000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 0.066000, y: 0.066000, z: 0.054000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 13f68a10-da32-4d0a-690e-a4c3cdd37073
+- !<SceneObject/ce88930e-af2c-47d0-57d8-18ccba5c6b0f>
+  PrefabRemaps:
+    []
+  Name: Brass beading.009
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.402095, y: 4.830078, z: 0.237000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 0.066000, y: 0.066000, z: 0.054000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 800e12c5-0fb7-4a90-4713-3dd4c943e780
+- !<RenderMeshVisual/d1c119cf-9d72-4037-5023-0b66ecf133a3>
+  PrefabRemaps:
+    []
+  Name: Sphere.031
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> ef2e1441-2073-47db-973e-16ed1fdce6ba
+  Mesh: !<reference> 3ef01f60-d489-48b4-af9a-ecf6f9459759
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<RenderMeshVisual/d3398269-05a8-40a6-4b94-1ca37b0329a3>
+  PrefabRemaps:
+    []
+  Name: Sphere.013
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> ef2e1441-2073-47db-973e-16ed1fdce6ba
+  Mesh: !<reference> 59738f96-2be7-40ba-bbe3-978149af4e31
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/dcd9e42f-0a54-4875-4d01-bbbc43b7b0ce>
+  PrefabRemaps:
+    []
+  Name: Cast oval molding
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> adc1fdb2-d905-406b-428a-415b229ce379
+- !<RenderMeshVisual/dea56e3e-e271-4736-444e-4df6e6a86048>
+  PrefabRemaps:
+    []
+  Name: Sphere.020
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> ef2e1441-2073-47db-973e-16ed1fdce6ba
+  Mesh: !<reference> 5fd40951-68ba-4523-9696-35350af40840
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/def850dd-254c-41a9-6a63-17039b9af496>
+  PrefabRemaps:
+    []
+  Name: Brass beading.031
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: -0.135037, y: 0.116683, z: 0.237000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 0.066000, y: 0.066000, z: 0.054000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> d1c119cf-9d72-4037-5023-0b66ecf133a3
+- !<RenderMeshVisual/e3652229-5230-4a92-4eeb-1f2983008fa0>
+  PrefabRemaps:
+    []
+  Name: Top scroll
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> ef2e1441-2073-47db-973e-16ed1fdce6ba
+  Mesh: !<reference> f2835fb7-67cd-44b4-aad5-30d2a434e0c7
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<RenderMeshVisual/e3f14c4c-11fc-4dc0-7530-9b7908ec74f7>
+  PrefabRemaps:
+    []
+  Name: Sphere.033
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> ef2e1441-2073-47db-973e-16ed1fdce6ba
+  Mesh: !<reference> ebd2c7af-c94e-4248-925d-703fee12c7f0
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/e3f274f9-0bcb-4acd-717a-89496180b667>
+  PrefabRemaps:
+    []
+  Name: Brass beading.034
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.660171, y: 0.275212, z: 0.237000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 0.066000, y: 0.066000, z: 0.054000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> b791f0c7-127b-494c-4ab6-b87eab17ea2a
+- !<RenderMeshVisual/ed5eb800-5656-4109-5a6a-338386194318>
+  PrefabRemaps:
+    []
+  Name: Sphere.001
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> ef2e1441-2073-47db-973e-16ed1fdce6ba
+  Mesh: !<reference> b4cad55e-afdf-4529-94c5-e9d8990465da
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<RenderMeshVisual/ee2d080c-093a-4656-57ea-3a7b8b4600e6>
+  PrefabRemaps:
+    []
+  Name: Sphere.018
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> ef2e1441-2073-47db-973e-16ed1fdce6ba
+  Mesh: !<reference> 68dfd22d-578b-4e5c-8ce1-ca1977ccef13
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/ef7ecc54-ac89-4ed2-6221-add06c68b3a0>
+  PrefabRemaps:
+    []
+  Name: silver-hinge-mirror
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 100.000000, y: 100.000000, z: 100.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> 3e284c48-f7dc-411f-58ce-3eca1b4576fc
+  Components:
+    []
+- !<SceneObject/f1a484c9-f962-432f-62b4-20f1eab75648>
+  PrefabRemaps:
+    []
+  Name: Brass beading.016
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: -1.324625, y: 4.125613, z: 0.237000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 0.066000, y: 0.066000, z: 0.054000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 58a49660-c113-47db-7205-c537098b7ce7
+- !<SceneObject/f23db381-3bbb-4447-68db-5cb8c9666290>
+  PrefabRemaps:
+    []
+  Name: Brass beading.032
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.135037, y: 0.116683, z: 0.237000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 0.066000, y: 0.066000, z: 0.054000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 8b865851-a4f2-4232-47a6-c9cacafea6e9
+- !<SceneObject/f3324de8-d836-4eea-44ad-8baa842575fa>
+  PrefabRemaps:
+    []
+  Name: Brass beading.010
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.135037, y: 4.883317, z: 0.237000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 0.066000, y: 0.066000, z: 0.054000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 51ac85ed-c13f-4150-5988-1753508ca56d
+- !<ObjectPrefabAssetData/f4e51cfd-b4b1-41fc-a3bc-4ce69493a662>
+  Prototype: !<ObjectOwner/5ac039ff-7dd9-4fdb-9a4a-90bed412b36e>
+    PackagePath: ""
+    objects:
+      - !<own> ef7ecc54-ac89-4ed2-6221-add06c68b3a0
+- !<SceneObject/f653e831-2158-4e7b-50ea-7bafc1d60f58>
+  PrefabRemaps:
+    []
+  Name: Brass beading.013
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: -0.660171, y: 4.724788, z: 0.237000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 0.066000, y: 0.066000, z: 0.054000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> d3398269-05a8-40a6-4b94-1ca37b0329a3
+- !<SceneObject/f7a8890a-2363-468d-78dc-495ae427a89e>
+  PrefabRemaps:
+    []
+  Name: Crest bead
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 5.309999, z: 0.140000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 0.130000, y: 0.170000, z: 0.100000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 467b74cd-2a77-46fb-6a65-6c8684ad6421
+- !<SceneObject/f8c7ac08-6529-4c82-4613-ee1eec258d83>
+  PrefabRemaps:
+    []
+  Name: Hinge sleeve.001
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: -2.050000, y: 3.150000, z: -0.080000}
+    Rotation: {x: 180.000000, y: 0.000000, z: 180.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 94edf346-8003-44de-530b-b7126b83581f
+- !<SceneObject/f9ac7e38-649c-4224-423b-2181f7504342>
+  PrefabRemaps:
+    []
+  Name: Limestone foot
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.220000, z: -0.300000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 9e7b9f22-36d7-4983-6748-d66a0fe46950
+- !<SceneObject/fd7ae88c-8441-4dc7-6305-812beb74a6d1>
+  PrefabRemaps:
+    []
+  Name: Brass beading.022
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: -1.786817, y: 2.143789, z: 0.237000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 0.066000, y: 0.066000, z: 0.054000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 1e5f03ba-22af-4012-4417-3cf2f5ab27eb

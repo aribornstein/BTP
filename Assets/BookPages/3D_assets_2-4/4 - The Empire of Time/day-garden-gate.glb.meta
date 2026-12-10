@@ -1,0 +1,2059 @@
+- !<AssetImportMetadata/89c80e14-d737-4952-83f5-33b699b94536>
+  ImportedAssetIds:
+    .hidden/Brass: !<reference> 318d73ef-253d-4c84-ad5e-f6c26012b5a5
+    005e0193d1125309: !<reference> ae8574f5-8be9-4609-bf3b-fdbaa5feebd3
+    067ae74364801043: !<reference> 1cfab983-3e8e-4ae5-ae6e-2c5ee05340b0
+    070a1fc226330306: !<reference> 008d3986-8cb9-4ec9-a7b5-44de4f3133bf
+    08206d715a665758: !<reference> 1ef0b911-ac39-45d9-ba9d-f1696f039a81
+    087b2ba81573ca71: !<reference> 9e5c8810-ea01-4736-b0c4-a7ad9e357902
+    0c09ee4c5318c126: !<reference> f0b9d999-d562-40fb-b74e-87b9b0e53b40
+    0c0e70fa0d065c24: !<reference> 98f63b79-2462-470c-907b-6646af0c2f8a
+    0cb54b790bbd5bbf: !<reference> fe861fc7-4bd2-42c2-9461-3d0baf27750a
+    11ba7bbd888e03d6: !<reference> 5774891b-6779-4bdd-9d5b-93082dfb7fd8
+    154ad557ed36c11a: !<reference> 79768fa9-aee9-4ae8-bd7f-ee289d601e47
+    1afd7267f43b9056: !<reference> ad300532-8091-40fc-981f-eba62a05dbaf
+    1bb7cd188eb2a189: !<reference> 7e0f7eda-97e1-43d1-a24f-0aa79cfea1a4
+    1bce8adf88446166: !<reference> aec69fc9-d85c-40c2-a2a1-85ea7ac3070f
+    1d367d30d444e8f1: !<reference> cb1c8265-88de-49e8-a7fe-670674147580
+    1dfc2e266600cc87: !<reference> 0cd89e2b-2301-4d7c-bacf-9e35f42f8234
+    1f38e3f41fc464ec: !<reference> 52875d5c-9f3d-4aaa-93b6-16de7355b2c1
+    1f42546cf6f1956d: !<reference> d5538507-0231-4012-b897-5b3f10a8d779
+    1f70adf8d7b4f45b: !<reference> 690cacdd-86b1-4304-8b16-790b49b64e4e
+    20680edc954fca2e: !<reference> 6bf8f4e9-8cb3-42ae-9cce-71600218a92c
+    22310fe13da43adf: !<reference> 1279ba8e-e3f2-42cb-842e-0a7f69889e3e
+    26aa21186009235a: !<reference> 1e49b01d-c8d0-4de1-81d8-a97b31afe53d
+    26ba073d67b9d0dd: !<reference> e3197b9f-1082-4334-bd21-5d60665bc8f9
+    275e4bb485155bb4: !<reference> ee4f17bb-ac3f-456d-890c-2a1ada596150
+    2a830dbf0e7f29e7: !<reference> 3e24a73a-7399-492a-8535-6abcc7be9d13
+    2ac9825d969579f9: !<reference> 7ac9baba-2816-42f2-8206-a1cd1304dd0d
+    2b9c9ce15ea5d5e5: !<reference> 04815e41-96b6-4380-b680-05d67bf93dda
+    2dee1fe8e21e9953: !<reference> bd4d0340-d477-473b-b863-8a424814234c
+    2df7b68ef056f959: !<reference> 2e4a7f72-93ad-4e0f-affb-a86cc4fc02fd
+    2e031478232c19bf: !<reference> 0f096c52-c34a-44b8-bfd3-7d49c0514a0e
+    2e5ed62b1e07a1a2: !<reference> cc05363f-ae01-409b-9bf4-d747514ead75
+    348e04156318779d: !<reference> 2e64e982-b167-4535-987e-c91a84578f13
+    3542f34ae0c494b7: !<reference> 74156c99-46e3-4976-9c52-96bb14ca17ea
+    3a46d6f0f027b7b7: !<reference> a77089f1-b45e-458e-92eb-3f8977c32ddf
+    4198cc4ed29fe591: !<reference> a8b06cbe-cff9-4c88-b497-22f32ceb1020
+    4719af1e10a38c0c: !<reference> 8ee91934-a979-4d2b-904b-a99d155140db
+    48094996e4800fc5: !<reference> 76ed2554-fcbc-4373-ae58-e871bb8587e4
+    4824a3276e941af6: !<reference> 985c77a4-faf4-41a6-8c34-36aa82e5a7ec
+    48ab6f74f1a22bfe: !<reference> 7c27ef53-5601-4f72-b8e8-fa0afa52a23c
+    4f7c9ccc82199f99: !<reference> 5efb3f93-0f57-4716-a5b6-7fc42cece923
+    515481bf12e989a5: !<reference> b5cc7915-6344-49ec-bfd4-9c8e02136dfc
+    54df7747f055b86f: !<reference> a04700c5-fb4f-4bf3-b7a9-377a6dcf6941
+    55a2cfa44274087d: !<reference> c65b6718-09f3-4564-a5bb-10cde6cad459
+    55f41f79c871ae6a: !<reference> f6cdf935-ec24-44e1-bed0-c2bf6d1d3714
+    58024514caed20f2: !<reference> 2a00815a-3663-4d6e-ad94-10b4f4e1ca32
+    580593ad9f305036: !<reference> 10b94966-8adb-4502-8167-fcb1e1adab8b
+    58fb087c37670155: !<reference> 0e4a8fd4-435c-457b-9f82-0cea13f9de54
+    597d6a20f2eab5c0: !<reference> c2d04fda-63da-4bf1-bf3b-0288f948a1ff
+    6395e28c83055716: !<reference> 216c4695-2571-462c-a6d4-80e8abcff999
+    655446f364804c8e: !<reference> 33fce973-b063-4061-8ca8-a18b9af73302
+    657c264db4d38ac9: !<reference> d37b05f4-ef16-49eb-96aa-5622a8944ba4
+    66218af367bcbe84: !<reference> 79c02081-2045-4836-a131-883377f84693
+    68bad6a57521388b: !<reference> e3f6a1a6-6491-4422-9f27-6b97785a9412
+    6944aad6785047ed: !<reference> 795859fa-bc46-4c08-aafe-58c26e411d3a
+    6a1d4d83ff60b0c4: !<reference> e8fedbd4-0afd-4efc-bdca-04bbe5de0833
+    6a3029bb165cfa9a: !<reference> 660a7a69-dc7b-4e6b-b3e4-206a41b21224
+    6d87733abe169381: !<reference> 4eb8c48e-1ed5-4fcc-98fa-a74685865d87
+    6e577da9546ee915: !<reference> aa126aa1-b370-43f1-95a4-1df8f1287935
+    6edbcc2b0742284a: !<reference> f4db19e5-9b92-4dd6-85c9-b32895b97d81
+    6f669a2c243feebe: !<reference> 188f1053-0f54-48fd-a22a-e8807fc0173b
+    74841cb9ee9f719f: !<reference> 1cbd9f78-8d6a-41c4-89fe-21adcc8aebac
+    797451621950a56b: !<reference> 75271b95-e970-45e8-ba6f-7e12083501ee
+    7a1be324248afa05: !<reference> 97e3dfa2-9dde-434a-94e8-13f83b70fe53
+    7f27ee4061e143c8: !<reference> eb3743c7-be6f-4ebf-81d9-e54d1b1588e4
+    859e7302c5294bc5: !<reference> 6d534ad9-15a4-4e25-a089-8bc19d6db63f
+    87e1525aab8f2226: !<reference> 15a5dad8-d909-4230-9371-2d80ff67eee2
+    88ab437fd121cc69: !<reference> 52d433b2-6025-4022-822a-a868a528c5ed
+    899c831fae6bf912: !<reference> f2114758-22b8-46c1-b9e9-52d4f36870df
+    8be933698f294781: !<reference> b43564f0-60f9-4583-a49e-6e35bd819042
+    8bf3b77e4b526772: !<reference> 756d3a54-c8ac-4842-b4bc-57a5bc385d07
+    8c04d1796ef5205d: !<reference> 12cf3b11-d050-4ef5-94e5-9fa68e3435ae
+    8ea46cd62f9b38a5: !<reference> 308d6ba0-8ef9-45df-80e0-961c1d8f14b0
+    9093ad82c21448f4: !<reference> 3880646a-d1b8-4504-813e-0d3324e80140
+    97a0537257e9aaa1: !<reference> 7be20c90-d7f3-40af-a833-d3c716e23561
+    97d9fbd65aef8ebb: !<reference> c1705ec4-1542-464e-834c-b4b9ca5c095a
+    9d442e2177ae7f3b: !<reference> 1b5165ce-516b-44b4-a27c-c6f33b895daa
+    Materials/Brass: !<reference> aeb8abab-56fc-460c-afc1-8218a193a304
+    Materials/Brass|Brass|GraphPassInfo: !<reference> 55eba64f-836c-47d9-a6ea-1d08cdbf8e96
+    Materials/Iron: !<reference> 391adc57-c793-4aa8-ae61-2db276fa9d7d
+    Materials/Iron|Iron|GraphPassInfo: !<reference> a3bc7919-1423-4f24-880d-76d2eff24052
+    Materials/Ivory: !<reference> fdd99df9-651f-4a7b-b1ac-34becd97c5f5
+    Materials/Ivory|Ivory|GraphPassInfo: !<reference> bc6bd231-1864-4e78-bd81-421d683cb4d8
+    Meshes/Brass arch fillet: !<reference> 60343947-d77a-49ae-af3b-c237542800ad
+    Meshes/Cone: !<reference> de96763e-0cb8-41c9-a376-12cd15b0be0a
+    Meshes/Cone.001: !<reference> 2d5a5a41-fc03-4540-86f9-4cba365ee095
+    Meshes/Cone.002: !<reference> aefea012-a5c3-4a11-a79c-779ba3b3cb3c
+    Meshes/Cone.003: !<reference> 09305d0e-2537-481a-bd21-9f0448f08afb
+    Meshes/Cone.004: !<reference> da02346a-01eb-43bc-aa9f-77bf6203ef8a
+    Meshes/Cone.005: !<reference> e7727f3f-e99b-45d0-9553-c7e5fe03ca20
+    Meshes/Cone.006: !<reference> b5f7b099-0271-4595-8572-59d2f4ebaea0
+    Meshes/Cone.007: !<reference> b1672ec8-6056-4fb2-9e61-29c134db5b96
+    Meshes/Cone.008: !<reference> 264741fb-1679-40b7-9614-165a1c03d59b
+    Meshes/Cone.009: !<reference> 5087c4aa-a292-4c71-b0fa-931dd823dc75
+    Meshes/Cone.010: !<reference> c1816246-12b2-4a82-8779-f1c81c076173
+    Meshes/Cone.011: !<reference> 82330cf1-704f-43ff-9685-eb6ff8120d17
+    Meshes/Cone.012: !<reference> 4cfab77a-4e73-45a3-9b0e-b7650c5e98eb
+    Meshes/Cone.013: !<reference> 80ad6941-d7e0-444e-859d-7ef1da6dcef9
+    Meshes/Cone.014: !<reference> 63b47b66-1491-4d70-b5ba-dc8690e9e8ec
+    Meshes/Cone.015: !<reference> 45c4fc14-e306-4c7f-81da-d426ab832954
+    Meshes/Cone.016: !<reference> 60acf76d-adee-4539-ab3b-957289061d48
+    Meshes/Cone.017: !<reference> c4e95693-ab71-4d59-b584-4d6e7434ddbb
+    Meshes/Cube: !<reference> a5d8a5d6-4fae-4186-b2c6-7aa48ae13747
+    Meshes/Cube.001: !<reference> c904e5fc-e917-4035-b03f-4acc0e1a77bf
+    Meshes/Cube.002: !<reference> 715dae42-df9b-4006-89a8-3bc279198dd9
+    Meshes/Cube.003: !<reference> 9f9ec0e6-545f-4b78-9f09-2143d3114e36
+    Meshes/Cube.004: !<reference> a4ef1531-00c2-4b4d-8d17-35494b8920b0
+    Meshes/Cube.005: !<reference> 4c5f2234-adc7-4752-b136-17bfa48c7b57
+    Meshes/Curved crest rail: !<reference> 5eb6eda4-3b92-4b53-9349-c6812da34a48
+    Meshes/Curved crest rail.001: !<reference> 33e4d30c-2910-483b-ab64-c02be8d576db
+    Meshes/Fixed garden arch: !<reference> c23686d4-b3bf-45ae-877b-f28a221ae143
+    Meshes/Hand-bent scroll: !<reference> da64bc5f-8262-458d-9436-f8053f003c98
+    Meshes/Hand-bent scroll.001: !<reference> 5fda40bd-fead-4c02-ac08-4756f17d0833
+    Meshes/Hand-bent scroll.002: !<reference> 7c4e9614-d752-4da0-ae3d-dd342479909e
+    Meshes/Hand-bent scroll.003: !<reference> dbe39ae1-90dd-4b5f-b701-4f06b4e959a9
+    Meshes/Sphere: !<reference> a3ae89ad-a573-461c-bf16-3c4de7e8805b
+    Meshes/Sphere.001: !<reference> 3544d1af-d066-4025-8db5-b9e2daa1b717
+    Meshes/Sphere.002: !<reference> 23c0aac9-016b-445e-a550-4ea7d9b16ab0
+    Meshes/Sphere.003: !<reference> c370fe6f-527b-4713-a57f-a558d78444c4
+    Meshes/Sphere.004: !<reference> 975e3368-b87c-4ae3-9151-e26b6f49a2f7
+    Meshes/Sphere.005: !<reference> e404ddb5-2e8e-4d71-915d-ae2ebe20306c
+    Meshes/Sphere.006: !<reference> cf3cc236-dc99-439f-a093-43104901221d
+    Meshes/Sphere.007: !<reference> 1134d578-dd5a-411a-a0f2-e25b977d86e1
+    Meshes/Sphere.008: !<reference> 769c5497-2f85-48da-a19d-60011fa79cc9
+    Meshes/Sphere.009: !<reference> e3489b0f-ac89-4ae4-bc5c-dc2e0c436855
+    Meshes/Sphere.010: !<reference> 967e3e2b-cf4f-4401-8f63-cb5e503b2edb
+    Meshes/Sphere.011: !<reference> dabf1670-7213-4cc7-9589-53f01e22e389
+    Meshes/Sphere.012: !<reference> 7d329e37-6ac0-4837-8f8d-11bf2b111629
+    Meshes/Sphere.013: !<reference> d564930b-fe47-41b8-9830-b75f992822fe
+    Meshes/Sphere.014: !<reference> da6b09c0-d599-4d4d-8376-a2d38620ac48
+    Meshes/Sphere.015: !<reference> 770b9c2d-d127-4f83-9e85-2282df2cbe8d
+    Meshes/Sphere.016: !<reference> 209403db-ed97-4d22-8942-abe8e7037559
+    Scene: !<reference> 94204014-b2af-42a8-a85e-c2b922f6d294
+    Textures/brass: !<reference> 85aff7a8-8b19-49f1-af01-93096c7322c4
+    Textures/iron: !<reference> 757de957-8756-431f-809f-eefde3e1cad4
+    Textures/ivory: !<reference> c7d90d62-a706-4028-985e-fa8ee26cbc34
+    a3fe872e46a1610a: !<reference> 37e5588b-b1ab-4c6c-a990-75c1324a34f9
+    a678d70a740a694e: !<reference> cdd7bf8f-d3b5-41f0-bdee-cc96efe1a649
+    a6f27a148f4f8d41: !<reference> bfc46169-4494-4b36-9382-9808052e6a56
+    a84df25cbb7c113a: !<reference> 4cd3bc3d-a31f-43a6-baf4-c52ecd6a3ba1
+    bc08b635c63a1988: !<reference> 4f41495f-ddd5-42fb-a1b2-bc3daf51dbfa
+    c2e143aea6d455c9: !<reference> b6ca876c-4df4-41f1-9e0f-a20f47332ec6
+    c416abe55aff5eba: !<reference> a7013acb-3449-47db-910d-4aa19843d22d
+    c72a90e072d70f62: !<reference> 3fbdead4-268b-4916-b30a-c7d74a698d0d
+    ca61a8106c79be88: !<reference> 5d2078a4-76da-4b87-aa5e-2a2002edb0d8
+    cdd9083cb00491fc: !<reference> 46f051da-1041-43e0-a8dd-190f55790860
+    d0b17bbf4ba9f15e: !<reference> fbacfa95-a000-4c61-98f5-5fa6dc714062
+    d2171f7e3bcfd8b5: !<reference> 249ba8fe-317c-4998-9721-850d708c925c
+    de2e75cc78a3d34d: !<reference> 666113cc-c8fd-40c7-adf2-70cbc9024dd9
+    e1767836c3422aed: !<reference> 2f17965e-b92e-4a87-82eb-532646fa860d
+    e1d748ad797751ee: !<reference> 8848592f-19cb-4ad7-b471-8579f75a33f4
+    e3898bebf1ebbb91: !<reference> f0882079-33fc-4beb-86b7-7299a8b698f0
+    e3e7d3724fc91b45: !<reference> 7134d77f-724b-4e53-bd9b-901c6eb0aff7
+    ee280c9ee89fd51a: !<reference> 80ee6b51-948b-40f6-9c47-682d3c52498b
+    ef64885bf593e67a: !<reference> 5faeeb09-e811-4785-9805-e140ec6c8621
+    ef8fc19ec9fca075: !<reference> 8480e231-6236-411b-88b1-d1f4bfb9ede3
+    f0028f479e90890c: !<reference> fe408f4d-2919-4d8d-b000-94ab896dc082
+    f0523d3ec854809f: !<reference> c5686fe5-8883-4b34-91ca-ee5bdef9d213
+    f078779181c7a3ee: !<reference> 82790945-b433-4bf5-8110-273c1f39e2b2
+    f143290d6f84acfa: !<reference> 2430452c-c23e-4870-b077-912948df8cd4
+    f2586e44a864d80d: !<reference> def813c6-7996-4608-a808-25a89d27c5e4
+    f58fe05b4bb307ca: !<reference> 56d8664d-0e3b-4d06-a802-ea0479844112
+    fb72d51d8a2f5ee4: !<reference> 9e9c088e-83b9-44ec-ad9b-99d830135fe1
+    febb191a2b65e603: !<reference> b1048c4c-ec57-4c34-b656-78cd3076f55f
+    fefe1fcc542bed42: !<reference> 8d08c0c4-a933-44da-bc92-796ad66573cf
+  ImporterName: GltfImporter
+  PrimaryAsset: !<reference> 94204014-b2af-42a8-a85e-c2b922f6d294
+  PackageType: LegacyPackage
+  LegacyPackagePolicy: CanBeUnpackedTransparent
+  ExtraData:
+    {}
+  AssetDataMap:
+    Scene: !<own> 9c1190f0-9b3c-4fd7-8d6d-9fba2e8c4a8d
+  DependentFiles:
+    []
+  ImporterSettings: !<GltfImporterSettings>
+    UseLegacyImporter: false
+    WithMaterials: true
+    NamingConvention: ByCategorySanitizeV2
+    PersistentIdGenerationAlgorithm: DescriptorBasedV2
+    AnimationCurveOptimization: true
+    CustomAnimationSamplingRate: 30.000000
+    ImportVertexColor: true
+    ImportTangents: true
+    ImportMorphTargetAnimation: true
+    ConvertMetersToCentimeters: true
+    RegenerateTangents: false
+    OptimizeMesh: true
+  CompressionSettings: !<ComplexCompressionSettings>
+    Presets:
+      None Compression: !<FileCompressionSettings>
+        {}
+      Performance Compression: !<PerformanceCompressionSettings>
+        Level: Medium
+        Mipmap: false
+    ExtensionMappings:
+      mesh: None Compression
+      png: Performance Compression
+    Overrides:
+      {}
+- !<SceneObject/008d3986-8cb9-4ec9-584a-bb21b0cecc40>
+  PrefabRemaps:
+    []
+  Name: Vertical picket.013
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: -2.220000, y: 1.527500, z: 0.000000}
+    Rotation: {x: 180.000000, y: 0.000000, z: 180.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> ae8574f5-8be9-4609-40c4-02455a01142c
+- !<RenderMeshVisual/04815e41-96b6-4380-497f-fa298406c225>
+  PrefabRemaps:
+    []
+  Name: Sphere.011
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> aeb8abab-56fc-460c-afc1-8218a193a304
+  Mesh: !<reference> dabf1670-7213-4cc7-9589-53f01e22e389
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<RenderMeshVisual/0cd89e2b-2301-4d7c-4530-61ca0bd07dcb>
+  PrefabRemaps:
+    []
+  Name: Brass arch fillet
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> aeb8abab-56fc-460c-afc1-8218a193a304
+  Mesh: !<reference> 60343947-d77a-49ae-af3b-c237542800ad
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<RenderMeshVisual/0e4a8fd4-435c-457b-607d-f315ec0621ab>
+  PrefabRemaps:
+    []
+  Name: Sphere.007
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> aeb8abab-56fc-460c-afc1-8218a193a304
+  Mesh: !<reference> 1134d578-dd5a-411a-a0f2-e25b977d86e1
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<RenderMeshVisual/0f096c52-c34a-44b8-402c-82b63faeb5f1>
+  PrefabRemaps:
+    []
+  Name: Cone
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 391adc57-c793-4aa8-ae61-2db276fa9d7d
+  Mesh: !<reference> de96763e-0cb8-41c9-a376-12cd15b0be0a
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<RenderMeshVisual/10b94966-8adb-4502-7e98-034e1e525474>
+  PrefabRemaps:
+    []
+  Name: Cone.004
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 391adc57-c793-4aa8-ae61-2db276fa9d7d
+  Mesh: !<reference> da02346a-01eb-43bc-aa9f-77bf6203ef8a
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/1279ba8e-e3f2-42cb-7bd1-f580967761c1>
+  PrefabRemaps:
+    []
+  Name: Hand-bent scroll.001
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 1e49b01d-c8d0-4de1-7e27-5684ce501ac2
+- !<RenderMeshVisual/12cf3b11-d050-4ef5-6b1a-605971cbca51>
+  PrefabRemaps:
+    []
+  Name: Sphere.009
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> aeb8abab-56fc-460c-afc1-8218a193a304
+  Mesh: !<reference> e3489b0f-ac89-4ae4-bc5c-dc2e0c436855
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/15a5dad8-d909-4230-6c8e-d27f0098111d>
+  PrefabRemaps:
+    []
+  Name: Vertical picket.002
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.840000, y: 1.232727, z: 0.000000}
+    Rotation: {x: 180.000000, y: 0.000000, z: 180.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 10b94966-8adb-4502-7e98-034e1e525474
+- !<SceneObject/188f1053-0f54-48fd-5dd5-177f803fe8c4>
+  PrefabRemaps:
+    []
+  Name: Vertical picket.007
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: -0.150000, y: 1.157500, z: 0.000000}
+    Rotation: {x: 180.000000, y: 0.000000, z: 180.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 5efb3f93-0f57-4716-5a49-803bd31316dc
+- !<SceneObject/1b5165ce-516b-44b4-5d83-390cc476a255>
+  PrefabRemaps:
+    []
+  Name: Rivet detail.001
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.495000, y: 2.085070, z: 0.021000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 0.070000, y: 0.067000, z: 0.065000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> b43564f0-60f9-4583-5b61-91ca427e6fbd
+- !<RenderMeshVisual/1cbd9f78-8d6a-41c4-7601-de5233751453>
+  PrefabRemaps:
+    []
+  Name: Curved crest rail
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 391adc57-c793-4aa8-ae61-2db276fa9d7d
+  Mesh: !<reference> 5eb6eda4-3b92-4b53-9349-c6812da34a48
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/1cfab983-3e8e-4ae5-5191-d3a11facbf4f>
+  PrefabRemaps:
+    []
+  Name: Vertical picket.006
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 2.220000, y: 1.527500, z: 0.000000}
+    Rotation: {x: 180.000000, y: 0.000000, z: 180.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 6d534ad9-15a4-4e25-5f76-743e629249c0
+- !<RenderMeshVisual/1e49b01d-c8d0-4de1-7e27-5684ce501ac2>
+  PrefabRemaps:
+    []
+  Name: Hand-bent scroll.001
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> aeb8abab-56fc-460c-afc1-8218a193a304
+  Mesh: !<reference> 5fda40bd-fead-4c02-ac08-4756f17d0833
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/1ef0b911-ac39-45d9-4562-0e9690fc657e>
+  PrefabRemaps:
+    []
+  Name: Rivet detail.013
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: -2.220000, y: 2.770000, z: 0.021000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 0.070000, y: 0.067000, z: 0.065000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 3e24a73a-7399-492a-7aca-9543384162ec
+- !<RenderMeshVisual/216c4695-2571-462c-592b-7f1754300666>
+  PrefabRemaps:
+    []
+  Name: Sphere.010
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> aeb8abab-56fc-460c-afc1-8218a193a304
+  Mesh: !<reference> 967e3e2b-cf4f-4401-8f63-cb5e503b2edb
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/2430452c-c23e-4870-4f88-6ed6b720732b>
+  PrefabRemaps:
+    []
+  Name: Gate post
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: -2.260000, y: 1.710000, z: -0.050000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> aa126aa1-b370-43f1-6a5b-e2070ed786ca
+- !<SceneObject/249ba8fe-317c-4998-68de-7af28f736da3>
+  PrefabRemaps:
+    []
+  Name: Vertical picket.005
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 1.875000, y: 1.441546, z: 0.000000}
+    Rotation: {x: 180.000000, y: 0.000000, z: 180.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> cdd7bf8f-d3b5-41f0-4211-3369101e59b6
+- !<RenderMeshVisual/2a00815a-3663-4d6e-526b-ef4b0b1e35cd>
+  PrefabRemaps:
+    []
+  Name: Sphere.014
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> aeb8abab-56fc-460c-afc1-8218a193a304
+  Mesh: !<reference> da6b09c0-d599-4d4d-8376-a2d38620ac48
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<RenderMeshVisual/2e4a7f72-93ad-4e0f-5004-57933b03fd02>
+  PrefabRemaps:
+    []
+  Name: Sphere.013
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> aeb8abab-56fc-460c-afc1-8218a193a304
+  Mesh: !<reference> d564930b-fe47-41b8-9830-b75f992822fe
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/2e64e982-b167-4535-6781-36e57ba870ec>
+  PrefabRemaps:
+    []
+  Name: Hand-bent scroll.002
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 9e9c088e-83b9-44ec-5264-6627cfeca01e
+- !<SceneObject/2f17965e-b92e-4a87-7d14-acd9b90579f2>
+  PrefabRemaps:
+    []
+  Name: Left gate hinge
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: -2.260000, y: 0.290000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> f4db19e5-9b92-4dd6-7a36-4cd76a46827e
+    - !<own> 76ed2554-fcbc-4373-51a7-178e447a781b
+    - !<own> 1279ba8e-e3f2-42cb-7bd1-f580967761c1
+    - !<own> c1705ec4-1542-464e-7cb3-4b4635a3f6a5
+    - !<own> 1b5165ce-516b-44b4-5d83-390cc476a255
+    - !<own> e3f6a1a6-6491-4422-60d8-946887a56bed
+    - !<own> fe861fc7-4bd2-42c2-6b9e-c2f450d88af5
+    - !<own> 7be20c90-d7f3-40af-57cc-2c38e91dca9e
+    - !<own> a04700c5-fb4f-4bf3-4856-c885923096be
+    - !<own> 660a7a69-dc7b-4e6b-4c1b-df95be4deddb
+    - !<own> bd4d0340-d477-473b-479c-75bdb7ebdcb3
+    - !<own> cb1c8265-88de-49e8-5801-98f98beb8a7f
+    - !<own> 15a5dad8-d909-4230-6c8e-d27f0098111d
+    - !<own> a77089f1-b45e-458e-6d14-c076883cd220
+    - !<own> 5d2078a4-76da-4b87-55a1-d5dffd124f27
+    - !<own> 249ba8fe-317c-4998-68de-7af28f736da3
+    - !<own> 1cfab983-3e8e-4ae5-5191-d3a11facbf4f
+    - !<own> fbacfa95-a000-4c61-670a-a059238ebf9d
+    - !<own> 52875d5c-9f3d-4aaa-6c49-e9218caa4d3e
+  Components:
+    []
+- !<SceneObject/308d6ba0-8ef9-45df-7f1f-69e3e270eb4f>
+  PrefabRemaps:
+    []
+  Name: Vertical picket.012
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: -1.875000, y: 1.441546, z: 0.000000}
+    Rotation: {x: 180.000000, y: 0.000000, z: 180.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 7134d77f-724b-4e53-4264-6fe3914f5008
+- !<RenderMeshVisual/33fce973-b063-4061-7357-5e746508ccfd>
+  PrefabRemaps:
+    []
+  Name: Cone.010
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 391adc57-c793-4aa8-ae61-2db276fa9d7d
+  Mesh: !<reference> c1816246-12b2-4a82-8779-f1c81c076173
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/37e5588b-b1ab-4c6c-566f-8a3ecdb5cb06>
+  PrefabRemaps:
+    []
+  Name: Hand-bent scroll.003
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> c65b6718-09f3-4564-5a44-ef3219352ba6
+- !<RenderMeshVisual/3880646a-d1b8-4504-7ec1-f2ccdb17febf>
+  PrefabRemaps:
+    []
+  Name: Cube
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> fdd99df9-651f-4a7b-b1ac-34becd97c5f5
+  Mesh: !<reference> a5d8a5d6-4fae-4186-b2c6-7aa48ae13747
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<RenderMeshVisual/3e24a73a-7399-492a-7aca-9543384162ec>
+  PrefabRemaps:
+    []
+  Name: Sphere.015
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> aeb8abab-56fc-460c-afc1-8218a193a304
+  Mesh: !<reference> 770b9c2d-d127-4f83-9e85-2282df2cbe8d
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/3fbdead4-268b-4916-4cf5-3828b59672f2>
+  PrefabRemaps:
+    []
+  Name: Crown of the arch
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 4.490000, z: -0.040000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 0.180000, y: 0.230000, z: 0.180000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 80ee6b51-948b-40f6-63b8-97d2c3adb674
+- !<SceneObject/46f051da-1041-43e0-5722-e6f0aa86f79f>
+  PrefabRemaps:
+    []
+  Name: Limestone post footing
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: -2.260000, y: 0.150000, z: -0.020000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 3880646a-d1b8-4504-7ec1-f2ccdb17febf
+- !<RenderMeshVisual/4cd3bc3d-a31f-43a6-450b-3ad13295c45e>
+  PrefabRemaps:
+    []
+  Name: Cone.001
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 391adc57-c793-4aa8-ae61-2db276fa9d7d
+  Mesh: !<reference> 2d5a5a41-fc03-4540-86f9-4cba365ee095
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<RenderMeshVisual/4eb8c48e-1ed5-4fcc-6705-58b97a79a278>
+  PrefabRemaps:
+    []
+  Name: Cone.003
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 391adc57-c793-4aa8-ae61-2db276fa9d7d
+  Mesh: !<reference> 09305d0e-2537-481a-bd21-9f0448f08afb
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/4f41495f-ddd5-42fb-5e4d-43c250ae2405>
+  PrefabRemaps:
+    []
+  Name: Gate post.001
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 2.260000, y: 1.710000, z: -0.050000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 690cacdd-86b1-4304-74e9-86f4b649b1b1
+- !<SceneObject/52875d5c-9f3d-4aaa-6c49-e9218caa4d3e>
+  PrefabRemaps:
+    []
+  Name: Wrought lower rail.001
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 1.150000, y: 0.570000, z: 0.000000}
+    Rotation: {x: 90.000000, y: 90.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 4cd3bc3d-a31f-43a6-450b-3ad13295c45e
+- !<SceneObject/52d433b2-6025-4022-7dd5-57975ad73a12>
+  PrefabRemaps:
+    []
+  Name: Scenes
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> d37b05f4-ef16-49eb-6955-a9dd576bb45b
+  Components:
+    []
+- !<SceneObject/56d8664d-0e3b-4d06-57fd-15fb867bbeed>
+  PrefabRemaps:
+    []
+  Name: Fixed garden arch
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> b1048c4c-ec57-4c34-49a9-8732cf890aa0
+- !<SceneObject/5774891b-6779-4bdd-62a4-6cf7d2048027>
+  PrefabRemaps:
+    []
+  Name: Stepped capital
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: -2.260000, y: 3.280000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 8848592f-19cb-4ad7-4b8e-7a8608a5cc0b
+- !<SceneObject/5d2078a4-76da-4b87-55a1-d5dffd124f27>
+  PrefabRemaps:
+    []
+  Name: Vertical picket.004
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 1.530000, y: 1.363027, z: 0.000000}
+    Rotation: {x: 180.000000, y: 0.000000, z: 180.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> f0882079-33fc-4beb-7948-8d665749670f
+- !<RenderMeshVisual/5efb3f93-0f57-4716-5a49-803bd31316dc>
+  PrefabRemaps:
+    []
+  Name: Cone.011
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 391adc57-c793-4aa8-ae61-2db276fa9d7d
+  Mesh: !<reference> 82330cf1-704f-43ff-9685-eb6ff8120d17
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/5faeeb09-e811-4785-67fa-1ebf139379de>
+  PrefabRemaps:
+    []
+  Name: Vertical picket.008
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: -0.495000, y: 1.185035, z: 0.000000}
+    Rotation: {x: 180.000000, y: 0.000000, z: 180.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> ad300532-8091-40fc-67e0-1459d5fa2450
+- !<SceneObject/660a7a69-dc7b-4e6b-4c1b-df95be4deddb>
+  PrefabRemaps:
+    []
+  Name: Rivet detail.006
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 2.220000, y: 2.770000, z: 0.021000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 0.070000, y: 0.067000, z: 0.065000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 0e4a8fd4-435c-457b-607d-f315ec0621ab
+- !<SceneObject/666113cc-c8fd-40c7-520d-8f3436fdb226>
+  PrefabRemaps:
+    []
+  Name: Post finial.001
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 2.260000, y: 3.540000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 0.160000, y: 0.190000, z: 0.160000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 98f63b79-2462-470c-6f84-99b950f3d075
+- !<RenderMeshVisual/690cacdd-86b1-4304-74e9-86f4b649b1b1>
+  PrefabRemaps:
+    []
+  Name: Cube.004
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 391adc57-c793-4aa8-ae61-2db276fa9d7d
+  Mesh: !<reference> a4ef1531-00c2-4b4d-8d17-35494b8920b0
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<RenderMeshVisual/6bf8f4e9-8cb3-42ae-6331-8e9ffde756d3>
+  PrefabRemaps:
+    []
+  Name: Sphere.012
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> aeb8abab-56fc-460c-afc1-8218a193a304
+  Mesh: !<reference> 7d329e37-6ac0-4837-8f8d-11bf2b111629
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<RenderMeshVisual/6d534ad9-15a4-4e25-5f76-743e629249c0>
+  PrefabRemaps:
+    []
+  Name: Cone.008
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 391adc57-c793-4aa8-ae61-2db276fa9d7d
+  Mesh: !<reference> 264741fb-1679-40b7-9614-165a1c03d59b
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<RenderMeshVisual/7134d77f-724b-4e53-4264-6fe3914f5008>
+  PrefabRemaps:
+    []
+  Name: Cone.016
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 391adc57-c793-4aa8-ae61-2db276fa9d7d
+  Mesh: !<reference> 60acf76d-adee-4539-ab3b-957289061d48
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/74156c99-46e3-4976-63ad-6944eb35e815>
+  PrefabRemaps:
+    []
+  Name: Curved crest rail.001
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> d5538507-0231-4012-4768-a4c0ef572886
+- !<SceneObject/75271b95-e970-45e8-4590-81edf7cafe11>
+  PrefabRemaps:
+    []
+  Name: Rivet detail.010
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: -1.185000, y: 2.300856, z: 0.021000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 0.070000, y: 0.067000, z: 0.065000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 6bf8f4e9-8cb3-42ae-6331-8e9ffde756d3
+- !<RenderMeshVisual/756d3a54-c8ac-4842-4b43-a85a43c7a2f8>
+  PrefabRemaps:
+    []
+  Name: Sphere.004
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> aeb8abab-56fc-460c-afc1-8218a193a304
+  Mesh: !<reference> 975e3368-b87c-4ae3-9151-e26b6f49a2f7
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/76ed2554-fcbc-4373-51a7-178e447a781b>
+  PrefabRemaps:
+    []
+  Name: Hand-bent scroll
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 79768fa9-aee9-4ae8-4280-11d7629fe1b8
+- !<RenderMeshVisual/795859fa-bc46-4c08-5501-a73d91bee2c5>
+  PrefabRemaps:
+    []
+  Name: Sphere.006
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> aeb8abab-56fc-460c-afc1-8218a193a304
+  Mesh: !<reference> cf3cc236-dc99-439f-a093-43104901221d
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<RenderMeshVisual/79768fa9-aee9-4ae8-4280-11d7629fe1b8>
+  PrefabRemaps:
+    []
+  Name: Hand-bent scroll
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> aeb8abab-56fc-460c-afc1-8218a193a304
+  Mesh: !<reference> da64bc5f-8262-458d-9436-f8053f003c98
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/79c02081-2045-4836-5ece-77cc8807b96c>
+  PrefabRemaps:
+    []
+  Name: Rivet detail.012
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: -1.875000, y: 2.598093, z: 0.021000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 0.070000, y: 0.067000, z: 0.065000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 2a00815a-3663-4d6e-526b-ef4b0b1e35cd
+- !<SceneObject/7ac9baba-2816-42f2-7df9-5e32ecfb22f2>
+  PrefabRemaps:
+    []
+  Name: Wrought lower rail.002
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: -1.150000, y: 0.090000, z: 0.000000}
+    Rotation: {x: 90.000000, y: -90.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> b6ca876c-4df4-41f1-61f0-5df0b8ccd139
+- !<SceneObject/7be20c90-d7f3-40af-57cc-2c38e91dca9e>
+  PrefabRemaps:
+    []
+  Name: Rivet detail.004
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 1.530000, y: 2.441055, z: 0.021000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 0.070000, y: 0.067000, z: 0.065000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> fe408f4d-2919-4d8d-4fff-6b5476923f7d
+- !<SceneObject/7c27ef53-5601-4f72-4717-05f505ad5dc3>
+  PrefabRemaps:
+    []
+  Name: Wrought lower rail.003
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: -1.150000, y: 0.570000, z: 0.000000}
+    Rotation: {x: 90.000000, y: -90.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 33fce973-b063-4061-7357-5e746508ccfd
+- !<RenderMeshVisual/7e0f7eda-97e1-43d1-5db0-f55863015e5b>
+  PrefabRemaps:
+    []
+  Name: Cone.013
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 391adc57-c793-4aa8-ae61-2db276fa9d7d
+  Mesh: !<reference> 80ad6941-d7e0-444e-859d-7ef1da6dcef9
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<RenderMeshVisual/80ee6b51-948b-40f6-63b8-97d2c3adb674>
+  PrefabRemaps:
+    []
+  Name: Sphere.016
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> aeb8abab-56fc-460c-afc1-8218a193a304
+  Mesh: !<reference> 209403db-ed97-4d22-8942-abe8e7037559
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<RenderMeshVisual/82790945-b433-4bf5-7eef-d8c3e0c61d4d>
+  PrefabRemaps:
+    []
+  Name: Cone.014
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 391adc57-c793-4aa8-ae61-2db276fa9d7d
+  Mesh: !<reference> 63b47b66-1491-4d70-b5ba-dc8690e9e8ec
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/8480e231-6236-411b-774e-2e0b4046121c>
+  PrefabRemaps:
+    []
+  Name: Rivet detail.007
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: -0.150000, y: 2.030000, z: 0.021000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 0.070000, y: 0.067000, z: 0.065000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 12cf3b11-d050-4ef5-6b1a-605971cbca51
+- !<RenderMeshVisual/8848592f-19cb-4ad7-4b8e-7a8608a5cc0b>
+  PrefabRemaps:
+    []
+  Name: Cube.002
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> aeb8abab-56fc-460c-afc1-8218a193a304
+  Mesh: !<reference> 715dae42-df9b-4006-89a8-3bc279198dd9
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/8d08c0c4-a933-44da-436d-8695299a8c30>
+  PrefabRemaps:
+    []
+  Name: Rivet detail.009
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: -0.840000, y: 2.180455, z: 0.021000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 0.070000, y: 0.067000, z: 0.065000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 04815e41-96b6-4380-497f-fa298406c225
+- !<SceneObject/8ee91934-a979-4d2b-6fb4-5662eaaebf24>
+  PrefabRemaps:
+    []
+  Name: Vertical picket.009
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: -0.840000, y: 1.232727, z: 0.000000}
+    Rotation: {x: 180.000000, y: 0.000000, z: 180.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 7e0f7eda-97e1-43d1-5db0-f55863015e5b
+- !<SceneObject/97e3dfa2-9dde-434a-6b17-ec07c48f01ac>
+  PrefabRemaps:
+    []
+  Name: Vertical picket.011
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: -1.530000, y: 1.363027, z: 0.000000}
+    Rotation: {x: 180.000000, y: 0.000000, z: 180.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> f2114758-22b8-46c1-4616-ad2b0c978f20
+- !<RenderMeshVisual/985c77a4-faf4-41a6-73cb-c9557d1a5813>
+  PrefabRemaps:
+    []
+  Name: Sphere.003
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> aeb8abab-56fc-460c-afc1-8218a193a304
+  Mesh: !<reference> c370fe6f-527b-4713-a57f-a558d78444c4
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<RenderMeshVisual/98f63b79-2462-470c-6f84-99b950f3d075>
+  PrefabRemaps:
+    []
+  Name: Sphere.008
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> aeb8abab-56fc-460c-afc1-8218a193a304
+  Mesh: !<reference> 769c5497-2f85-48da-a19d-60011fa79cc9
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<ObjectPrefabAssetData/9c1190f0-9b3c-4fd7-8d6d-9fba2e8c4a8d>
+  Prototype: !<ObjectOwner/5a0a0d5d-16bc-4e46-86c9-6b095bc77dc9>
+    PackagePath: ""
+    objects:
+      - !<own> e3197b9f-1082-4334-42de-a29f99a43706
+- !<SceneObject/9e5c8810-ea01-4736-4f3b-585261ca86fd>
+  PrefabRemaps:
+    []
+  Name: Rivet detail.008
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: -0.495000, y: 2.085070, z: 0.021000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 0.070000, y: 0.067000, z: 0.065000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 216c4695-2571-462c-592b-7f1754300666
+- !<RenderMeshVisual/9e9c088e-83b9-44ec-5264-6627cfeca01e>
+  PrefabRemaps:
+    []
+  Name: Hand-bent scroll.002
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> aeb8abab-56fc-460c-afc1-8218a193a304
+  Mesh: !<reference> 7c4e9614-d752-4da0-ae3d-dd342479909e
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/a04700c5-fb4f-4bf3-4856-c885923096be>
+  PrefabRemaps:
+    []
+  Name: Rivet detail.005
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 1.875000, y: 2.598093, z: 0.021000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 0.070000, y: 0.067000, z: 0.065000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 795859fa-bc46-4c08-5501-a73d91bee2c5
+- !<SceneObject/a7013acb-3449-47db-6ef2-b55e67bc2dd2>
+  PrefabRemaps:
+    []
+  Name: Right gate hinge
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 2.260000, y: 0.290000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> 74156c99-46e3-4976-63ad-6944eb35e815
+    - !<own> 2e64e982-b167-4535-6781-36e57ba870ec
+    - !<own> 37e5588b-b1ab-4c6c-566f-8a3ecdb5cb06
+    - !<own> 8480e231-6236-411b-774e-2e0b4046121c
+    - !<own> 9e5c8810-ea01-4736-4f3b-585261ca86fd
+    - !<own> 8d08c0c4-a933-44da-436d-8695299a8c30
+    - !<own> 75271b95-e970-45e8-4590-81edf7cafe11
+    - !<own> bfc46169-4494-4b36-6c7d-67f7fad195a9
+    - !<own> 79c02081-2045-4836-5ece-77cc8807b96c
+    - !<own> 1ef0b911-ac39-45d9-4562-0e9690fc657e
+    - !<own> 188f1053-0f54-48fd-5dd5-177f803fe8c4
+    - !<own> 5faeeb09-e811-4785-67fa-1ebf139379de
+    - !<own> 8ee91934-a979-4d2b-6fb4-5662eaaebf24
+    - !<own> f6cdf935-ec24-44e1-412f-3d4092e2c8eb
+    - !<own> 97e3dfa2-9dde-434a-6b17-ec07c48f01ac
+    - !<own> 308d6ba0-8ef9-45df-7f1f-69e3e270eb4f
+    - !<own> 008d3986-8cb9-4ec9-584a-bb21b0cecc40
+    - !<own> 7ac9baba-2816-42f2-7df9-5e32ecfb22f2
+    - !<own> 7c27ef53-5601-4f72-4717-05f505ad5dc3
+  Components:
+    []
+- !<SceneObject/a77089f1-b45e-458e-6d14-c076883cd220>
+  PrefabRemaps:
+    []
+  Name: Vertical picket.003
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 1.185000, y: 1.292928, z: 0.000000}
+    Rotation: {x: 180.000000, y: 0.000000, z: 180.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> e8fedbd4-0afd-4efc-4235-fb441a21f7cc
+- !<SceneObject/a8b06cbe-cff9-4c88-4b68-dd0cd314efdf>
+  PrefabRemaps:
+    []
+  Name: Day garden gate
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 0.010000, y: 0.010000, z: 0.010000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> b5cc7915-6344-49ec-402b-6371fdec9203
+    - !<own> 3fbdead4-268b-4916-4cf5-3828b59672f2
+    - !<own> 56d8664d-0e3b-4d06-57fd-15fb867bbeed
+    - !<own> 2430452c-c23e-4870-4f88-6ed6b720732b
+    - !<own> 4f41495f-ddd5-42fb-5e4d-43c250ae2405
+    - !<own> 2f17965e-b92e-4a87-7d14-acd9b90579f2
+    - !<own> 46f051da-1041-43e0-5722-e6f0aa86f79f
+    - !<own> cc05363f-ae01-409b-640b-28b8aeb1528a
+    - !<own> def813c6-7996-4608-57f7-da5762d83a1b
+    - !<own> 666113cc-c8fd-40c7-520d-8f3436fdb226
+    - !<own> a7013acb-3449-47db-6ef2-b55e67bc2dd2
+    - !<own> 5774891b-6779-4bdd-62a4-6cf7d2048027
+    - !<own> aec69fc9-d85c-40c2-5d5e-7a15853cf8f0
+  Components:
+    []
+- !<RenderMeshVisual/aa126aa1-b370-43f1-6a5b-e2070ed786ca>
+  PrefabRemaps:
+    []
+  Name: Cube.001
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 391adc57-c793-4aa8-ae61-2db276fa9d7d
+  Mesh: !<reference> c904e5fc-e917-4035-b03f-4acc0e1a77bf
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<RenderMeshVisual/ad300532-8091-40fc-67e0-1459d5fa2450>
+  PrefabRemaps:
+    []
+  Name: Cone.012
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 391adc57-c793-4aa8-ae61-2db276fa9d7d
+  Mesh: !<reference> 4cfab77a-4e73-45a3-9b0e-b7650c5e98eb
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<RenderMeshVisual/ae8574f5-8be9-4609-40c4-02455a01142c>
+  PrefabRemaps:
+    []
+  Name: Cone.017
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 391adc57-c793-4aa8-ae61-2db276fa9d7d
+  Mesh: !<reference> c4e95693-ab71-4d59-b584-4d6e7434ddbb
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/aec69fc9-d85c-40c2-5d5e-7a15853cf8f0>
+  PrefabRemaps:
+    []
+  Name: Stepped capital.001
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 2.260000, y: 3.280000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> f0b9d999-d562-40fb-48b1-78464f1ac4bf
+- !<RenderMeshVisual/b1048c4c-ec57-4c34-49a9-8732cf890aa0>
+  PrefabRemaps:
+    []
+  Name: Fixed garden arch
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 391adc57-c793-4aa8-ae61-2db276fa9d7d
+  Mesh: !<reference> c23686d4-b3bf-45ae-877b-f28a221ae143
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<RenderMeshVisual/b43564f0-60f9-4583-5b61-91ca427e6fbd>
+  PrefabRemaps:
+    []
+  Name: Sphere.002
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> aeb8abab-56fc-460c-afc1-8218a193a304
+  Mesh: !<reference> 23c0aac9-016b-445e-a550-4ea7d9b16ab0
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/b5cc7915-6344-49ec-402b-6371fdec9203>
+  PrefabRemaps:
+    []
+  Name: Brass arch fillet
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 0cd89e2b-2301-4d7c-4530-61ca0bd07dcb
+- !<RenderMeshVisual/b6ca876c-4df4-41f1-61f0-5df0b8ccd139>
+  PrefabRemaps:
+    []
+  Name: Cone.009
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 391adc57-c793-4aa8-ae61-2db276fa9d7d
+  Mesh: !<reference> 5087c4aa-a292-4c71-b0fa-931dd823dc75
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/bd4d0340-d477-473b-479c-75bdb7ebdcb3>
+  PrefabRemaps:
+    []
+  Name: Vertical picket
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.150000, y: 1.157500, z: 0.000000}
+    Rotation: {x: 180.000000, y: 0.000000, z: 180.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> c5686fe5-8883-4b34-6e35-11a421062dec
+- !<SceneObject/bfc46169-4494-4b36-6c7d-67f7fad195a9>
+  PrefabRemaps:
+    []
+  Name: Rivet detail.011
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: -1.530000, y: 2.441055, z: 0.021000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 0.070000, y: 0.067000, z: 0.065000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 2e4a7f72-93ad-4e0f-5004-57933b03fd02
+- !<SceneObject/c1705ec4-1542-464e-7cb3-4b4635a3f6a5>
+  PrefabRemaps:
+    []
+  Name: Rivet detail
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.150000, y: 2.030000, z: 0.021000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 0.070000, y: 0.067000, z: 0.065000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> c2d04fda-63da-4bf1-40c4-fd7706b75e00
+- !<RenderMeshVisual/c2d04fda-63da-4bf1-40c4-fd7706b75e00>
+  PrefabRemaps:
+    []
+  Name: Sphere.001
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> aeb8abab-56fc-460c-afc1-8218a193a304
+  Mesh: !<reference> 3544d1af-d066-4025-8db5-b9e2daa1b717
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<RenderMeshVisual/c5686fe5-8883-4b34-6e35-11a421062dec>
+  PrefabRemaps:
+    []
+  Name: Cone.002
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 391adc57-c793-4aa8-ae61-2db276fa9d7d
+  Mesh: !<reference> aefea012-a5c3-4a11-a79c-779ba3b3cb3c
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<RenderMeshVisual/c65b6718-09f3-4564-5a44-ef3219352ba6>
+  PrefabRemaps:
+    []
+  Name: Hand-bent scroll.003
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> aeb8abab-56fc-460c-afc1-8218a193a304
+  Mesh: !<reference> dbe39ae1-90dd-4b5f-b701-4f06b4e959a9
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/cb1c8265-88de-49e8-5801-98f98beb8a7f>
+  PrefabRemaps:
+    []
+  Name: Vertical picket.001
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.495000, y: 1.185035, z: 0.000000}
+    Rotation: {x: 180.000000, y: 0.000000, z: 180.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 4eb8c48e-1ed5-4fcc-6705-58b97a79a278
+- !<SceneObject/cc05363f-ae01-409b-640b-28b8aeb1528a>
+  PrefabRemaps:
+    []
+  Name: Limestone post footing.001
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 2.260000, y: 0.150000, z: -0.020000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> ee4f17bb-ac3f-456d-76f3-d5e525a69eaf
+- !<RenderMeshVisual/cdd7bf8f-d3b5-41f0-4211-3369101e59b6>
+  PrefabRemaps:
+    []
+  Name: Cone.007
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 391adc57-c793-4aa8-ae61-2db276fa9d7d
+  Mesh: !<reference> b1672ec8-6056-4fb2-9e61-29c134db5b96
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/d37b05f4-ef16-49eb-6955-a9dd576bb45b>
+  PrefabRemaps:
+    []
+  Name: Scene
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> a8b06cbe-cff9-4c88-4b68-dd0cd314efdf
+  Components:
+    []
+- !<RenderMeshVisual/d5538507-0231-4012-4768-a4c0ef572886>
+  PrefabRemaps:
+    []
+  Name: Curved crest rail.001
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 391adc57-c793-4aa8-ae61-2db276fa9d7d
+  Mesh: !<reference> 33e4d30c-2910-483b-ab64-c02be8d576db
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/def813c6-7996-4608-57f7-da5762d83a1b>
+  PrefabRemaps:
+    []
+  Name: Post finial
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: -2.260000, y: 3.540000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 0.160000, y: 0.190000, z: 0.160000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> eb3743c7-be6f-4ebf-7e26-1ab2e4ea771b
+- !<SceneObject/e3197b9f-1082-4334-42de-a29f99a43706>
+  PrefabRemaps:
+    []
+  Name: day-garden-gate
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 100.000000, y: 100.000000, z: 100.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> 52d433b2-6025-4022-7dd5-57975ad73a12
+  Components:
+    []
+- !<SceneObject/e3f6a1a6-6491-4422-60d8-946887a56bed>
+  PrefabRemaps:
+    []
+  Name: Rivet detail.002
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.840000, y: 2.180455, z: 0.021000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 0.070000, y: 0.067000, z: 0.065000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 985c77a4-faf4-41a6-73cb-c9557d1a5813
+- !<RenderMeshVisual/e8fedbd4-0afd-4efc-4235-fb441a21f7cc>
+  PrefabRemaps:
+    []
+  Name: Cone.005
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 391adc57-c793-4aa8-ae61-2db276fa9d7d
+  Mesh: !<reference> e7727f3f-e99b-45d0-9553-c7e5fe03ca20
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<RenderMeshVisual/eb3743c7-be6f-4ebf-7e26-1ab2e4ea771b>
+  PrefabRemaps:
+    []
+  Name: Sphere
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> aeb8abab-56fc-460c-afc1-8218a193a304
+  Mesh: !<reference> a3ae89ad-a573-461c-bf16-3c4de7e8805b
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<RenderMeshVisual/ee4f17bb-ac3f-456d-76f3-d5e525a69eaf>
+  PrefabRemaps:
+    []
+  Name: Cube.003
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> fdd99df9-651f-4a7b-b1ac-34becd97c5f5
+  Mesh: !<reference> 9f9ec0e6-545f-4b78-9f09-2143d3114e36
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<RenderMeshVisual/f0882079-33fc-4beb-7948-8d665749670f>
+  PrefabRemaps:
+    []
+  Name: Cone.006
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 391adc57-c793-4aa8-ae61-2db276fa9d7d
+  Mesh: !<reference> b5f7b099-0271-4595-8572-59d2f4ebaea0
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<RenderMeshVisual/f0b9d999-d562-40fb-48b1-78464f1ac4bf>
+  PrefabRemaps:
+    []
+  Name: Cube.005
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> aeb8abab-56fc-460c-afc1-8218a193a304
+  Mesh: !<reference> 4c5f2234-adc7-4752-b136-17bfa48c7b57
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<RenderMeshVisual/f2114758-22b8-46c1-4616-ad2b0c978f20>
+  PrefabRemaps:
+    []
+  Name: Cone.015
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 391adc57-c793-4aa8-ae61-2db276fa9d7d
+  Mesh: !<reference> 45c4fc14-e306-4c7f-81da-d426ab832954
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/f4db19e5-9b92-4dd6-7a36-4cd76a46827e>
+  PrefabRemaps:
+    []
+  Name: Curved crest rail
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 1cbd9f78-8d6a-41c4-7601-de5233751453
+- !<SceneObject/f6cdf935-ec24-44e1-412f-3d4092e2c8eb>
+  PrefabRemaps:
+    []
+  Name: Vertical picket.010
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: -1.185000, y: 1.292928, z: 0.000000}
+    Rotation: {x: 180.000000, y: 0.000000, z: 180.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 82790945-b433-4bf5-7eef-d8c3e0c61d4d
+- !<SceneObject/fbacfa95-a000-4c61-670a-a059238ebf9d>
+  PrefabRemaps:
+    []
+  Name: Wrought lower rail
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 1.150000, y: 0.090000, z: 0.000000}
+    Rotation: {x: 90.000000, y: 90.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 0f096c52-c34a-44b8-402c-82b63faeb5f1
+- !<RenderMeshVisual/fe408f4d-2919-4d8d-4fff-6b5476923f7d>
+  PrefabRemaps:
+    []
+  Name: Sphere.005
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> aeb8abab-56fc-460c-afc1-8218a193a304
+  Mesh: !<reference> e404ddb5-2e8e-4d71-915d-ae2ebe20306c
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/fe861fc7-4bd2-42c2-6b9e-c2f450d88af5>
+  PrefabRemaps:
+    []
+  Name: Rivet detail.003
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 1.185000, y: 2.300856, z: 0.021000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 0.070000, y: 0.067000, z: 0.065000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 756d3a54-c8ac-4842-4b43-a85a43c7a2f8

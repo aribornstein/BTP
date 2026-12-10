@@ -1,0 +1,273 @@
+- !<AssetImportMetadata/3fe0813e-a2bb-4d49-8a47-427b53d76a75>
+  ImportedAssetIds:
+    .hidden/Apple: !<reference> 41f935b0-58e2-412b-96b1-d52727d6d660
+    01517c888149d28c: !<reference> d3cfdce3-961d-4966-858a-10f720555416
+    04df9d4a7e4e5e31: !<reference> 4be46218-3790-45a5-b6a4-4d9990518d49
+    05d402d2e4e2cb6f: !<reference> 96a87475-90f7-433d-971a-7fd35a0ee02e
+    26ba073d67b9d0dd: !<reference> db07c99f-f269-4935-a5b1-f3f6784d8af3
+    657c264db4d38ac9: !<reference> a5f5bc46-99d3-4a8d-998d-f993a8721f25
+    697d02f54bf4a4a2: !<reference> e0a3b5c7-0e98-457c-9425-41d3c667c80b
+    864beaffa018faf3: !<reference> 78805d91-9524-4d37-8127-f433dbc6bebf
+    88ab437fd121cc69: !<reference> 0fda11b3-a093-42b6-9590-c4250f583ec0
+    9366b78f52f60c85: !<reference> a4158fc1-29e6-4290-9ae6-e2631c9d49a9
+    Materials/Apple: !<reference> 4d0dec93-0d4b-49dc-b37b-952f9a505b40
+    Materials/Apple|Apple|GraphPassInfo: !<reference> 4346e804-93a5-4482-bf31-ab80c274f556
+    Materials/Leaf: !<reference> 7948dfd2-7e5e-43d8-87a0-8d9af6be36c1
+    Materials/Leaf vein: !<reference> f598e752-4232-4ea4-b25d-e66553e31f42
+    Materials/Leaf vein|Leaf vein|GraphPassInfo: !<reference> 98ecfd32-1b52-43b9-8d6c-0adb78d79b5d
+    Materials/Leaf|Leaf|GraphPassInfo: !<reference> 212ad3ca-0e4d-464d-a81d-1f587512708c
+    Materials/Umber stem: !<reference> b2c1ca8a-0e12-4891-adb9-d766752a0bc9
+    Materials/Umber stem|Umber stem|GraphPassInfo: !<reference> 18a3adef-14c3-4a1c-82af-316389c4e1d8
+    Meshes/Crooked stem: !<reference> 5f14e07f-1b18-4c85-ac3b-f209628d3074
+    Meshes/Leaf midrib: !<reference> 08e7a961-9759-4ae1-921c-a8ca74615edf
+    Meshes/Lobed apple skin: !<reference> a2d20dda-7c65-4b43-a959-7553c01c42cd
+    Meshes/Olive leaf: !<reference> c9788cc0-7665-4fe8-aac1-5b3c85c1e9e6
+    Scene: !<reference> c5f73f9c-d0fe-4e6b-994a-6796405a64ae
+    Textures/apple: !<reference> 2f761886-7c84-49d1-ba4a-313d186f947b
+    Textures/leaf: !<reference> 81128a08-8716-4a01-ba60-85a4364f0b6c
+    c42b06a58afc2946: !<reference> 8baeae1d-3c06-45cf-925e-6a8d7105c1b6
+    f20a761c54425778: !<reference> 08df19e0-a78a-4a6c-bb3d-05d607594963
+    f7aa90da096c1677: !<reference> d7401f94-58cb-4e1b-b9f9-0a0dca8ef7fe
+  ImporterName: GltfImporter
+  PrimaryAsset: !<reference> c5f73f9c-d0fe-4e6b-994a-6796405a64ae
+  PackageType: LegacyPackage
+  LegacyPackagePolicy: CanBeUnpackedTransparent
+  ExtraData:
+    {}
+  AssetDataMap:
+    Scene: !<own> b291092d-accf-4db1-9c0a-7df8dcc2bacc
+  DependentFiles:
+    []
+  ImporterSettings: !<GltfImporterSettings>
+    UseLegacyImporter: false
+    WithMaterials: true
+    NamingConvention: ByCategorySanitizeV2
+    PersistentIdGenerationAlgorithm: DescriptorBasedV2
+    AnimationCurveOptimization: true
+    CustomAnimationSamplingRate: 30.000000
+    ImportVertexColor: true
+    ImportTangents: true
+    ImportMorphTargetAnimation: true
+    ConvertMetersToCentimeters: true
+    RegenerateTangents: false
+    OptimizeMesh: true
+  CompressionSettings: !<ComplexCompressionSettings>
+    Presets:
+      None Compression: !<FileCompressionSettings>
+        {}
+      Performance Compression: !<PerformanceCompressionSettings>
+        Level: Medium
+        Mipmap: false
+    ExtensionMappings:
+      mesh: None Compression
+      png: Performance Compression
+    Overrides:
+      {}
+- !<SceneObject/08df19e0-a78a-4a6c-44c2-fa29f8a6b69c>
+  PrefabRemaps:
+    []
+  Name: Lobed apple skin
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 4be46218-3790-45a5-495b-b2666fae72b6
+- !<SceneObject/0fda11b3-a093-42b6-6a6f-3bdaf0a7c13f>
+  PrefabRemaps:
+    []
+  Name: Scenes
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> a5f5bc46-99d3-4a8d-6672-066c578de0da
+  Components:
+    []
+- !<RenderMeshVisual/4be46218-3790-45a5-495b-b2666fae72b6>
+  PrefabRemaps:
+    []
+  Name: Lobed apple skin
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 4d0dec93-0d4b-49dc-b37b-952f9a505b40
+  Mesh: !<reference> a2d20dda-7c65-4b43-a959-7553c01c42cd
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/78805d91-9524-4d37-7ed8-0bcc24394140>
+  PrefabRemaps:
+    []
+  Name: Green apple
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 0.010000, y: 0.010000, z: 0.010000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> a4158fc1-29e6-4290-6519-1d9ce362b656
+    - !<own> 96a87475-90f7-433d-68e5-802ca5f11fd1
+    - !<own> 08df19e0-a78a-4a6c-44c2-fa29f8a6b69c
+    - !<own> e0a3b5c7-0e98-457c-6bda-be2c399837f4
+  Components:
+    []
+- !<RenderMeshVisual/8baeae1d-3c06-45cf-6da1-95728efa3e49>
+  PrefabRemaps:
+    []
+  Name: Crooked stem
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> b2c1ca8a-0e12-4891-adb9-d766752a0bc9
+  Mesh: !<reference> 5f14e07f-1b18-4c85-ac3b-f209628d3074
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/96a87475-90f7-433d-68e5-802ca5f11fd1>
+  PrefabRemaps:
+    []
+  Name: Leaf midrib
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> d7401f94-58cb-4e1b-4606-f5f235710801
+- !<SceneObject/a4158fc1-29e6-4290-6519-1d9ce362b656>
+  PrefabRemaps:
+    []
+  Name: Crooked stem
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 8baeae1d-3c06-45cf-6da1-95728efa3e49
+- !<SceneObject/a5f5bc46-99d3-4a8d-6672-066c578de0da>
+  PrefabRemaps:
+    []
+  Name: Scene
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> 78805d91-9524-4d37-7ed8-0bcc24394140
+  Components:
+    []
+- !<ObjectPrefabAssetData/b291092d-accf-4db1-9c0a-7df8dcc2bacc>
+  Prototype: !<ObjectOwner/068acfbc-e6b9-42cb-968b-c481093b6c67>
+    PackagePath: ""
+    objects:
+      - !<own> db07c99f-f269-4935-5a4e-0c0987b2750c
+- !<RenderMeshVisual/d3cfdce3-961d-4966-7a75-ef08dfaaabe9>
+  PrefabRemaps:
+    []
+  Name: Olive leaf
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 7948dfd2-7e5e-43d8-87a0-8d9af6be36c1
+  Mesh: !<reference> c9788cc0-7665-4fe8-aac1-5b3c85c1e9e6
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<RenderMeshVisual/d7401f94-58cb-4e1b-4606-f5f235710801>
+  PrefabRemaps:
+    []
+  Name: Leaf midrib
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> f598e752-4232-4ea4-b25d-e66553e31f42
+  Mesh: !<reference> 08e7a961-9759-4ae1-921c-a8ca74615edf
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/db07c99f-f269-4935-5a4e-0c0987b2750c>
+  PrefabRemaps:
+    []
+  Name: green-apple
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 100.000000, y: 100.000000, z: 100.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> 0fda11b3-a093-42b6-6a6f-3bdaf0a7c13f
+  Components:
+    []
+- !<SceneObject/e0a3b5c7-0e98-457c-6bda-be2c399837f4>
+  PrefabRemaps:
+    []
+  Name: Olive leaf
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> d3cfdce3-961d-4966-7a75-ef08dfaaabe9

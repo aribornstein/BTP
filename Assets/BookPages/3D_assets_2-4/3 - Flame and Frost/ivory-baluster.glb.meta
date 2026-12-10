@@ -1,0 +1,464 @@
+- !<AssetImportMetadata/f07cc3e3-a968-4566-ba9f-0009dc654cc2>
+  ImportedAssetIds:
+    .hidden/Brass: !<reference> 713e124f-f6a4-4701-a41f-3f3cb19cf2d0
+    26ba073d67b9d0dd: !<reference> e86d16eb-50e8-453b-ba0a-19c722e34b23
+    2d4f3b556be6a461: !<reference> b07c1aa0-da98-4627-9b9d-d8184055027f
+    2db4800d8b7c56e3: !<reference> 034b3fcb-2a49-42e9-86e7-c6f8853033c8
+    3c1a2936bbebf40a: !<reference> d9498bdc-66b3-41b6-8ba1-171220022718
+    4a1025fe31da33a0: !<reference> 455b0636-db27-4b65-9a7e-bf95a79e5459
+    53ad67eacf7f5a34: !<reference> 1e1b3f4c-21c1-4468-9c4e-417dc333a566
+    55b6d8371bca4991: !<reference> d3957fe4-3b8a-4f80-882f-a2dd88454bd6
+    5a05859deaabbfcc: !<reference> 022a1034-2249-4d81-95a4-b08830af1989
+    657c264db4d38ac9: !<reference> 6badc8b1-2a9f-43d9-b103-d2f3b76370e7
+    6f15b673918ce1bd: !<reference> ae7c3dc0-8670-412e-be7a-91ca9a42e6e5
+    80221a57b7aee1b0: !<reference> 95e21a78-126d-4f29-8c25-b878b3793c8e
+    88ab437fd121cc69: !<reference> 6ed63eea-7e50-4c3b-b9f3-3e43d6292137
+    Materials/Brass: !<reference> f9efefc5-c18e-4876-8bd1-85180cf3dfc2
+    Materials/Brass|Brass|GraphPassInfo: !<reference> 105a4c12-3eb7-4428-9b65-685781477172
+    Materials/Ivory: !<reference> a9f43840-5e93-4cdb-b6b5-8df77df28e8b
+    Materials/Ivory|Ivory|GraphPassInfo: !<reference> cb3e9751-41de-409e-a033-e3bdf6b01259
+    Meshes/Cone: !<reference> 5bf3da00-43fa-4502-8333-9e5d42823816
+    Meshes/Cone.001: !<reference> 63137c9e-2d85-4ab2-93e7-d8f8c343a772
+    Meshes/Finial seat: !<reference> a0936c06-31a1-4ad4-86b6-cff679d53dce
+    Meshes/Original carved column profile: !<reference> d2b3736f-66df-430a-b3ed-45ea05f3e675
+    Meshes/Quiet turned band: !<reference> fd77bbee-505b-44fd-b01b-63e4c05ea74f
+    Meshes/Quiet turned band.001: !<reference> 7b3c6adf-39fb-4ba1-b39c-581d0600186a
+    Meshes/Quiet turned band.002: !<reference> 22a07b8e-e848-4b59-ac48-618cdb31c6e8
+    Meshes/Quiet turned band.003: !<reference> aaee9ae4-e61d-40da-a484-cbcab9a6ca1d
+    Meshes/Sphere: !<reference> 0f8440f8-26d8-42ef-80c0-cc3182ae44bd
+    Scene: !<reference> 7189c48b-5de5-4959-ba0d-899cb06700cc
+    Textures/brass: !<reference> dbdd41e8-dcda-4358-a748-bbca4f425bdd
+    Textures/ivory: !<reference> 7c025584-5a49-4e3d-a950-32b46d978ed1
+    a3c83cf406fdcb43: !<reference> 249c5a76-bcb1-4b77-b630-9b6deadecf4a
+    a8e22b026204b59a: !<reference> fd8fcbda-3bef-42fd-a2d2-8d8d83eaee2c
+    d4ac08acf7cba60e: !<reference> a2b70811-161b-4a1a-b3bb-da2dcda71d3f
+    e04b2fe38246d89b: !<reference> 044b9a62-37f1-42ba-83f7-0deb5a2731e5
+    ef913f5bf4acdbf0: !<reference> df4bdd43-d708-4615-b33e-eafa41aeacd8
+    ef9faac77eaa3571: !<reference> 05eca106-b941-4eb3-a9da-ea040e0f8e6a
+    f24e4a7afa92a296: !<reference> 99e95edd-f0b8-4b10-8729-a4fa5005e6c2
+    f7feaef5021b415e: !<reference> 4db2c898-c6da-4db8-a649-a8bb1b5546b4
+    fb60d6b170b65764: !<reference> 2b227a27-cabd-458a-9494-7fdd9b607f33
+    fc233dc5a4c53801: !<reference> 49effbca-951e-48b8-8878-86d38deb7c73
+  ImporterName: GltfImporter
+  PrimaryAsset: !<reference> 7189c48b-5de5-4959-ba0d-899cb06700cc
+  PackageType: LegacyPackage
+  LegacyPackagePolicy: CanBeUnpackedTransparent
+  ExtraData:
+    {}
+  AssetDataMap:
+    Scene: !<own> 2189b576-baaa-46e0-b9c5-5077d68e66fd
+  DependentFiles:
+    []
+  ImporterSettings: !<GltfImporterSettings>
+    UseLegacyImporter: false
+    WithMaterials: true
+    NamingConvention: ByCategorySanitizeV2
+    PersistentIdGenerationAlgorithm: DescriptorBasedV2
+    AnimationCurveOptimization: true
+    CustomAnimationSamplingRate: 30.000000
+    ImportVertexColor: true
+    ImportTangents: true
+    ImportMorphTargetAnimation: true
+    ConvertMetersToCentimeters: true
+    RegenerateTangents: false
+    OptimizeMesh: true
+  CompressionSettings: !<ComplexCompressionSettings>
+    Presets:
+      None Compression: !<FileCompressionSettings>
+        {}
+      Performance Compression: !<PerformanceCompressionSettings>
+        Level: Medium
+        Mipmap: false
+    ExtensionMappings:
+      mesh: None Compression
+      png: Performance Compression
+    Overrides:
+      {}
+- !<RenderMeshVisual/022a1034-2249-4d81-6a5b-4f77cf50e676>
+  PrefabRemaps:
+    []
+  Name: Original carved column profile
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> a9f43840-5e93-4cdb-b6b5-8df77df28e8b
+  Mesh: !<reference> d2b3736f-66df-430a-b3ed-45ea05f3e675
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<RenderMeshVisual/034b3fcb-2a49-42e9-7918-39077acfcc37>
+  PrefabRemaps:
+    []
+  Name: Quiet turned band.003
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> a9f43840-5e93-4cdb-b6b5-8df77df28e8b
+  Mesh: !<reference> aaee9ae4-e61d-40da-a484-cbcab9a6ca1d
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<RenderMeshVisual/044b9a62-37f1-42ba-7c08-f214a5d8ce1a>
+  PrefabRemaps:
+    []
+  Name: Cone.001
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> f9efefc5-c18e-4876-8bd1-85180cf3dfc2
+  Mesh: !<reference> 63137c9e-2d85-4ab2-93e7-d8f8c343a772
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/05eca106-b941-4eb3-5625-15fbf1f07195>
+  PrefabRemaps:
+    []
+  Name: Quiet turned band.002
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 49effbca-951e-48b8-7787-792c7214838c
+- !<SceneObject/1e1b3f4c-21c1-4468-63b1-be823ccc5a99>
+  PrefabRemaps:
+    []
+  Name: Quiet turned band.003
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 034b3fcb-2a49-42e9-7918-39077acfcc37
+- !<ObjectPrefabAssetData/2189b576-baaa-46e0-b9c5-5077d68e66fd>
+  Prototype: !<ObjectOwner/0ab9c128-4955-4b5f-9ba7-4e2ee375cf3c>
+    PackagePath: ""
+    objects:
+      - !<own> e86d16eb-50e8-453b-45f5-e638dd1cb4dc
+- !<SceneObject/249c5a76-bcb1-4b77-49cf-6492152130b5>
+  PrefabRemaps:
+    []
+  Name: Valve fitting
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 2.220000, z: 0.485000}
+    Rotation: {x: 90.000023, y: -0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> ae7c3dc0-8670-412e-4185-6e3565bd191a
+- !<SceneObject/2b227a27-cabd-458a-6b6b-8022649f80cc>
+  PrefabRemaps:
+    []
+  Name: Ivory sphere from spine
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 9.780000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.180000, y: 1.180000, z: 1.180000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> b07c1aa0-da98-4627-6462-27e7bfaafd80
+- !<RenderMeshVisual/455b0636-db27-4b65-6581-406a5861aba6>
+  PrefabRemaps:
+    []
+  Name: Quiet turned band
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> a9f43840-5e93-4cdb-b6b5-8df77df28e8b
+  Mesh: !<reference> fd77bbee-505b-44fd-b01b-63e4c05ea74f
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<RenderMeshVisual/49effbca-951e-48b8-7787-792c7214838c>
+  PrefabRemaps:
+    []
+  Name: Quiet turned band.002
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> a9f43840-5e93-4cdb-b6b5-8df77df28e8b
+  Mesh: !<reference> 22a07b8e-e848-4b59-ac48-618cdb31c6e8
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<RenderMeshVisual/4db2c898-c6da-4db8-59b6-5744e4aab94b>
+  PrefabRemaps:
+    []
+  Name: Finial seat
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> a9f43840-5e93-4cdb-b6b5-8df77df28e8b
+  Mesh: !<reference> a0936c06-31a1-4ad4-86b6-cff679d53dce
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/6badc8b1-2a9f-43d9-4efc-2d0c489c8f18>
+  PrefabRemaps:
+    []
+  Name: Scene
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> 95e21a78-126d-4f29-73da-47874c86c371
+  Components:
+    []
+- !<SceneObject/6ed63eea-7e50-4c3b-460c-c1bc29d6dec8>
+  PrefabRemaps:
+    []
+  Name: Scenes
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> 6badc8b1-2a9f-43d9-4efc-2d0c489c8f18
+  Components:
+    []
+- !<SceneObject/95e21a78-126d-4f29-73da-47874c86c371>
+  PrefabRemaps:
+    []
+  Name: Ivory baluster
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 0.010000, y: 0.010000, z: 0.010000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> df4bdd43-d708-4615-4cc1-1505be515327
+    - !<own> 2b227a27-cabd-458a-6b6b-8022649f80cc
+    - !<own> 99e95edd-f0b8-4b10-78d6-5b05affa193d
+    - !<own> a2b70811-161b-4a1a-4c44-25d23258e2c0
+    - !<own> d3957fe4-3b8a-4f80-77d0-5d2277bab429
+    - !<own> 05eca106-b941-4eb3-5625-15fbf1f07195
+    - !<own> 1e1b3f4c-21c1-4468-63b1-be823ccc5a99
+    - !<own> 249c5a76-bcb1-4b77-49cf-6492152130b5
+    - !<own> fd8fcbda-3bef-42fd-5d2d-72727c1511d3
+  Components:
+    []
+- !<SceneObject/99e95edd-f0b8-4b10-78d6-5b05affa193d>
+  PrefabRemaps:
+    []
+  Name: Original carved column profile
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 022a1034-2249-4d81-6a5b-4f77cf50e676
+- !<SceneObject/a2b70811-161b-4a1a-4c44-25d23258e2c0>
+  PrefabRemaps:
+    []
+  Name: Quiet turned band
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 455b0636-db27-4b65-6581-406a5861aba6
+- !<RenderMeshVisual/ae7c3dc0-8670-412e-4185-6e3565bd191a>
+  PrefabRemaps:
+    []
+  Name: Cone
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> f9efefc5-c18e-4876-8bd1-85180cf3dfc2
+  Mesh: !<reference> 5bf3da00-43fa-4502-8333-9e5d42823816
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<RenderMeshVisual/b07c1aa0-da98-4627-6462-27e7bfaafd80>
+  PrefabRemaps:
+    []
+  Name: Sphere
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> a9f43840-5e93-4cdb-b6b5-8df77df28e8b
+  Mesh: !<reference> 0f8440f8-26d8-42ef-80c0-cc3182ae44bd
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/d3957fe4-3b8a-4f80-77d0-5d2277bab429>
+  PrefabRemaps:
+    []
+  Name: Quiet turned band.001
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> d9498bdc-66b3-41b6-745e-e8eddffdd8e7
+- !<RenderMeshVisual/d9498bdc-66b3-41b6-745e-e8eddffdd8e7>
+  PrefabRemaps:
+    []
+  Name: Quiet turned band.001
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> a9f43840-5e93-4cdb-b6b5-8df77df28e8b
+  Mesh: !<reference> 7b3c6adf-39fb-4ba1-b39c-581d0600186a
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/df4bdd43-d708-4615-4cc1-1505be515327>
+  PrefabRemaps:
+    []
+  Name: Finial seat
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 4db2c898-c6da-4db8-59b6-5744e4aab94b
+- !<SceneObject/e86d16eb-50e8-453b-45f5-e638dd1cb4dc>
+  PrefabRemaps:
+    []
+  Name: ivory-baluster
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 100.000000, y: 100.000000, z: 100.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> 6ed63eea-7e50-4c3b-460c-c1bc29d6dec8
+  Components:
+    []
+- !<SceneObject/fd8fcbda-3bef-42fd-5d2d-72727c1511d3>
+  PrefabRemaps:
+    []
+  Name: Valve fitting.001
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 5.240000, z: 0.485000}
+    Rotation: {x: 90.000023, y: -0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 044b9a62-37f1-42ba-7c08-f214a5d8ce1a

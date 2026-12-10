@@ -1,0 +1,1600 @@
+- !<AssetImportMetadata/eb85ce3d-4c07-4530-8bc5-335fb1f1169d>
+  ImportedAssetIds:
+    .hidden/Dove feet and bill: !<reference> 758580b4-aa46-4669-9502-ef4100e6fedf
+    00bb30c77fe0a847: !<reference> a276b694-530e-4775-a6bc-a267d17e9251
+    01c6dbd76661c7f4: !<reference> f56cfee2-f300-4c38-b818-edc2a325810c
+    0432b985a164d87d: !<reference> 0419f729-7053-4d7c-b947-7174cc588710
+    0463b0bde07163af: !<reference> 105d1b74-bf69-4080-b7de-2a347ee82edf
+    0937d12fcc3fdbf4: !<reference> 3ebcc4e4-e341-455f-b584-a6c065b77ff1
+    0c342d8cb59f2c3f: !<reference> 24f61179-ca9f-401e-97c2-c4b131fd1236
+    0d87a7be0900fe2d: !<reference> 506fdf34-a2cd-490d-aebb-6e81c1b8e1ea
+    10312414416b7e82: !<reference> 4fc75fce-49b5-4ad3-a86b-7ac39dca4411
+    161a0be9e5c1ac5c: !<reference> edb08d36-434e-4374-a10d-5f55970bd9b4
+    16d1c30c54f26827: !<reference> 9d0653e1-5225-4f84-b9b2-88c592a7804e
+    1955bca873d4560d: !<reference> 13420c79-d807-47d5-808b-2fed16a4dd74
+    1a1a608f6fda0c3f: !<reference> c8035dd9-ea1a-4c87-9d18-c05453e3af5f
+    1f1d8db6b84c09ea: !<reference> 5d209bcc-92d0-4cc3-83de-baf44e8e6af2
+    23245f7bad37af76: !<reference> 56d67d8d-ea8b-4007-a4f1-eaddd9df9986
+    243fb2ddb341ecfb: !<reference> 42905131-d13e-4189-930b-1ac9d03b1b4d
+    25738738c79cf86f: !<reference> 958ee527-1e44-41f2-8d0a-0ef748b38bcc
+    26ba073d67b9d0dd: !<reference> 78a0b11f-ca0f-469d-b95c-037d21bd48be
+    28b7230381289f1a: !<reference> eee2de96-5a80-4caf-8c04-a730d168861f
+    2a0246c8a6c7f89f: !<reference> bd67686d-feeb-4aca-bef9-0e57b97dfc66
+    2a78d22ad89402c1: !<reference> df91001a-c5f1-48bd-8e1b-9f9109320bf6
+    2d300be16a7719e1: !<reference> 1c9cec5b-34ae-465b-ab26-756d4102db36
+    308534e787ab96fd: !<reference> 5dfa709f-ca8d-42b4-b03a-5f9efc14f937
+    31deb8536124c654: !<reference> 6b6f0277-e583-4660-8bdf-8812f6efd255
+    38978d6276296c34: !<reference> 10c0ee95-9c3f-4baa-99c8-4033a37bd93c
+    3a0b5cf1dacfde74: !<reference> 2e6a52f5-37cb-4a8a-87fc-87daac11d7f4
+    3d7fac36da117518: !<reference> 63eb38a9-96ef-40d0-8451-10610a3b94e8
+    3f156a49171b2b32: !<reference> 78c68c42-68d6-4a3a-8141-fbd824a86451
+    41bc341113e60258: !<reference> 21c7768e-d946-4a8c-ba5f-4d19f8b9ff63
+    463cbba48c11bebc: !<reference> ec3b6aa9-dc1e-46d1-850d-e2cb53b9019f
+    46ffee534be6b64e: !<reference> 5c63624b-888f-4f2a-895f-19f0f358ff0d
+    4881288fdd23cef1: !<reference> 44c23ebb-eefa-416d-a3da-ecd626f135aa
+    51d509558c95e00c: !<reference> 33c6ddf7-44f8-424c-9fef-3a65d699dd19
+    522e51f7a2e1bd06: !<reference> e92e41b4-f41a-465f-83ec-60cd80b0145e
+    555d4823a99e5765: !<reference> 36df9d65-c021-4154-85dd-dc1664b128f2
+    55a6a437a1d5df9f: !<reference> d0fb44ec-dc88-49f4-9b15-0e9235878b89
+    56e61a2b0bd65eb1: !<reference> 2e0b1a37-2260-49f0-ba21-a9787fff2a89
+    60f8795e642fe1a4: !<reference> 4623e379-8b46-4807-b607-643473bcd3c2
+    61cf9fb754cc2011: !<reference> 2ec51b9b-55fa-4c56-a2df-04d372219f57
+    64805372224fc3af: !<reference> 78c86a23-ad78-46ae-877f-215969a86fe1
+    657c264db4d38ac9: !<reference> 851a50ab-c6b1-4030-af3f-563d254ba594
+    67e14e3e5e93a8c4: !<reference> 508fa649-9bc0-493b-af3a-c2808d11f5cf
+    6f248ed20a9030c9: !<reference> de722784-e28b-4b18-9844-def4d8cb0089
+    7287fa33a0378b44: !<reference> 1a80cfe0-5398-4e10-9418-79dd40485f30
+    77c9d550faa84d01: !<reference> e3460b8d-cc60-4aff-bf88-c34df81dcf25
+    8016ef57471a8475: !<reference> 9942ff64-e056-48de-bc74-b6fa8b9c513a
+    8604556b082bde4f: !<reference> ebcee715-41c8-4de6-be2c-0a6eaa850d7e
+    88ab437fd121cc69: !<reference> 2f9636c6-6536-4da0-baa0-ef488c142631
+    88e4593a3080c305: !<reference> a81bc442-57f3-4cf7-a264-e8ee1c63ec9d
+    8e5c454b38750701: !<reference> 149befc4-436c-4f30-b350-ea48dd9a0a7a
+    90dcebc7612f022f: !<reference> 702aa686-f2c7-40fd-b9f2-1ef8e0e80872
+    9abfc908f19751c1: !<reference> 17c3f88d-2151-4f3d-aacc-6c473ddba13c
+    Materials/Dove feet and bill: !<reference> 0e348e2c-62ab-483c-b83e-49d274329ac4
+    Materials/Dove feet and bill|Dove feet and bill|GraphPassInfo: !<reference> cf28deda-7512-40d2-a7a8-8830bb64acf5
+    Materials/Grey lavender flight feathers: !<reference> 1bac2db4-a6cc-4ec8-a789-c024619fd733
+    Materials/Grey lavender flight feathers|Grey lavender flight feathers|GraphPassInfo: !<reference> 4723ee65-7865-474a-8985-502544b61a0d
+    Materials/Ivory feather edges: !<reference> 8a79a46f-f912-4a29-8332-8dcdbccf6bb2
+    Materials/Ivory feather edges|Ivory feather edges|GraphPassInfo: !<reference> 6923528d-35e5-4365-9b91-967d352412f5
+    Materials/Porcelain: !<reference> df67e1c2-66c9-4169-88ba-d2654cf29e2c
+    Materials/Porcelain|Porcelain|GraphPassInfo: !<reference> 05e8fa35-7fc1-45df-86e2-cdac45ee1ab7
+    Materials/Umber pupil: !<reference> 464de0d6-da01-40cf-9229-8b5bcb55a336
+    Materials/Umber pupil|Umber pupil|GraphPassInfo: !<reference> 6c2438f5-9dc5-4aeb-83e9-b0a29813d6c2
+    Meshes/Bent claw: !<reference> e841e5f1-d2cc-488f-8ed8-8c6bade4c21a
+    Meshes/Bent claw.001: !<reference> fdd8de64-a4b9-4be4-b336-d65688c1bcb9
+    Meshes/Bent claw.002: !<reference> 96970ddf-6b94-4e95-bb42-5362292314f8
+    Meshes/Bent claw.003: !<reference> 39781a72-de41-4bad-b308-9998c8edc677
+    Meshes/Bent claw.004: !<reference> 3ed5101c-8cfd-4ef9-ae5b-161cf9add6f6
+    Meshes/Bent claw.005: !<reference> 1726a943-0558-4767-9009-0994e807a70e
+    Meshes/Cone.004: !<reference> e44178c0-4ec0-4679-b2b0-7ea01a6726f9
+    Meshes/Cone.005: !<reference> dc01b4ac-cfc7-4cde-902e-555fdeefe308
+    Meshes/Cone.006: !<reference> b1df174f-d3c4-4c64-8e84-7e369a775dde
+    Meshes/Cube.007: !<reference> 801fe23d-2dfb-4e04-aff2-fe379614592a
+    Meshes/Sphere.047: !<reference> b6eb0bd7-6bb5-4b81-a25f-bd09782af27c
+    Meshes/Sphere.048: !<reference> 5621d191-670c-4db2-8a8e-af5749dc136f
+    Meshes/Sphere.049: !<reference> 270ab1a0-8e31-4243-ac2f-9057b5a3269d
+    Meshes/Sphere.050: !<reference> 0af7f260-d2a4-4699-829c-f2d46f01dd09
+    Meshes/Sphere.051: !<reference> 868d0f69-1e85-4e06-94cf-60c86cb4fd48
+    Meshes/Sphere.052: !<reference> 375c3fd7-e67a-4290-9226-90c9bffcf07c
+    Meshes/Sphere.053: !<reference> e4a859b3-46f2-454a-ad6f-30d6307b0787
+    Meshes/Sphere.054: !<reference> c4c8cd3c-d7db-4bc0-abb3-1a91cc134047
+    Meshes/Sphere.055: !<reference> 6a979d0a-fffb-441b-afd9-7bf0e2e03634
+    Meshes/Sphere.056: !<reference> 101e8348-e672-4e02-920c-a8c7d0bd217d
+    Meshes/Sphere.057: !<reference> 32747fa4-3967-4824-8ee5-39281a705703
+    Meshes/Sphere.058: !<reference> 1cb9d7c1-ea1e-4d48-91e0-c780febaec7b
+    Meshes/Sphere.059: !<reference> 7d2f9c31-a8d5-4857-8771-c1c90b7ba3f1
+    Meshes/Sphere.060: !<reference> 2c149d1b-9ea4-4102-b09f-059573f1fb99
+    Meshes/Sphere.061: !<reference> 259f2da2-c0a3-4462-bac4-b179caaecaf8
+    Meshes/Sphere.062: !<reference> 806c2820-1bb5-4b82-a540-b324abc3691d
+    Meshes/Sphere.063: !<reference> 55ca806b-8a6a-401e-9a91-f846ffe27be6
+    Meshes/Sphere.064: !<reference> 6971fa15-b55d-41ce-9d03-6b4f977bf83e
+    Meshes/Sphere.065: !<reference> a4e998fb-4247-4187-b0c1-931ba5e7ead9
+    Meshes/Sphere.066: !<reference> 271e857c-3d5c-4947-8c3f-316d83be387b
+    Meshes/Sphere.067: !<reference> 62c74dad-b124-41c7-9d8a-fa7d807afe3d
+    Meshes/Sphere.068: !<reference> d9577131-0dba-4129-a5a0-8c82e4a15c80
+    Meshes/Sphere.069: !<reference> 15a277dd-b07a-4050-aabd-624e6d1f6bc2
+    Meshes/Sphere.070: !<reference> b1da956f-0cfe-49e5-91dc-66ddeb89632f
+    Meshes/Sphere.071: !<reference> 55362f5b-f2ed-48d5-bf98-492d0758690a
+    Meshes/Sphere.072: !<reference> 46ff0ad9-9b7f-4158-a0e1-c33641416f5a
+    Meshes/Sphere.073: !<reference> 3ede0c1a-2d71-46a8-92fd-3f518478ca31
+    Meshes/Sphere.074: !<reference> 8bc0bd47-d971-43ac-ace2-42561e244cc0
+    Scene: !<reference> bb48345e-39de-4a3b-be2d-2193d40d9f68
+    Textures/porcelain: !<reference> 4d653db3-41d5-4b4d-ad86-98415cd6a7ef
+    a75dc71b251de04e: !<reference> f146e3ba-da3c-4319-8d88-c70d115fdcab
+    a94cfa6a8e7a95e5: !<reference> 1c89ae37-3fc0-4fe9-8bdd-26d3acd052ae
+    a9c4cda5cea9ee92: !<reference> c75c0073-acfd-44ab-a912-f83613ffd47e
+    af3ec3b65861be10: !<reference> a4d188fa-eeca-49d1-a562-084bc0540a0c
+    b0eeccd338fae55d: !<reference> ba1dcb55-b171-416a-b2ac-7ec3bbb11b71
+    b1387f380adb3941: !<reference> ecd11246-6dc8-410f-9d05-dc00ab3f8173
+    b3a5996febb710ab: !<reference> e8b207f5-dc3e-4452-b33c-14ff6de92f8d
+    ba2d402b4b197d79: !<reference> 15aa36ae-f991-4427-8591-40e48b82cffc
+    bc0f8b19bb081bb3: !<reference> 85fe89ad-a688-483b-8dbf-344aca74c0f1
+    c2c29873eca16c68: !<reference> c8de5a05-6622-4e1b-aefa-097766e6455a
+    c42865cc62183110: !<reference> a41e3c6e-b9fb-436c-a3b2-9952d2f2b1f0
+    c5256f79a78591d2: !<reference> 2bd4068f-ed2c-4657-b1de-11e349bd81fd
+    c659677b6f379473: !<reference> fbf4e47f-6da7-463d-a738-f213dd6a7e1c
+    c85214e5721d1704: !<reference> cc3db28a-ab87-402e-b1af-96301918e20f
+    c9e4a9daf65a5877: !<reference> fd3352fc-6b3d-4395-b5e5-b57c4ece19ac
+    cbb91bad30270b45: !<reference> d483ffc3-c80e-49ad-b67b-04914930c652
+    cc231fbbe5c8f384: !<reference> 2984c67e-a567-4728-a3c9-ca6fd488c7a3
+    ccaf266366ce4ed2: !<reference> 154dcab5-d875-4f36-acf3-7cf5a140ace4
+    cf22283f1b7cd178: !<reference> a05e577c-02df-4231-ae18-31973097758c
+    d03c32c95c11d285: !<reference> c451fd97-0c0e-4957-9469-8381e20d3539
+    d2a6a368fb225e60: !<reference> e51a86c8-27b5-49a7-9ea0-4978b366dde0
+    d410479a9f95e6ae: !<reference> fc895950-a8c6-4fdc-b1c9-211a8136ce6e
+    d616b4e423200389: !<reference> fd420d97-4759-4b30-9068-ca6a97201c98
+    e6cb3766f9e1a9b5: !<reference> a17fd79b-95cb-4400-8536-3722d3b064a5
+    ee6150ca44e82cbb: !<reference> 19882951-e9af-402f-aaad-26dc658b976d
+    f5377b4a0393df09: !<reference> 5ab6250c-8336-4a4f-bcc8-365f50088c1a
+    f5b4e92ab36ca45b: !<reference> 7544c6fb-d130-4e1d-b5d3-4a70c49bf264
+    f6df5c3792936719: !<reference> c9f18eaf-48f8-4876-a8dc-625db93c142f
+    f7d2f21e83bbbb31: !<reference> fff1fbc6-73cf-461e-b6be-8c18ae0ec3e5
+  ImporterName: GltfImporter
+  PrimaryAsset: !<reference> bb48345e-39de-4a3b-be2d-2193d40d9f68
+  PackageType: LegacyPackage
+  LegacyPackagePolicy: CanBeUnpackedTransparent
+  ExtraData:
+    {}
+  AssetDataMap:
+    Scene: !<own> 043d6c55-3dfb-4940-b557-5414c9dd93b9
+  DependentFiles:
+    []
+  ImporterSettings: !<GltfImporterSettings>
+    UseLegacyImporter: false
+    WithMaterials: true
+    NamingConvention: ByCategorySanitizeV2
+    PersistentIdGenerationAlgorithm: DescriptorBasedV2
+    AnimationCurveOptimization: true
+    CustomAnimationSamplingRate: 30.000000
+    ImportVertexColor: true
+    ImportTangents: true
+    ImportMorphTargetAnimation: true
+    ConvertMetersToCentimeters: true
+    RegenerateTangents: false
+    OptimizeMesh: true
+  CompressionSettings: !<ComplexCompressionSettings>
+    Presets:
+      None Compression: !<FileCompressionSettings>
+        {}
+      Performance Compression: !<PerformanceCompressionSettings>
+        Level: Medium
+        Mipmap: false
+    ExtensionMappings:
+      mesh: None Compression
+      png: Performance Compression
+    Overrides:
+      {}
+- !<SceneObject/0419f729-7053-4d7c-46b8-8e8b33a778ef>
+  PrefabRemaps:
+    []
+  Name: Fan tail.003
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: -1.130000, y: 0.960000, z: -0.100000}
+    Rotation: {x: 3.050047, y: 4.510407, z: 34.120140}
+    Scale: {x: 0.800000, y: 0.105000, z: 0.095000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 2984c67e-a567-4728-5c36-35902b77385c
+- !<ObjectPrefabAssetData/043d6c55-3dfb-4940-b557-5414c9dd93b9>
+  Prototype: !<ObjectOwner/9eb05e3b-0ea8-4c4d-8aec-3c444bd4b846>
+    PackagePath: ""
+    objects:
+      - !<own> 78a0b11f-ca0f-469d-46a3-fc82de42b741
+- !<RenderMeshVisual/105d1b74-bf69-4080-4821-d5cb8117d120>
+  PrefabRemaps:
+    []
+  Name: Cube.007
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 8a79a46f-f912-4a29-8332-8dcdbccf6bb2
+  Mesh: !<reference> 801fe23d-2dfb-4e04-aff2-fe379614592a
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/10c0ee95-9c3f-4baa-6637-bfcc5c8426c3>
+  PrefabRemaps:
+    []
+  Name: Fan tail.002
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: -1.130000, y: 0.960000, z: 0.000000}
+    Rotation: {x: 0.000000, y: -0.000000, z: 34.000000}
+    Scale: {x: 0.800000, y: 0.105000, z: 0.095000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> fff1fbc6-73cf-461e-4941-73e751f13c1a
+- !<SceneObject/13420c79-d807-47d5-7f74-d012e95b228b>
+  PrefabRemaps:
+    []
+  Name: Overlapping flight feather.012
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: -0.985000, y: 1.215000, z: -0.440000}
+    Rotation: {x: 0.000000, y: -0.000000, z: 28.000000}
+    Scale: {x: 0.580000, y: 0.130000, z: 0.080000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 154dcab5-d875-4f36-530c-830a5ebf531b
+- !<SceneObject/149befc4-436c-4f30-4caf-15b72265f585>
+  PrefabRemaps:
+    []
+  Name: Overlapping flight feather.005
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: -0.985000, y: 1.215000, z: 0.440000}
+    Rotation: {x: 0.000000, y: -0.000000, z: 28.000000}
+    Scale: {x: 0.580000, y: 0.130000, z: 0.080000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 506fdf34-a2cd-490d-5144-917e3e471e15
+- !<RenderMeshVisual/154dcab5-d875-4f36-530c-830a5ebf531b>
+  PrefabRemaps:
+    []
+  Name: Sphere.068
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 1bac2db4-a6cc-4ec8-a789-c024619fd733
+  Mesh: !<reference> d9577131-0dba-4129-a5a0-8c82e4a15c80
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/15aa36ae-f991-4427-7a6e-bf1b747d3003>
+  PrefabRemaps:
+    []
+  Name: Overlapping flight feather.006
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: -1.106000, y: 1.120000, z: 0.416000}
+    Rotation: {x: 0.000000, y: -0.000000, z: 28.000000}
+    Scale: {x: 0.612000, y: 0.130000, z: 0.080000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> c8035dd9-ea1a-4c87-62e7-3fabac1c50a0
+- !<RenderMeshVisual/17c3f88d-2151-4f3d-5533-93b8c2245ec3>
+  PrefabRemaps:
+    []
+  Name: Sphere.067
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 1bac2db4-a6cc-4ec8-a789-c024619fd733
+  Mesh: !<reference> 62c74dad-b124-41c7-9d8a-fa7d807afe3d
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/19882951-e9af-402f-5552-d9239a746892>
+  PrefabRemaps:
+    []
+  Name: Bill
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 1.255000, y: 2.085000, z: 0.031000}
+    Rotation: {x: 99.689034, y: 89.720238, z: 0.000754}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 2e6a52f5-37cb-4a8a-7803-782553ee280b
+- !<SceneObject/1a80cfe0-5398-4e10-6be7-8622bfb7a0cf>
+  PrefabRemaps:
+    []
+  Name: Fan tail.004
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: -1.130000, y: 0.960000, z: -0.200000}
+    Rotation: {x: 6.138218, y: 9.007930, z: 34.483974}
+    Scale: {x: 0.800000, y: 0.105000, z: 0.095000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 508fa649-9bc0-493b-50c5-3d7f72ee0a30
+- !<RenderMeshVisual/1c89ae37-3fc0-4fe9-7422-d92c532fad51>
+  PrefabRemaps:
+    []
+  Name: Sphere.048
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> df67e1c2-66c9-4169-88ba-d2654cf29e2c
+  Mesh: !<reference> 5621d191-670c-4db2-8a8e-af5749dc136f
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<RenderMeshVisual/1c9cec5b-34ae-465b-54d9-8a92befd24c9>
+  PrefabRemaps:
+    []
+  Name: Sphere.047
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> df67e1c2-66c9-4169-88ba-d2654cf29e2c
+  Mesh: !<reference> b6eb0bd7-6bb5-4b81-a25f-bd09782af27c
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<RenderMeshVisual/21c7768e-d946-4a8c-45a0-b2e60746009c>
+  PrefabRemaps:
+    []
+  Name: Sphere.070
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 1bac2db4-a6cc-4ec8-a789-c024619fd733
+  Mesh: !<reference> b1da956f-0cfe-49e5-91dc-66ddeb89632f
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/24f61179-ca9f-401e-683d-3b4ece02edc9>
+  PrefabRemaps:
+    []
+  Name: Bent claw.002
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 78c86a23-ad78-46ae-7880-dea69657901e
+- !<RenderMeshVisual/2984c67e-a567-4728-5c36-35902b77385c>
+  PrefabRemaps:
+    []
+  Name: Sphere.073
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 1bac2db4-a6cc-4ec8-a789-c024619fd733
+  Mesh: !<reference> 3ede0c1a-2d71-46a8-92fd-3f518478ca31
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/2bd4068f-ed2c-4657-4e21-ee1cb6427e02>
+  PrefabRemaps:
+    []
+  Name: Bent claw
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> c451fd97-0c0e-4957-6b96-7c7e1df2cac6
+- !<RenderMeshVisual/2e0b1a37-2260-49f0-45de-56878000d576>
+  PrefabRemaps:
+    []
+  Name: Sphere.049
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> df67e1c2-66c9-4169-88ba-d2654cf29e2c
+  Mesh: !<reference> 270ab1a0-8e31-4243-ac2f-9057b5a3269d
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<RenderMeshVisual/2e6a52f5-37cb-4a8a-7803-782553ee280b>
+  PrefabRemaps:
+    []
+  Name: Cone.004
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 0e348e2c-62ab-483c-b83e-49d274329ac4
+  Mesh: !<reference> e44178c0-4ec0-4679-b2b0-7ea01a6726f9
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/2ec51b9b-55fa-4c56-5d20-fb2c8dde60a8>
+  PrefabRemaps:
+    []
+  Name: Overlapping flight feather.013
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: -1.106000, y: 1.120000, z: -0.416000}
+    Rotation: {x: 0.000000, y: -0.000000, z: 28.000000}
+    Scale: {x: 0.612000, y: 0.130000, z: 0.080000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 4623e379-8b46-4807-49f8-9bcb8c432c3d
+- !<SceneObject/2f9636c6-6536-4da0-455f-10b773ebd9ce>
+  PrefabRemaps:
+    []
+  Name: Scenes
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> 851a50ab-c6b1-4030-50c0-a9c2dab45a6b
+  Components:
+    []
+- !<SceneObject/33c6ddf7-44f8-424c-6010-c59a296622e6>
+  PrefabRemaps:
+    []
+  Name: Lower leg
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: -0.120000, y: 0.570000, z: 0.050000}
+    Rotation: {x: 169.237305, y: 80.537682, z: 0.000042}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 5c63624b-888f-4f2a-76a0-e60f0ca700f2
+- !<RenderMeshVisual/36df9d65-c021-4154-7a22-23e99b4ed70d>
+  PrefabRemaps:
+    []
+  Name: Bent claw.005
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 0e348e2c-62ab-483c-b83e-49d274329ac4
+  Mesh: !<reference> 1726a943-0558-4767-9009-0994e807a70e
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<RenderMeshVisual/3ebcc4e4-e341-455f-4a7b-593f9a48800e>
+  PrefabRemaps:
+    []
+  Name: Bent claw.004
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 0e348e2c-62ab-483c-b83e-49d274329ac4
+  Mesh: !<reference> 3ed5101c-8cfd-4ef9-ae5b-161cf9add6f6
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<RenderMeshVisual/42905131-d13e-4189-6cf4-e5362fc4e4b2>
+  PrefabRemaps:
+    []
+  Name: Sphere.062
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> df67e1c2-66c9-4169-88ba-d2654cf29e2c
+  Mesh: !<reference> 806c2820-1bb5-4b82-a540-b324abc3691d
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<RenderMeshVisual/44c23ebb-eefa-416d-5c25-1329d90eca55>
+  PrefabRemaps:
+    []
+  Name: Sphere.071
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 1bac2db4-a6cc-4ec8-a789-c024619fd733
+  Mesh: !<reference> 55362f5b-f2ed-48d5-bf98-492d0758690a
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<RenderMeshVisual/4623e379-8b46-4807-49f8-9bcb8c432c3d>
+  PrefabRemaps:
+    []
+  Name: Sphere.069
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 1bac2db4-a6cc-4ec8-a789-c024619fd733
+  Mesh: !<reference> 15a277dd-b07a-4050-aabd-624e6d1f6bc2
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<RenderMeshVisual/4fc75fce-49b5-4ad3-5794-853c6235bbee>
+  PrefabRemaps:
+    []
+  Name: Sphere.065
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 8a79a46f-f912-4a29-8332-8dcdbccf6bb2
+  Mesh: !<reference> a4e998fb-4247-4187-b0c1-931ba5e7ead9
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<RenderMeshVisual/506fdf34-a2cd-490d-5144-917e3e471e15>
+  PrefabRemaps:
+    []
+  Name: Sphere.058
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 1bac2db4-a6cc-4ec8-a789-c024619fd733
+  Mesh: !<reference> 1cb9d7c1-ea1e-4d48-91e0-c780febaec7b
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<RenderMeshVisual/508fa649-9bc0-493b-50c5-3d7f72ee0a30>
+  PrefabRemaps:
+    []
+  Name: Sphere.074
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 1bac2db4-a6cc-4ec8-a789-c024619fd733
+  Mesh: !<reference> 8bc0bd47-d971-43ac-ace2-42561e244cc0
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<RenderMeshVisual/56d67d8d-ea8b-4007-5b0e-152226206679>
+  PrefabRemaps:
+    []
+  Name: Sphere.054
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 8a79a46f-f912-4a29-8332-8dcdbccf6bb2
+  Mesh: !<reference> c4c8cd3c-d7db-4bc0-abb3-1a91cc134047
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<RenderMeshVisual/5ab6250c-8336-4a4f-4337-c9a0aff773e5>
+  PrefabRemaps:
+    []
+  Name: Sphere.051
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 8a79a46f-f912-4a29-8332-8dcdbccf6bb2
+  Mesh: !<reference> 868d0f69-1e85-4e06-94cf-60c86cb4fd48
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<RenderMeshVisual/5c63624b-888f-4f2a-76a0-e60f0ca700f2>
+  PrefabRemaps:
+    []
+  Name: Cone.005
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 0e348e2c-62ab-483c-b83e-49d274329ac4
+  Mesh: !<reference> dc01b4ac-cfc7-4cde-902e-555fdeefe308
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<RenderMeshVisual/5d209bcc-92d0-4cc3-7c21-450bb171950d>
+  PrefabRemaps:
+    []
+  Name: Sphere.057
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 1bac2db4-a6cc-4ec8-a789-c024619fd733
+  Mesh: !<reference> 32747fa4-3967-4824-8ee5-39281a705703
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/5dfa709f-ca8d-42b4-4fc5-a06103eb06c8>
+  PrefabRemaps:
+    []
+  Name: Bent claw.003
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> a17fd79b-95cb-4400-7ac9-c8dd2c4f9b5a
+- !<SceneObject/63eb38a9-96ef-40d0-7bae-ef9ef5c46b17>
+  PrefabRemaps:
+    []
+  Name: Overlapping flight feather
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: -0.380000, y: 1.690000, z: 0.560000}
+    Rotation: {x: 0.000000, y: -0.000000, z: 28.000000}
+    Scale: {x: 0.420000, y: 0.130000, z: 0.080000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> ebcee715-41c8-4de6-41d3-f591557af281
+- !<RenderMeshVisual/6b6f0277-e583-4660-7420-77ed09102daa>
+  PrefabRemaps:
+    []
+  Name: Sphere.050
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 464de0d6-da01-40cf-9229-8b5bcb55a336
+  Mesh: !<reference> 0af7f260-d2a4-4699-829c-f2d46f01dd09
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/702aa686-f2c7-40fd-460d-e1071f17f78d>
+  PrefabRemaps:
+    []
+  Name: Overlapping flight feather.008
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: -0.501000, y: 1.595000, z: -0.536000}
+    Rotation: {x: 0.000000, y: -0.000000, z: 28.000000}
+    Scale: {x: 0.452000, y: 0.130000, z: 0.080000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> f146e3ba-da3c-4319-7277-38f2eea02354
+- !<RenderMeshVisual/7544c6fb-d130-4e1d-4a2c-b58f3b640d9b>
+  PrefabRemaps:
+    []
+  Name: Sphere.052
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> df67e1c2-66c9-4169-88ba-d2654cf29e2c
+  Mesh: !<reference> 375c3fd7-e67a-4290-9226-90c9bffcf07c
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/78a0b11f-ca0f-469d-46a3-fc82de42b741>
+  PrefabRemaps:
+    []
+  Name: ivory-dove3d
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 100.000000, y: 100.000000, z: 100.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> 2f9636c6-6536-4da0-455f-10b773ebd9ce
+  Components:
+    []
+- !<SceneObject/78c68c42-68d6-4a3a-7ebe-0427db579bae>
+  PrefabRemaps:
+    []
+  Name: Shoulder joining neck
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.520000, y: 1.790000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 0.470000, y: 0.700000, z: 0.430000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 1c89ae37-3fc0-4fe9-7422-d92c532fad51
+- !<RenderMeshVisual/78c86a23-ad78-46ae-7880-dea69657901e>
+  PrefabRemaps:
+    []
+  Name: Bent claw.002
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 0e348e2c-62ab-483c-b83e-49d274329ac4
+  Mesh: !<reference> 96970ddf-6b94-4e95-bb42-5362292314f8
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/851a50ab-c6b1-4030-50c0-a9c2dab45a6b>
+  PrefabRemaps:
+    []
+  Name: Scene
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> 9942ff64-e056-48de-438b-49057463aec5
+  Components:
+    []
+- !<SceneObject/85fe89ad-a688-483b-7240-cbb5358b3f0e>
+  PrefabRemaps:
+    []
+  Name: Eye catchlight.001
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.960000, y: 2.280000, z: -0.319000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 0.018000, y: 0.018000, z: 0.012000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> edb08d36-434e-4374-5ef2-a0aa68f4264b
+- !<SceneObject/958ee527-1e44-41f2-72f5-f108b74c7433>
+  PrefabRemaps:
+    []
+  Name: Eye
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.940000, y: 2.260000, z: 0.290000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 0.075000, y: 0.075000, z: 0.032000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 6b6f0277-e583-4660-7420-77ed09102daa
+- !<SceneObject/9942ff64-e056-48de-438b-49057463aec5>
+  PrefabRemaps:
+    []
+  Name: Ivory dove
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 0.010000, y: 0.010000, z: 0.010000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> 2bd4068f-ed2c-4657-4e21-ee1cb6427e02
+    - !<own> a276b694-530e-4775-5943-5d982e816dae
+    - !<own> 24f61179-ca9f-401e-683d-3b4ece02edc9
+    - !<own> 5dfa709f-ca8d-42b4-4fc5-a06103eb06c8
+    - !<own> a41e3c6e-b9fb-436c-5c4d-66ad2d0d4e0f
+    - !<own> de722784-e28b-4b18-67bb-210b2734ff76
+    - !<own> 19882951-e9af-402f-5552-d9239a746892
+    - !<own> cc3db28a-ab87-402e-4e50-69cfe6e71df0
+    - !<own> 958ee527-1e44-41f2-72f5-f108b74c7433
+    - !<own> eee2de96-5a80-4caf-73fb-58cf2e9779e0
+    - !<own> 85fe89ad-a688-483b-7240-cbb5358b3f0e
+    - !<own> d0fb44ec-dc88-49f4-64ea-f16dca787476
+    - !<own> ec3b6aa9-dc1e-46d1-7af2-1d34ac46fe60
+    - !<own> bd67686d-feeb-4aca-4106-f1a846820399
+    - !<own> 10c0ee95-9c3f-4baa-6637-bfcc5c8426c3
+    - !<own> 0419f729-7053-4d7c-46b8-8e8b33a778ef
+    - !<own> 1a80cfe0-5398-4e10-6be7-8622bfb7a0cf
+    - !<own> e8b207f5-dc3e-4452-4cc3-eb009216d072
+    - !<own> c8de5a05-6622-4e1b-5105-f6889919baa5
+    - !<own> fbf4e47f-6da7-463d-58c7-0dec229581e3
+    - !<own> 33c6ddf7-44f8-424c-6010-c59a296622e6
+    - !<own> fd3352fc-6b3d-4395-4a1a-4a83b131e653
+    - !<own> 63eb38a9-96ef-40d0-7bae-ef9ef5c46b17
+    - !<own> fc895950-a8c6-4fdc-4e36-dee57ec93191
+    - !<own> 9d0653e1-5225-4f84-464d-773a6d587fb1
+    - !<own> e51a86c8-27b5-49a7-615f-b6874c99221f
+    - !<own> df91001a-c5f1-48bd-71e4-606ef6cdf409
+    - !<own> 149befc4-436c-4f30-4caf-15b72265f585
+    - !<own> 15aa36ae-f991-4427-7a6e-bf1b747d3003
+    - !<own> ba1dcb55-b171-416a-4d53-813c444ee48e
+    - !<own> 702aa686-f2c7-40fd-460d-e1071f17f78d
+    - !<own> a81bc442-57f3-4cf7-5d9b-1711e39c1362
+    - !<own> c9f18eaf-48f8-4876-5723-9da246c3ebd0
+    - !<own> c75c0073-acfd-44ab-56ed-07c9ec002b81
+    - !<own> 13420c79-d807-47d5-7f74-d012e95b228b
+    - !<own> 2ec51b9b-55fa-4c56-5d20-fb2c8dde60a8
+    - !<own> a05e577c-02df-4231-51e7-ce68cf688a73
+    - !<own> 78c68c42-68d6-4a3a-7ebe-0427db579bae
+  Components:
+    []
+- !<SceneObject/9d0653e1-5225-4f84-464d-773a6d587fb1>
+  PrefabRemaps:
+    []
+  Name: Overlapping flight feather.002
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: -0.622000, y: 1.500000, z: 0.512000}
+    Rotation: {x: 0.000000, y: -0.000000, z: 28.000000}
+    Scale: {x: 0.484000, y: 0.130000, z: 0.080000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> e92e41b4-f41a-465f-7c13-9f327f4feba1
+- !<SceneObject/a05e577c-02df-4231-51e7-ce68cf688a73>
+  PrefabRemaps:
+    []
+  Name: Pale rounded breast
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: -0.120000, y: 1.470000, z: 0.000000}
+    Rotation: {x: 0.000000, y: -0.000000, z: 24.000000}
+    Scale: {x: 1.170000, y: 0.730000, z: 0.540000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 1c9cec5b-34ae-465b-54d9-8a92befd24c9
+- !<RenderMeshVisual/a17fd79b-95cb-4400-7ac9-c8dd2c4f9b5a>
+  PrefabRemaps:
+    []
+  Name: Bent claw.003
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 0e348e2c-62ab-483c-b83e-49d274329ac4
+  Mesh: !<reference> 39781a72-de41-4bad-b308-9998c8edc677
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/a276b694-530e-4775-5943-5d982e816dae>
+  PrefabRemaps:
+    []
+  Name: Bent claw.001
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> ecd11246-6dc8-410f-62fa-23ff54c07e8c
+- !<SceneObject/a41e3c6e-b9fb-436c-5c4d-66ad2d0d4e0f>
+  PrefabRemaps:
+    []
+  Name: Bent claw.004
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 3ebcc4e4-e341-455f-4a7b-593f9a48800e
+- !<RenderMeshVisual/a4d188fa-eeca-49d1-5a9d-f7b43fabf5f3>
+  PrefabRemaps:
+    []
+  Name: Sphere.056
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 8a79a46f-f912-4a29-8332-8dcdbccf6bb2
+  Mesh: !<reference> 101e8348-e672-4e02-920c-a8c7d0bd217d
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/a81bc442-57f3-4cf7-5d9b-1711e39c1362>
+  PrefabRemaps:
+    []
+  Name: Overlapping flight feather.009
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: -0.622000, y: 1.500000, z: -0.512000}
+    Rotation: {x: 0.000000, y: -0.000000, z: 28.000000}
+    Scale: {x: 0.484000, y: 0.130000, z: 0.080000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 4fc75fce-49b5-4ad3-5794-853c6235bbee
+- !<SceneObject/ba1dcb55-b171-416a-4d53-813c444ee48e>
+  PrefabRemaps:
+    []
+  Name: Overlapping flight feather.007
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: -0.380000, y: 1.690000, z: -0.560000}
+    Rotation: {x: 0.000000, y: -0.000000, z: 28.000000}
+    Scale: {x: 0.420000, y: 0.130000, z: 0.080000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> e3460b8d-cc60-4aff-4077-3cb207e230da
+- !<SceneObject/bd67686d-feeb-4aca-4106-f1a846820399>
+  PrefabRemaps:
+    []
+  Name: Fan tail.001
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: -1.130000, y: 0.960000, z: 0.100000}
+    Rotation: {x: -3.050047, y: -4.510407, z: 34.120140}
+    Scale: {x: 0.800000, y: 0.105000, z: 0.095000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 44c23ebb-eefa-416d-5c25-1329d90eca55
+- !<RenderMeshVisual/c451fd97-0c0e-4957-6b96-7c7e1df2cac6>
+  PrefabRemaps:
+    []
+  Name: Bent claw
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 0e348e2c-62ab-483c-b83e-49d274329ac4
+  Mesh: !<reference> e841e5f1-d2cc-488f-8ed8-8c6bade4c21a
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/c75c0073-acfd-44ab-56ed-07c9ec002b81>
+  PrefabRemaps:
+    []
+  Name: Overlapping flight feather.011
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: -0.864000, y: 1.310000, z: -0.464000}
+    Rotation: {x: 0.000000, y: -0.000000, z: 28.000000}
+    Scale: {x: 0.548000, y: 0.130000, z: 0.080000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 17c3f88d-2151-4f3d-5533-93b8c2245ec3
+- !<RenderMeshVisual/c8035dd9-ea1a-4c87-62e7-3fabac1c50a0>
+  PrefabRemaps:
+    []
+  Name: Sphere.059
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 1bac2db4-a6cc-4ec8-a789-c024619fd733
+  Mesh: !<reference> 7d2f9c31-a8d5-4857-8771-c1c90b7ba3f1
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/c8de5a05-6622-4e1b-5105-f6889919baa5>
+  PrefabRemaps:
+    []
+  Name: Folded wing.001
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: -0.320000, y: 1.620000, z: -0.370000}
+    Rotation: {x: 0.000000, y: -0.000000, z: 22.000000}
+    Scale: {x: 0.830000, y: 0.390000, z: 0.270000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 42905131-d13e-4189-6cf4-e5362fc4e4b2
+- !<SceneObject/c9f18eaf-48f8-4876-5723-9da246c3ebd0>
+  PrefabRemaps:
+    []
+  Name: Overlapping flight feather.010
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: -0.743000, y: 1.405000, z: -0.488000}
+    Rotation: {x: 0.000000, y: -0.000000, z: 28.000000}
+    Scale: {x: 0.516000, y: 0.130000, z: 0.080000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> d483ffc3-c80e-49ad-4984-fb6eb6cf39ad
+- !<SceneObject/cc3db28a-ab87-402e-4e50-69cfe6e71df0>
+  PrefabRemaps:
+    []
+  Name: Cere
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 1.080000, y: 2.160000, z: 0.022000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 105d1b74-bf69-4080-4821-d5cb8117d120
+- !<SceneObject/d0fb44ec-dc88-49f4-64ea-f16dca787476>
+  PrefabRemaps:
+    []
+  Name: Eye.001
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.940000, y: 2.260000, z: -0.290000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 0.075000, y: 0.075000, z: 0.032000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> f56cfee2-f300-4c38-47e7-123d5cda7ef3
+- !<RenderMeshVisual/d483ffc3-c80e-49ad-4984-fb6eb6cf39ad>
+  PrefabRemaps:
+    []
+  Name: Sphere.066
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 8a79a46f-f912-4a29-8332-8dcdbccf6bb2
+  Mesh: !<reference> 271e857c-3d5c-4947-8c3f-316d83be387b
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/de722784-e28b-4b18-67bb-210b2734ff76>
+  PrefabRemaps:
+    []
+  Name: Bent claw.005
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 36df9d65-c021-4154-7a22-23e99b4ed70d
+- !<SceneObject/df91001a-c5f1-48bd-71e4-606ef6cdf409>
+  PrefabRemaps:
+    []
+  Name: Overlapping flight feather.004
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: -0.864000, y: 1.310000, z: 0.464000}
+    Rotation: {x: 0.000000, y: -0.000000, z: 28.000000}
+    Scale: {x: 0.548000, y: 0.130000, z: 0.080000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 5d209bcc-92d0-4cc3-7c21-450bb171950d
+- !<RenderMeshVisual/e3460b8d-cc60-4aff-4077-3cb207e230da>
+  PrefabRemaps:
+    []
+  Name: Sphere.063
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 8a79a46f-f912-4a29-8332-8dcdbccf6bb2
+  Mesh: !<reference> 55ca806b-8a6a-401e-9a91-f846ffe27be6
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/e51a86c8-27b5-49a7-615f-b6874c99221f>
+  PrefabRemaps:
+    []
+  Name: Overlapping flight feather.003
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: -0.743000, y: 1.405000, z: 0.488000}
+    Rotation: {x: 0.000000, y: -0.000000, z: 28.000000}
+    Scale: {x: 0.516000, y: 0.130000, z: 0.080000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> a4d188fa-eeca-49d1-5a9d-f7b43fabf5f3
+- !<SceneObject/e8b207f5-dc3e-4452-4cc3-eb009216d072>
+  PrefabRemaps:
+    []
+  Name: Folded wing
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: -0.320000, y: 1.620000, z: 0.370000}
+    Rotation: {x: 0.000000, y: -0.000000, z: 22.000000}
+    Scale: {x: 0.830000, y: 0.390000, z: 0.270000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 7544c6fb-d130-4e1d-4a2c-b58f3b640d9b
+- !<RenderMeshVisual/e92e41b4-f41a-465f-7c13-9f327f4feba1>
+  PrefabRemaps:
+    []
+  Name: Sphere.055
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 8a79a46f-f912-4a29-8332-8dcdbccf6bb2
+  Mesh: !<reference> 6a979d0a-fffb-441b-afd9-7bf0e2e03634
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<RenderMeshVisual/ebcee715-41c8-4de6-41d3-f591557af281>
+  PrefabRemaps:
+    []
+  Name: Sphere.053
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 8a79a46f-f912-4a29-8332-8dcdbccf6bb2
+  Mesh: !<reference> e4a859b3-46f2-454a-ad6f-30d6307b0787
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/ec3b6aa9-dc1e-46d1-7af2-1d34ac46fe60>
+  PrefabRemaps:
+    []
+  Name: Fan tail
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: -1.130000, y: 0.960000, z: 0.200000}
+    Rotation: {x: -6.138218, y: -9.007930, z: 34.483974}
+    Scale: {x: 0.800000, y: 0.105000, z: 0.095000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 21c7768e-d946-4a8c-45a0-b2e60746009c
+- !<RenderMeshVisual/ecd11246-6dc8-410f-62fa-23ff54c07e8c>
+  PrefabRemaps:
+    []
+  Name: Bent claw.001
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 0e348e2c-62ab-483c-b83e-49d274329ac4
+  Mesh: !<reference> fdd8de64-a4b9-4be4-b336-d65688c1bcb9
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<RenderMeshVisual/edb08d36-434e-4374-5ef2-a0aa68f4264b>
+  PrefabRemaps:
+    []
+  Name: Sphere.061
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 8a79a46f-f912-4a29-8332-8dcdbccf6bb2
+  Mesh: !<reference> 259f2da2-c0a3-4462-bac4-b179caaecaf8
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/eee2de96-5a80-4caf-73fb-58cf2e9779e0>
+  PrefabRemaps:
+    []
+  Name: Eye catchlight
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.960000, y: 2.280000, z: 0.319000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 0.018000, y: 0.018000, z: 0.012000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 5ab6250c-8336-4a4f-4337-c9a0aff773e5
+- !<RenderMeshVisual/f146e3ba-da3c-4319-7277-38f2eea02354>
+  PrefabRemaps:
+    []
+  Name: Sphere.064
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 8a79a46f-f912-4a29-8332-8dcdbccf6bb2
+  Mesh: !<reference> 6971fa15-b55d-41ce-9d03-6b4f977bf83e
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<RenderMeshVisual/f56cfee2-f300-4c38-47e7-123d5cda7ef3>
+  PrefabRemaps:
+    []
+  Name: Sphere.060
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 464de0d6-da01-40cf-9229-8b5bcb55a336
+  Mesh: !<reference> 2c149d1b-9ea4-4102-b09f-059573f1fb99
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/fbf4e47f-6da7-463d-58c7-0dec229581e3>
+  PrefabRemaps:
+    []
+  Name: Head
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.790000, y: 2.230000, z: 0.015000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 0.400000, y: 0.370000, z: 0.350000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 2e0b1a37-2260-49f0-45de-56878000d576
+- !<SceneObject/fc895950-a8c6-4fdc-4e36-dee57ec93191>
+  PrefabRemaps:
+    []
+  Name: Overlapping flight feather.001
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: -0.501000, y: 1.595000, z: 0.536000}
+    Rotation: {x: 0.000000, y: -0.000000, z: 28.000000}
+    Scale: {x: 0.452000, y: 0.130000, z: 0.080000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 56d67d8d-ea8b-4007-5b0e-152226206679
+- !<SceneObject/fd3352fc-6b3d-4395-4a1a-4a83b131e653>
+  PrefabRemaps:
+    []
+  Name: Lower leg.001
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.300000, y: 0.570000, z: 0.050000}
+    Rotation: {x: 169.237305, y: 80.537682, z: 0.000045}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> fd420d97-4759-4b30-6f97-359568dfe367
+- !<RenderMeshVisual/fd420d97-4759-4b30-6f97-359568dfe367>
+  PrefabRemaps:
+    []
+  Name: Cone.006
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 0e348e2c-62ab-483c-b83e-49d274329ac4
+  Mesh: !<reference> b1df174f-d3c4-4c64-8e84-7e369a775dde
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<RenderMeshVisual/fff1fbc6-73cf-461e-4941-73e751f13c1a>
+  PrefabRemaps:
+    []
+  Name: Sphere.072
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 1bac2db4-a6cc-4ec8-a789-c024619fd733
+  Mesh: !<reference> 46ff0ad9-9b7f-4158-a0e1-c33641416f5a
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}

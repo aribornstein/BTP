@@ -1,0 +1,1238 @@
+- !<AssetImportMetadata/b49c1674-d67f-4549-93df-47ea1b901056>
+  ImportedAssetIds:
+    .hidden/Bronzed young twigs: !<reference> 99e4dcd2-cae7-4e85-a41a-6f46767f0d2b
+    03e5e4e2919cfee7: !<reference> 37304d16-fcfc-41f3-aeb2-214ecc85b3c0
+    0bce1beb9a81cbab: !<reference> e8337e57-b009-4bbd-8212-695ad2989e34
+    114d0eb41f8c3d8f: !<reference> 00aecf76-bb95-4b51-958f-1f03014a3480
+    11651a7258e17b2e: !<reference> b1b353aa-d783-42ac-8753-143d42bfa77a
+    155dc9c883630e81: !<reference> 99920e18-35d6-47c9-8fe9-89c1137b8c5b
+    188551f661d0b2d3: !<reference> d0554e22-e917-4f80-bb14-c8ca378026d3
+    19b22dd0a095c614: !<reference> 079cab91-3f3a-472e-8ff4-0eaceaf2f3f9
+    1d747b4979e14127: !<reference> feecba4d-f137-4e0c-9aa7-313627b8b22c
+    228905787b5a34d9: !<reference> 82e08fe1-57aa-487a-9a0d-6328eb147fff
+    26ba073d67b9d0dd: !<reference> db1ecc82-7e23-4c8a-84e5-9f399c47862f
+    2b6147c2e94944ef: !<reference> c626adf6-daac-41b2-bd4b-575a0e9c1539
+    2c5277278adafdda: !<reference> be4bd7c6-c2fa-47f9-b359-cf2c63221c0c
+    2d34c4290578b8ae: !<reference> b472bed8-e4f2-4f65-b4a0-45a47951b186
+    42547faf039ec4a9: !<reference> 85e59cc3-1bda-47da-a073-f70bf5644ca9
+    4559d47d468870eb: !<reference> 0b2e64dc-3f0c-4f29-b5cb-0c884c0c5dc5
+    4561a4d8d76d7bc2: !<reference> 2afd0e84-76b9-44a6-9999-3ef77e6aaebd
+    487270a124437b1b: !<reference> e0db3471-00c5-461f-b418-5564e7ee7187
+    51b3e8b963561a7e: !<reference> 0dca6eb6-7960-4069-8222-22517e2b0e2c
+    51cad3020ad89533: !<reference> d4751d3c-b44f-4e11-a141-297069992438
+    5827d1e02c946c33: !<reference> e23491fd-43aa-4103-8ed9-512c867a7c60
+    63f0f1cb20be30ee: !<reference> a969edb3-4b40-4ba0-8386-1f6680c11188
+    657c264db4d38ac9: !<reference> 489fea89-b742-465f-9748-1520d73bbeba
+    65ba0b04fc0477f0: !<reference> 2b400a30-374d-4ea3-a955-fe59591c9152
+    66a9b53e622b1063: !<reference> ce48a799-b962-495c-9262-3c98028d7c65
+    66da9eba56001e97: !<reference> 96e9cdee-47d3-4cef-89df-c8a2f0b58ff7
+    66e40dd20a4c0952: !<reference> 9f6d568c-9592-4681-b1ee-fc07d73e3f69
+    6be8614c30d2dee7: !<reference> d53954db-0cfb-44f6-9681-f0043feaa966
+    72ee27593a105a52: !<reference> 7d8c8825-2e48-4763-b83f-a8fc63b2f16d
+    7d78a94f14c0bd82: !<reference> 3abc9382-895c-4010-92d9-9a1a97a5381d
+    81e6feaeba8ea050: !<reference> 9ad5a66d-0822-43e5-8e70-e32ff8ffe0ab
+    82bbdf25fe2c7729: !<reference> 615d87bd-cf70-4e2e-89df-3f6c3c68c9c3
+    879c9ca3ff66bbdb: !<reference> cb66430e-bcfd-40ab-8a8c-8ef007ea3c71
+    88ab437fd121cc69: !<reference> 83fe3d25-47e8-474b-bb69-c8f87670c86a
+    89ad8e2b4dba6c73: !<reference> af4e766d-228b-40c2-842d-aeff496dcf5a
+    8daa066df3c7aad6: !<reference> 511c7281-900d-4bcf-a192-f8c3dd3f1acd
+    915a6ab31a8f4d5f: !<reference> 98c3a1c6-4ee9-4530-98e6-3a5e9cb0b43c
+    91c645eb2cea7afc: !<reference> 3030338e-1b8f-42c7-b0b3-895985ae2c9c
+    9295cd58ed23cb46: !<reference> f669d3b6-a4b7-4ee1-b7ad-bef8653db9a1
+    94fb8a3c2c2aa0fd: !<reference> 888b6f53-3727-4b95-b8e4-748ced95e513
+    95bc6b972746d124: !<reference> bd8a4239-4fc7-47ef-86a9-1f6430cee5df
+    970256d3996de4c7: !<reference> ddf1b1df-c058-4cd6-b79f-cc86584b5f30
+    9ac70f438676f653: !<reference> e456825f-fc7a-4ea4-8d00-bd466af8af83
+    Materials/Bronzed young twigs: !<reference> 499e3b95-2286-4923-93ca-10c528dc421d
+    Materials/Bronzed young twigs|Bronzed young twigs|GraphPassInfo: !<reference> f76376fe-1f4b-4573-a5b3-dbf5ac3d4392
+    Materials/Warm grey tree bark: !<reference> 68fbea36-df01-426a-bb48-10ed4fecab72
+    Materials/Warm grey tree bark|Warm grey tree bark|GraphPassInfo: !<reference> 94ccb733-97ab-4d46-a5e2-823969b1e58b
+    Meshes/Hand-shaped branch: !<reference> c1248001-2537-4662-a387-836b411b7596
+    Meshes/Hand-shaped branch.001: !<reference> 0a9f4d2e-5d06-4bd9-99b5-2f41065d13df
+    Meshes/Hand-shaped branch.002: !<reference> f2d814e7-4cb6-4192-b6a9-3bcf50589ce1
+    Meshes/Hand-shaped branch.003: !<reference> 54e23ee5-dfae-4478-bf8c-085ff0979e5a
+    Meshes/Hand-shaped branch.004: !<reference> cacfc450-4798-48d8-ab99-1be3074ffbb9
+    Meshes/Hand-shaped branch.005: !<reference> 3b2b8f6e-1ef4-4b0f-ac39-d5a167bac145
+    Meshes/Hand-shaped branch.006: !<reference> c524180c-8784-45e5-9391-29271ea81c92
+    Meshes/Hand-shaped branch.007: !<reference> 3720be67-df34-437f-8aa2-8f01ef7fb386
+    Meshes/Hand-shaped branch.008: !<reference> e234d185-09c5-47b0-941a-75b1ed8cd1d6
+    Meshes/Hand-shaped branch.009: !<reference> 9e0c7e0a-2d69-40ec-b072-2b92ad4cfc9e
+    Meshes/Hand-shaped branch.010: !<reference> 7560ee7b-1c8d-4ccc-a78a-104e0fe59d6b
+    Meshes/Hand-shaped branch.011: !<reference> 673b2a34-183d-48b8-9f27-aaed43f2d6d5
+    Meshes/Hand-shaped branch.012: !<reference> 82b1a4f9-244e-42d1-9f58-47247d839ed8
+    Meshes/Hand-shaped branch.013: !<reference> 8ba65204-f5b4-4f30-a5ae-dbf315c05912
+    Meshes/Hand-shaped branch.014: !<reference> aab946a9-9036-46bc-8c20-5550b2f4ba30
+    Meshes/Hand-shaped branch.015: !<reference> 2b961c42-998d-4ec1-8abb-4f70c344a8fa
+    Meshes/Hand-shaped branch.016: !<reference> 6cd985b0-641b-4698-a885-56ce1287c8b7
+    Meshes/Hand-shaped branch.017: !<reference> ee84ff1a-87ed-4c06-8650-70c27658d6eb
+    Meshes/Hand-shaped branch.018: !<reference> de954457-b67b-4807-9059-1644b66a2926
+    Meshes/Hand-shaped branch.019: !<reference> ff2771bd-e396-4213-9758-2b26c87e9a0f
+    Meshes/Hand-shaped branch.020: !<reference> c60b9504-b127-48e9-a14d-4edda7d7f1bb
+    Meshes/Hand-shaped branch.021: !<reference> 9fd7170d-5b66-4ca3-aaa6-22a25b7d2af0
+    Meshes/Hand-shaped branch.022: !<reference> d82f9456-74d3-4a32-aba8-f4d64f200c2c
+    Meshes/Hand-shaped branch.023: !<reference> 8c0ad8c8-154a-4bcb-8edd-5cff21b224cd
+    Meshes/Hand-shaped branch.024: !<reference> 0b45d000-b6f9-4e32-9ce9-ac8e08df06b8
+    Meshes/Hand-shaped branch.025: !<reference> 52a64d38-5197-481c-845d-9b1bdc2c7b33
+    Meshes/Hand-shaped branch.026: !<reference> 865ded28-0541-4dba-b7e5-97c3cb307cf5
+    Meshes/Hand-shaped branch.027: !<reference> 2d8ab5f2-947e-4269-876a-c1b345a2143a
+    Meshes/Hand-shaped branch.028: !<reference> 08cf8c0e-8f4b-4a64-8b52-96bab4a206d1
+    Scene: !<reference> d9708a90-ac12-4a9b-86a5-fd1e2d72cc04
+    a21edeb90a69b3b0: !<reference> adb28ef9-5868-4108-bfcb-a8e2793342a2
+    a42c0830e93c97b1: !<reference> 3aadf442-9234-498d-a645-b8d4dc5af26c
+    ab4b3d2b30237c08: !<reference> 962595fe-9d66-4fe0-a0fb-5b65343145f1
+    b18b762b77fa21ad: !<reference> cc03c094-a6b1-4b17-9cf8-6b00c63012df
+    b8ceff86f8be1e14: !<reference> 4bc614a5-9bce-4d7e-b918-d5c638a288c9
+    bf2353ce2209ffd4: !<reference> 253a2457-52c0-407c-9740-85dfa285fc23
+    c6a9825c5887f8d8: !<reference> d011e024-88f4-4784-8de1-4cbd321b2a7c
+    ca1f8ce403064160: !<reference> 15ca235f-f4d6-48dc-ae29-5025a8f96c0c
+    ca841ba80d3313f1: !<reference> 9b44b6c3-6096-44b0-bc0b-d1474c394d47
+    ca9559cd234abec2: !<reference> 83e80625-7c6b-46da-aaa1-a29e9978eb03
+    cd0b800b2cb8e9e7: !<reference> 7fc5f934-8f57-41a0-8b62-d920d151be35
+    d666463b71df9a04: !<reference> 700c619a-d65c-4176-951a-a646410a5644
+    d8dfd205b9c178ad: !<reference> 9a40a18c-88b8-4099-92c0-17537be50abd
+    e19690fbb45faf71: !<reference> 11be6465-a540-492e-8e85-b8db52aeca74
+    e8e76d1f0f2e77ba: !<reference> 91674ae5-d2f1-4ab5-97da-56eea5e6206e
+    ea1748cdae80eead: !<reference> 97f4aca4-29b3-4759-9f70-fd60ef25e99d
+    f319413c8c3b7b9e: !<reference> bc47892d-167d-46d5-b581-58dfad116dd5
+    f39e255662d125b7: !<reference> dc64f757-ecf9-4ffa-ba2a-1eb5b976a07e
+    fedefeccb2d87fbc: !<reference> 956e0140-8036-4d99-a0e5-8fab15cab16c
+    ff3a3c0dce86daac: !<reference> 6d93aad3-7a6e-4d8b-b37e-4676edab5936
+  ImporterName: GltfImporter
+  PrimaryAsset: !<reference> d9708a90-ac12-4a9b-86a5-fd1e2d72cc04
+  PackageType: LegacyPackage
+  LegacyPackagePolicy: CanBeUnpackedTransparent
+  ExtraData:
+    {}
+  AssetDataMap:
+    Scene: !<own> 7b5474fb-d08f-4e52-be77-e2d28a499cd1
+  DependentFiles:
+    []
+  ImporterSettings: !<GltfImporterSettings>
+    UseLegacyImporter: false
+    WithMaterials: true
+    NamingConvention: ByCategorySanitizeV2
+    PersistentIdGenerationAlgorithm: DescriptorBasedV2
+    AnimationCurveOptimization: true
+    CustomAnimationSamplingRate: 30.000000
+    ImportVertexColor: true
+    ImportTangents: true
+    ImportMorphTargetAnimation: true
+    ConvertMetersToCentimeters: true
+    RegenerateTangents: false
+    OptimizeMesh: true
+  CompressionSettings: !<ComplexCompressionSettings>
+    Presets:
+      None Compression: !<FileCompressionSettings>
+        {}
+    ExtensionMappings:
+      mesh: None Compression
+    Overrides:
+      {}
+- !<RenderMeshVisual/00aecf76-bb95-4b51-6a70-e0fcfeb5cb7f>
+  PrefabRemaps:
+    []
+  Name: Hand-shaped branch.022
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 68fbea36-df01-426a-bb48-10ed4fecab72
+  Mesh: !<reference> d82f9456-74d3-4a32-aba8-f4d64f200c2c
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<RenderMeshVisual/079cab91-3f3a-472e-700b-f153150d0c06>
+  PrefabRemaps:
+    []
+  Name: Hand-shaped branch.015
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 68fbea36-df01-426a-bb48-10ed4fecab72
+  Mesh: !<reference> 2b961c42-998d-4ec1-8abb-4f70c344a8fa
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/0b2e64dc-3f0c-4f29-4a34-f377b3f3a23a>
+  PrefabRemaps:
+    []
+  Name: Hand-shaped branch.010
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> b472bed8-e4f2-4f65-4b5f-ba5b86ae4e79
+- !<SceneObject/0dca6eb6-7960-4069-7ddd-ddae81d4f1d3>
+  PrefabRemaps:
+    []
+  Name: Hand-shaped branch.019
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> adb28ef9-5868-4108-4034-571d86ccbd5d
+- !<SceneObject/11be6465-a540-492e-717a-4724ad51358b>
+  PrefabRemaps:
+    []
+  Name: Hand-shaped branch.005
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 91674ae5-d2f1-4ab5-6825-a9115a19df91
+- !<RenderMeshVisual/15ca235f-f4d6-48dc-51d6-afda570693f3>
+  PrefabRemaps:
+    []
+  Name: Hand-shaped branch.013
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 499e3b95-2286-4923-93ca-10c528dc421d
+  Mesh: !<reference> 8ba65204-f5b4-4f30-a5ae-dbf315c05912
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/253a2457-52c0-407c-68bf-7a205d7a03dc>
+  PrefabRemaps:
+    []
+  Name: Hand-shaped branch.025
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 962595fe-9d66-4fe0-5f04-a49acbceba0e
+- !<SceneObject/2afd0e84-76b9-44a6-6666-c10881955142>
+  PrefabRemaps:
+    []
+  Name: Hand-shaped branch.018
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 96e9cdee-47d3-4cef-7620-375d0f4a7008
+- !<SceneObject/2b400a30-374d-4ea3-56aa-01a6a6e36ead>
+  PrefabRemaps:
+    []
+  Name: Hand-shaped branch.007
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> a969edb3-4b40-4ba0-7c79-e0997f3eee77
+- !<SceneObject/3030338e-1b8f-42c7-4f4c-76a67a51d363>
+  PrefabRemaps:
+    []
+  Name: Hand-shaped branch.024
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 3abc9382-895c-4010-6d26-65e5685ac7e2
+- !<SceneObject/37304d16-fcfc-41f3-514d-deb1337a4c3f>
+  PrefabRemaps:
+    []
+  Name: Silent winter tree
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 0.010000, y: 0.010000, z: 0.010000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> cb66430e-bcfd-40ab-7573-710ff815c38e
+    - !<own> 83e80625-7c6b-46da-555e-5d61668714fc
+    - !<own> d53954db-0cfb-44f6-697e-0ffbc0155699
+    - !<own> 3aadf442-9234-498d-59ba-472b23a50d93
+    - !<own> 4bc614a5-9bce-4d7e-46e7-2a39c75d7736
+    - !<own> 11be6465-a540-492e-717a-4724ad51358b
+    - !<own> ddf1b1df-c058-4cd6-4860-3379a7b4a0cf
+    - !<own> 2b400a30-374d-4ea3-56aa-01a6a6e36ead
+    - !<own> dc64f757-ecf9-4ffa-45d5-e14a46895f81
+    - !<own> 97f4aca4-29b3-4759-608f-029f10da1662
+    - !<own> 0b2e64dc-3f0c-4f29-4a34-f377b3f3a23a
+    - !<own> 700c619a-d65c-4176-6ae5-59b9bef5a9bb
+    - !<own> 9ad5a66d-0822-43e5-718f-1cd007001f54
+    - !<own> e8337e57-b009-4bbd-7ded-96a52d6761cb
+    - !<own> 7fc5f934-8f57-41a0-749d-26df2eae41ca
+    - !<own> 85e59cc3-1bda-47da-5f8c-08f40a9bb356
+    - !<own> af4e766d-228b-40c2-7bd2-5100b69230a5
+    - !<own> 6d93aad3-7a6e-4d8b-4c81-b9891254a6c9
+    - !<own> 2afd0e84-76b9-44a6-6666-c10881955142
+    - !<own> 0dca6eb6-7960-4069-7ddd-ddae81d4f1d3
+    - !<own> be4bd7c6-c2fa-47f9-4ca6-30d39cdde3f3
+    - !<own> c626adf6-daac-41b2-42b4-a8a5f163eac6
+    - !<own> 9a40a18c-88b8-4099-6d3f-e8ac841af542
+    - !<own> ce48a799-b962-495c-6d9d-c367fd72839a
+    - !<own> 3030338e-1b8f-42c7-4f4c-76a67a51d363
+    - !<own> 253a2457-52c0-407c-68bf-7a205d7a03dc
+    - !<own> 7d8c8825-2e48-4763-47c0-57039c4d0e92
+    - !<own> d4751d3c-b44f-4e11-5ebe-d68f9666dbc7
+    - !<own> 82e08fe1-57aa-487a-65f2-9cd714eb8000
+  Components:
+    []
+- !<SceneObject/3aadf442-9234-498d-59ba-472b23a50d93>
+  PrefabRemaps:
+    []
+  Name: Hand-shaped branch.003
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 615d87bd-cf70-4e2e-7620-c093c397363c
+- !<RenderMeshVisual/3abc9382-895c-4010-6d26-65e5685ac7e2>
+  PrefabRemaps:
+    []
+  Name: Hand-shaped branch.024
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 499e3b95-2286-4923-93ca-10c528dc421d
+  Mesh: !<reference> 0b45d000-b6f9-4e32-9ce9-ac8e08df06b8
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/489fea89-b742-465f-68b7-eadf28c44145>
+  PrefabRemaps:
+    []
+  Name: Scene
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> 37304d16-fcfc-41f3-514d-deb1337a4c3f
+  Components:
+    []
+- !<SceneObject/4bc614a5-9bce-4d7e-46e7-2a39c75d7736>
+  PrefabRemaps:
+    []
+  Name: Hand-shaped branch.004
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 888b6f53-3727-4b95-471b-8b73126a1aec
+- !<RenderMeshVisual/511c7281-900d-4bcf-5e6d-073c22c0e532>
+  PrefabRemaps:
+    []
+  Name: Hand-shaped branch.012
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 499e3b95-2286-4923-93ca-10c528dc421d
+  Mesh: !<reference> 82b1a4f9-244e-42d1-9f58-47247d839ed8
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<RenderMeshVisual/615d87bd-cf70-4e2e-7620-c093c397363c>
+  PrefabRemaps:
+    []
+  Name: Hand-shaped branch.003
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 499e3b95-2286-4923-93ca-10c528dc421d
+  Mesh: !<reference> 54e23ee5-dfae-4478-bf8c-085ff0979e5a
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/6d93aad3-7a6e-4d8b-4c81-b9891254a6c9>
+  PrefabRemaps:
+    []
+  Name: Hand-shaped branch.017
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 99920e18-35d6-47c9-7016-763eec8473a4
+- !<SceneObject/700c619a-d65c-4176-6ae5-59b9bef5a9bb>
+  PrefabRemaps:
+    []
+  Name: Hand-shaped branch.011
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> d011e024-88f4-4784-721e-b342cde4d583
+- !<ObjectPrefabAssetData/7b5474fb-d08f-4e52-be77-e2d28a499cd1>
+  Prototype: !<ObjectOwner/e7e94235-f7e4-4be1-a3ce-c0a2cf741534>
+    PackagePath: ""
+    objects:
+      - !<own> db1ecc82-7e23-4c8a-7b1a-60c663b879d0
+- !<SceneObject/7d8c8825-2e48-4763-47c0-57039c4d0e92>
+  PrefabRemaps:
+    []
+  Name: Hand-shaped branch.026
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 956e0140-8036-4d99-5f1a-7054ea354e93
+- !<SceneObject/7fc5f934-8f57-41a0-749d-26df2eae41ca>
+  PrefabRemaps:
+    []
+  Name: Hand-shaped branch.014
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> e23491fd-43aa-4103-7126-aed37985839f
+- !<SceneObject/82e08fe1-57aa-487a-65f2-9cd714eb8000>
+  PrefabRemaps:
+    []
+  Name: Hand-shaped branch.028
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 98c3a1c6-4ee9-4530-6719-c5a1634f4bc3
+- !<SceneObject/83e80625-7c6b-46da-555e-5d61668714fc>
+  PrefabRemaps:
+    []
+  Name: Hand-shaped branch.001
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> e0db3471-00c5-461f-4be7-aa9b18118e78
+- !<SceneObject/83fe3d25-47e8-474b-4496-3707898f3795>
+  PrefabRemaps:
+    []
+  Name: Scenes
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> 489fea89-b742-465f-68b7-eadf28c44145
+  Components:
+    []
+- !<SceneObject/85e59cc3-1bda-47da-5f8c-08f40a9bb356>
+  PrefabRemaps:
+    []
+  Name: Hand-shaped branch.015
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 079cab91-3f3a-472e-700b-f153150d0c06
+- !<RenderMeshVisual/888b6f53-3727-4b95-471b-8b73126a1aec>
+  PrefabRemaps:
+    []
+  Name: Hand-shaped branch.004
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 499e3b95-2286-4923-93ca-10c528dc421d
+  Mesh: !<reference> cacfc450-4798-48d8-ab99-1be3074ffbb9
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<RenderMeshVisual/91674ae5-d2f1-4ab5-6825-a9115a19df91>
+  PrefabRemaps:
+    []
+  Name: Hand-shaped branch.005
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 499e3b95-2286-4923-93ca-10c528dc421d
+  Mesh: !<reference> 3b2b8f6e-1ef4-4b0f-ac39-d5a167bac145
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<RenderMeshVisual/956e0140-8036-4d99-5f1a-7054ea354e93>
+  PrefabRemaps:
+    []
+  Name: Hand-shaped branch.026
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 499e3b95-2286-4923-93ca-10c528dc421d
+  Mesh: !<reference> 865ded28-0541-4dba-b7e5-97c3cb307cf5
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<RenderMeshVisual/962595fe-9d66-4fe0-5f04-a49acbceba0e>
+  PrefabRemaps:
+    []
+  Name: Hand-shaped branch.025
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 499e3b95-2286-4923-93ca-10c528dc421d
+  Mesh: !<reference> 52a64d38-5197-481c-845d-9b1bdc2c7b33
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<RenderMeshVisual/96e9cdee-47d3-4cef-7620-375d0f4a7008>
+  PrefabRemaps:
+    []
+  Name: Hand-shaped branch.018
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 499e3b95-2286-4923-93ca-10c528dc421d
+  Mesh: !<reference> de954457-b67b-4807-9059-1644b66a2926
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/97f4aca4-29b3-4759-608f-029f10da1662>
+  PrefabRemaps:
+    []
+  Name: Hand-shaped branch.009
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> f669d3b6-a4b7-4ee1-4852-41079ac2465e
+- !<RenderMeshVisual/98c3a1c6-4ee9-4530-6719-c5a1634f4bc3>
+  PrefabRemaps:
+    []
+  Name: Hand-shaped branch.028
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 499e3b95-2286-4923-93ca-10c528dc421d
+  Mesh: !<reference> 08cf8c0e-8f4b-4a64-8b52-96bab4a206d1
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<RenderMeshVisual/99920e18-35d6-47c9-7016-763eec8473a4>
+  PrefabRemaps:
+    []
+  Name: Hand-shaped branch.017
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 499e3b95-2286-4923-93ca-10c528dc421d
+  Mesh: !<reference> ee84ff1a-87ed-4c06-8650-70c27658d6eb
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/9a40a18c-88b8-4099-6d3f-e8ac841af542>
+  PrefabRemaps:
+    []
+  Name: Hand-shaped branch.022
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 00aecf76-bb95-4b51-6a70-e0fcfeb5cb7f
+- !<SceneObject/9ad5a66d-0822-43e5-718f-1cd007001f54>
+  PrefabRemaps:
+    []
+  Name: Hand-shaped branch.012
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 511c7281-900d-4bcf-5e6d-073c22c0e532
+- !<RenderMeshVisual/9b44b6c3-6096-44b0-43f4-2eb8b3c6b2b8>
+  PrefabRemaps:
+    []
+  Name: Hand-shaped branch.002
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 499e3b95-2286-4923-93ca-10c528dc421d
+  Mesh: !<reference> f2d814e7-4cb6-4192-b6a9-3bcf50589ce1
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<RenderMeshVisual/9f6d568c-9592-4681-4e11-03f828c1c096>
+  PrefabRemaps:
+    []
+  Name: Hand-shaped branch
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 68fbea36-df01-426a-bb48-10ed4fecab72
+  Mesh: !<reference> c1248001-2537-4662-a387-836b411b7596
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<RenderMeshVisual/a969edb3-4b40-4ba0-7c79-e0997f3eee77>
+  PrefabRemaps:
+    []
+  Name: Hand-shaped branch.007
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 499e3b95-2286-4923-93ca-10c528dc421d
+  Mesh: !<reference> 3720be67-df34-437f-8aa2-8f01ef7fb386
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<RenderMeshVisual/adb28ef9-5868-4108-4034-571d86ccbd5d>
+  PrefabRemaps:
+    []
+  Name: Hand-shaped branch.019
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 499e3b95-2286-4923-93ca-10c528dc421d
+  Mesh: !<reference> ff2771bd-e396-4213-9758-2b26c87e9a0f
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/af4e766d-228b-40c2-7bd2-5100b69230a5>
+  PrefabRemaps:
+    []
+  Name: Hand-shaped branch.016
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> feecba4d-f137-4e0c-6558-cec9d8474dd3
+- !<RenderMeshVisual/b1b353aa-d783-42ac-78ac-ebc2bd405885>
+  PrefabRemaps:
+    []
+  Name: Hand-shaped branch.006
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 499e3b95-2286-4923-93ca-10c528dc421d
+  Mesh: !<reference> c524180c-8784-45e5-9391-29271ea81c92
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<RenderMeshVisual/b472bed8-e4f2-4f65-4b5f-ba5b86ae4e79>
+  PrefabRemaps:
+    []
+  Name: Hand-shaped branch.010
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 499e3b95-2286-4923-93ca-10c528dc421d
+  Mesh: !<reference> 7560ee7b-1c8d-4ccc-a78a-104e0fe59d6b
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<RenderMeshVisual/bc47892d-167d-46d5-4a7e-a72052ee922a>
+  PrefabRemaps:
+    []
+  Name: Hand-shaped branch.008
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 68fbea36-df01-426a-bb48-10ed4fecab72
+  Mesh: !<reference> e234d185-09c5-47b0-941a-75b1ed8cd1d6
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<RenderMeshVisual/bd8a4239-4fc7-47ef-7956-e09bcf311a20>
+  PrefabRemaps:
+    []
+  Name: Hand-shaped branch.021
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 499e3b95-2286-4923-93ca-10c528dc421d
+  Mesh: !<reference> 9fd7170d-5b66-4ca3-aaa6-22a25b7d2af0
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/be4bd7c6-c2fa-47f9-4ca6-30d39cdde3f3>
+  PrefabRemaps:
+    []
+  Name: Hand-shaped branch.020
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> e456825f-fc7a-4ea4-72ff-42b99507507c
+- !<SceneObject/c626adf6-daac-41b2-42b4-a8a5f163eac6>
+  PrefabRemaps:
+    []
+  Name: Hand-shaped branch.021
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> bd8a4239-4fc7-47ef-7956-e09bcf311a20
+- !<SceneObject/cb66430e-bcfd-40ab-7573-710ff815c38e>
+  PrefabRemaps:
+    []
+  Name: Hand-shaped branch
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 9f6d568c-9592-4681-4e11-03f828c1c096
+- !<RenderMeshVisual/cc03c094-a6b1-4b17-6307-94ff39cfed20>
+  PrefabRemaps:
+    []
+  Name: Hand-shaped branch.023
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 499e3b95-2286-4923-93ca-10c528dc421d
+  Mesh: !<reference> 8c0ad8c8-154a-4bcb-8edd-5cff21b224cd
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/ce48a799-b962-495c-6d9d-c367fd72839a>
+  PrefabRemaps:
+    []
+  Name: Hand-shaped branch.023
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> cc03c094-a6b1-4b17-6307-94ff39cfed20
+- !<RenderMeshVisual/d011e024-88f4-4784-721e-b342cde4d583>
+  PrefabRemaps:
+    []
+  Name: Hand-shaped branch.011
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 499e3b95-2286-4923-93ca-10c528dc421d
+  Mesh: !<reference> 673b2a34-183d-48b8-9f27-aaed43f2d6d5
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<RenderMeshVisual/d0554e22-e917-4f80-44eb-3735c87fd92c>
+  PrefabRemaps:
+    []
+  Name: Hand-shaped branch.027
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 499e3b95-2286-4923-93ca-10c528dc421d
+  Mesh: !<reference> 2d8ab5f2-947e-4269-876a-c1b345a2143a
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/d4751d3c-b44f-4e11-5ebe-d68f9666dbc7>
+  PrefabRemaps:
+    []
+  Name: Hand-shaped branch.027
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> d0554e22-e917-4f80-44eb-3735c87fd92c
+- !<SceneObject/d53954db-0cfb-44f6-697e-0ffbc0155699>
+  PrefabRemaps:
+    []
+  Name: Hand-shaped branch.002
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 9b44b6c3-6096-44b0-43f4-2eb8b3c6b2b8
+- !<SceneObject/db1ecc82-7e23-4c8a-7b1a-60c663b879d0>
+  PrefabRemaps:
+    []
+  Name: silent-winter-tree
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 100.000000, y: 100.000000, z: 100.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> 83fe3d25-47e8-474b-4496-3707898f3795
+  Components:
+    []
+- !<SceneObject/dc64f757-ecf9-4ffa-45d5-e14a46895f81>
+  PrefabRemaps:
+    []
+  Name: Hand-shaped branch.008
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> bc47892d-167d-46d5-4a7e-a72052ee922a
+- !<SceneObject/ddf1b1df-c058-4cd6-4860-3379a7b4a0cf>
+  PrefabRemaps:
+    []
+  Name: Hand-shaped branch.006
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> b1b353aa-d783-42ac-78ac-ebc2bd405885
+- !<RenderMeshVisual/e0db3471-00c5-461f-4be7-aa9b18118e78>
+  PrefabRemaps:
+    []
+  Name: Hand-shaped branch.001
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 68fbea36-df01-426a-bb48-10ed4fecab72
+  Mesh: !<reference> 0a9f4d2e-5d06-4bd9-99b5-2f41065d13df
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<RenderMeshVisual/e23491fd-43aa-4103-7126-aed37985839f>
+  PrefabRemaps:
+    []
+  Name: Hand-shaped branch.014
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 499e3b95-2286-4923-93ca-10c528dc421d
+  Mesh: !<reference> aab946a9-9036-46bc-8c20-5550b2f4ba30
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<RenderMeshVisual/e456825f-fc7a-4ea4-72ff-42b99507507c>
+  PrefabRemaps:
+    []
+  Name: Hand-shaped branch.020
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 499e3b95-2286-4923-93ca-10c528dc421d
+  Mesh: !<reference> c60b9504-b127-48e9-a14d-4edda7d7f1bb
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/e8337e57-b009-4bbd-7ded-96a52d6761cb>
+  PrefabRemaps:
+    []
+  Name: Hand-shaped branch.013
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 15ca235f-f4d6-48dc-51d6-afda570693f3
+- !<RenderMeshVisual/f669d3b6-a4b7-4ee1-4852-41079ac2465e>
+  PrefabRemaps:
+    []
+  Name: Hand-shaped branch.009
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 499e3b95-2286-4923-93ca-10c528dc421d
+  Mesh: !<reference> 9e0c7e0a-2d69-40ec-b072-2b92ad4cfc9e
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<RenderMeshVisual/feecba4d-f137-4e0c-6558-cec9d8474dd3>
+  PrefabRemaps:
+    []
+  Name: Hand-shaped branch.016
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 499e3b95-2286-4923-93ca-10c528dc421d
+  Mesh: !<reference> 6cd985b0-641b-4698-a885-56ce1287c8b7
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}

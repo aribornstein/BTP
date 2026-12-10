@@ -70,8 +70,13 @@ const TWIST_SPAN = 150;
 const FIRE_H = 4.5;
 const MIRROR_H = 4.0;
 const TRAIN_SCALE = 1.25;
-/** Hatch centre behind the locomotive's centre, in train-local cm (before TRAIN_SCALE). */
-const HATCH_LOCAL_Z = 3.7;
+/** The locomotive is stretched this much along its length (a longer train, wheels still round enough). */
+const LOCO_LENGTH = 1.2;
+/** The coal wagon's length, in train-local cm (before TRAIN_SCALE). */
+const WAGON_LEN = 2.7;
+/** Hatch (and wagon) centre behind the locomotive's centre, in train-local cm (before TRAIN_SCALE):
+ *  clear of the stretched locomotive (4.2 cm long) by a 0.5 cm coupling gap. */
+const HATCH_LOCAL_Z = 2.1 * LOCO_LENGTH + 0.5 + WAGON_LEN / 2;
 const HATCH_LOCAL_Y = 1.25;
 /** How far (cm, at prop scale 1) the lid is lifted to open it. */
 const HATCH_LIFT_CM = 3;
@@ -284,13 +289,19 @@ export class BtpSmoke extends BtpViewBase implements BtpSpreadView {
 
     // The train: locomotive (generated, or a stand-in) with its coal wagon, hatch and coal.
     this.train = this.piece("Train", this.root, 0);
-    if (!this.joProp(this.trainPrefab, this.train.obj, 0.22, TEX.train)) this.standTrain(this.train.obj);
+    const loco = this.joProp(this.trainPrefab, this.train.obj, 0.22, TEX.train);
+    if (loco) {
+      // Stretch on top of the model's own import scale (its root is not unit scale).
+      const ls = loco.getTransform().getLocalScale();
+      loco.getTransform().setLocalScale(new vec3(ls.x, ls.y, ls.z * LOCO_LENGTH));
+    }
+    else this.standTrain(this.train.obj);
     // Additive: a box shows its near and far faces together, so it is lit at half what it reads as.
     const wagonMat = this.glow(dim(IRON, 0.28));
     const wagon = meshObject("Wagon", this.train.obj, box, wagonMat);
     wagon.getTransform().setLocalPosition(new vec3(0, 0.75, HATCH_LOCAL_Z));
-    wagon.getTransform().setLocalScale(new vec3(1.3, 0.9, 2.2));
-    for (const z of [HATCH_LOCAL_Z - 0.7, HATCH_LOCAL_Z + 0.7]) {
+    wagon.getTransform().setLocalScale(new vec3(1.3, 0.9, WAGON_LEN));
+    for (const z of [HATCH_LOCAL_Z - 0.9, HATCH_LOCAL_Z + 0.9]) {
       const w = meshObject("WagonWheel", this.train.obj, cyl, wagonMat);
       w.getTransform().setLocalPosition(new vec3(0, 0.3, z));
       w.getTransform().setLocalRotation(quat.angleAxis(Math.PI / 2, vec3.forward()));
@@ -304,7 +315,7 @@ export class BtpSmoke extends BtpViewBase implements BtpSpreadView {
     this.hatchMat = this.glow(dim(IRON, 0.3));
     const lid = meshObject("Hatch", hinge, box, this.hatchMat);
     lid.getTransform().setLocalPosition(new vec3(-0.55, 0.04, 0));
-    lid.getTransform().setLocalScale(new vec3(1.1, 0.08, 1.6));
+    lid.getTransform().setLocalScale(new vec3(1.1, 0.08, 2.0));
     this.coalMat = this.glow(dim(COAL, 0.6));
     for (let i = 0; i < COAL_LUMPS; i++) this.lumps.push(meshObject("Coal", this.root, sphere, this.coalMat).getTransform());
 

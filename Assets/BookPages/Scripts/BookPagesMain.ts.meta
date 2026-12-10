@@ -30,6 +30,7 @@
   PackagePolicy: CanBeUnpacked
   ScriptInputsHidden:
     cameraObject: false
+    continuousTracking: false
     detectChimeAudio: false
     fireEffect: false
     fireLoopAudio: false
@@ -39,6 +40,9 @@
     iceShimmerAudio: false
     sfxVolume: false
     surfaceOffsetCm: false
+    trackingDebug: false
+    trackingFollowSpeed: false
+    trackingHz: false
     uiModule: false
     useSpreads: false
   ScriptTypesHidden:
@@ -62,6 +66,10 @@
       surfaceOffsetCm: 0.500000
       followSmoothing: !<float> 6.000000
       sfxVolume: 0.700000
+      continuousTracking: true
+      trackingHz: !<float> 15.000000
+      trackingFollowSpeed: !<float> 10.000000
+      trackingDebug: false
   ScriptTypes:
     -
       {}
@@ -78,3 +86,7 @@
     - '// @input float surfaceOffsetCm = 0.5 {"hint":"Lift above the page surface (cm)", "widget":"slider", "min":0, "max":5, "step":0.1}'
     - '// @input float followSmoothing = 6 {"hint":"Effect glide speed when the book is framed again", "widget":"slider", "min":1, "max":20, "step":0.5}'
     - '// @input float sfxVolume = 0.7 {"hint":"Volume applied to all SFX", "widget":"slider", "min":0, "max":1, "step":0.05}'
+    - '// @input bool continuousTracking = true {"hint":"Keep correcting the placed book from the live camera (off: one-shot snap only)"}'
+    - '// @input float trackingHz = 15 {"hint":"Camera frames read per second for tracking", "widget":"slider", "min":5, "max":30, "step":1}'
+    - '// @input float trackingFollowSpeed = 10 {"hint":"How fast the book glides to its tracked position (1/s)", "widget":"slider", "min":1, "max":30, "step":0.5}'
+    - '// @input bool trackingDebug {"hint":"Log tracker state changes"}'

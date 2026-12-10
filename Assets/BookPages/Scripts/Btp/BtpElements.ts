@@ -50,6 +50,9 @@ const SHARD_SEAT_CM = 5;
 
 export class BtpElements extends BtpViewBase implements BtpSpreadView {
   private pose3d!: SceneObject;
+  /** Height of Ignas's statues above the page (cm), re-measured about once a second. */
+  private topCm = 0;
+  private topAge = 1e9;
   private ff: FlameFrost3D | null = null;
   private baseMat: Material | null = null;
   private atlas: Texture | null = null;
@@ -353,7 +356,38 @@ export class BtpElements extends BtpViewBase implements BtpSpreadView {
 
   // ------------------------------------------------------------------ per frame
 
+  propTopCm(): number {
+    return this.topCm;
+  }
+
+  /** The highest point of any mesh under the 3D pose, measured along the page normal. */
+  private measureTop(f: BtpBookFrame): number {
+    const origin = f.toWorld(450, 300, 0);
+    let top = 0;
+    const walk = (o: SceneObject): void => {
+      if (!o.enabled) return;
+      const vis = o.getComponents("Component.RenderMeshVisual") as RenderMeshVisual[];
+      for (const v of vis) {
+        if (!v.enabled || !v.mesh) continue;
+        const a = v.worldAabbMin();
+        const b = v.worldAabbMax();
+        for (let i = 0; i < 8; i++) {
+          const c = new vec3(i & 1 ? b.x : a.x, i & 2 ? b.y : a.y, i & 4 ? b.z : a.z);
+          top = Math.max(top, c.sub(origin).dot(f.normal));
+        }
+      }
+      for (let i = 0; i < o.getChildrenCount(); i++) walk(o.getChild(i));
+    };
+    walk(this.pose3d);
+    return top;
+  }
+
   update(state: SpreadState, derived: Derived, drag: BtpDragView | null, dt: number): void {
+    this.topAge += dt;
+    if (this.frame && this.topAge > 1) {
+      this.topAge = 0;
+      this.topCm = this.measureTop(this.frame);
+    }
     const f = this.frame;
     if (!f || !this.built) return;
     const s = state as ElementsState;

@@ -1355,6 +1355,10 @@ export class BtpBook {
       t.textFill.color = new vec4(1.0, 0.94, 0.8, 1);
       // Wrap to the book (the rect is set per frame from its width) and shrink, never spill.
       t.verticalOverflow = VerticalOverflow.Shrink;
+      // Always readable: drawn last and over the props (spread III's statues stand between the
+      // reader and the far edge, taller than the text sits).
+      t.depthTest = false;
+      t.renderOrder = 1000;
       return t;
     } catch (e) {
       print(LOG_PREFIX + "book text unavailable: " + e);
@@ -1370,7 +1374,9 @@ export class BtpBook {
     if (!this.label) return;
     this.labelAge += dt;
     const S = f.propScale;
-    const pos = f.toWorld(SPINE_X, -60, 4.6 * S);
+    // Above the far edge, and clear of the spread's tallest prop (spread III's statues).
+    const propTop = this.view && this.view.propTopCm ? this.view.propTopCm() : 0;
+    const pos = f.toWorld(SPINE_X, -60, Math.max(4.6 * S, propTop + 1.5 * S));
     const tr = this.labelObj.getTransform();
     tr.setWorldPosition(pos);
     let toEye = f.towardReader;

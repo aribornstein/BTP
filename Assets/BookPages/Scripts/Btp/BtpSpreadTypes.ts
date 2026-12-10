@@ -96,6 +96,9 @@ export interface BtpSpreadView {
   handles(state: SpreadState, derived: Derived): BtpHandle[];
   /** Is a carried object dropped at this book point accepted? */
   inSeat(id: BtpActionId, book: vec3): boolean;
+  /** Optional: how high (cm above the page) the spread's tallest prop reaches, so the book's
+   *  text can float clear of it. */
+  propTopCm?(): number;
   /** Pose everything from state; dt in seconds. */
   update(state: SpreadState, derived: Derived, drag: BtpDragView | null, dt: number): void;
   /** Visible refusal (the engine said no, or a drop was refused). */

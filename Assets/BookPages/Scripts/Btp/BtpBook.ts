@@ -16,7 +16,7 @@
  * or a second hand framing an estimated book again) UNDOES it, restoring the state from
  * before the grab; a hand that loses tracking keeps what it did, as if released there,
  * except that a carried object goes home (a lost hand is not a refused drop: no flash).
- * A pinch that grabs nothing near a part that cannot move yet is a probe: the engine says why.
+ * A pinch that grabs nothing near a probe is a working tap or a "not yet" (actionTakes decides).
  * Expects: Main to call update(dt) each frame, forward Preview touches, and call
  *   cancelGesture() when a two-hand crop starts.
  * Must not: touch the UI panel directly (status text goes out through onStatus).
@@ -25,7 +25,7 @@
 import type { BookPagesSurfaceQuad } from "../BookPagesSceneContracts";
 import { BOOK_H, BOOK_W, BtpBookFrame, POP_UP, SPINE_X } from "./BtpBookFrame";
 import type { BtpViewBasis } from "./BtpBookFrame";
-import { blocked, derive, initial, meta, nextCue, reduce, soundFor, stepHint, dropAccepted } from "./BtpEngine";
+import { actionTakes, blocked, derive, initial, meta, nextCue, reduce, soundFor, stepHint, dropAccepted } from "./BtpEngine";
 import type { BtpAction, BtpSound, Derived, Level, SpreadState } from "./BtpEngine";
 import { BtpPointer } from "./BtpPointer";
 import type { BtpPointerSample } from "./BtpPointer";
@@ -48,7 +48,8 @@ import {
   unitSphere,
 } from "./BtpPrims";
 import { SPREAD_COUNT, turnPage } from "./BtpProgress";
-import { BtpHandoff, alongIndex, bezier1, carryPull, detentHit, gestureWords, rehearsalPose, slideEnd } from "./BtpGuide";
+import { setBookFont } from "./BtpViewBase";
+import { BtpHandoff, alongIndex, bezier1, carryPull, detentHit, gestureWords, hintWait, rehearsalPose, shouldRehearse, slideEnd } from "./BtpGuide";
 import type { BtpCarryHandle, BtpDialHandle, BtpDragView, BtpHandle, BtpHingeHandle, BtpSlideHandle, BtpSpreadView } from "./BtpSpreadTypes";
 import { hasSpreadView, spreadView } from "./BtpSpreads";
 import { SparkField, sparkFade } from "./BtpSparks";
@@ -75,6 +76,14 @@ const PATH_DOTS = 12;
 const THREAD_REPLAY_S = 3;
 /** After a hand-off, the message about what happened stands this long before the next step's line (s). */
 const STEP_LINE_AFTER_S = 1.8;
+/** One ghost rehearsal (pinch, travel, let go) lasts this long (s). */
+const GHOST_ONCE_S = 2.2;
+/** The game's very first step (spread I's opening cue), where the ghost rehearses until it is done. */
+const FIRST_STEP_KEY = ((): string => {
+  const s0 = initial(0);
+  const cue = nextCue(0, s0, derive(0, s0));
+  return cue ? cue[0] : "";
+})();
 /** A spread's goal stands this long before its first step's line (s). */
 const GOAL_THEN_STEP_S = 4.5;
 /** Scale of the gesture tag beside the cued object (text units to cm, x prop scale). */
@@ -141,6 +150,8 @@ const LABEL_WIDTH_FRAC = 0.9;
 const FLASH_S = 0.8;
 /** World scale of the book text per unit of prop scale (Text.size 32 at this scale is ~1.4 cm caps). */
 const LABEL_SCALE = 3.8;
+/** The title line sits this far above the goal block (text-local units). */
+const TITLE_RAISE = 1.6;
 /** The label leans back toward the eye, but never past this (deg from upright). */
 const LABEL_MAX_LEAN_DEG = 55;
 
@@ -222,6 +233,7 @@ export class BtpBook {
   private wasSolved = false;
   private solvedAt = -1;
   private logHandlesIn = -1;
+  private loggedHandleCount = -1;
   /** Beats as of the last update: a diff against them finds the beat just earned (any order). */
   private seenBeats: boolean[] = [];
   /** Reused every frame by dragView(); filled before it is first returned. */
@@ -298,6 +310,12 @@ export class BtpBook {
   private takenMemo: { state: SpreadState; id: BtpCarryHandle["id"]; taken: boolean } | null = null;
   /** Ghost rehearsals are per step: set when the step began, cleared by a hand-off. */
   private stepHinted = false;
+  /** The spread's title and goal in the book's display face (setFont); instructions stay in the default face. */
+  private titleLabel: Text | null = null;
+  /** When play() last ran: a tap's tick is skipped when the engine already answered with a sound. */
+  private lastSoundAt = -1;
+  /** Whether the line now showing is the title (so a reframe restores it in the same face). */
+  private lastWasTitle = false;
   /** The chevron on the path (two thin bars), and the gesture tag beside the cued object. */
   private pathArrow: SceneObject[] = [];
   private stepTag: Text | null = null;
@@ -514,14 +532,16 @@ export class BtpBook {
     this.placed = true;
     this.pointer.setEnabled(true);
     this.layoutStatic(frame);
+    // First, so announceGoal's ghost window starts when this cue appears.
+    this.cueAt = this.time + CUE_AFTER_PLACE_S;
     if (first) {
       this.announceGoal();
       this.play("reveal");
     } else {
-      // Main showed "Finding the pages..." while re-framing: put the current line back.
-      this.say(this.lastMessage, true);
+      // Main showed "Finding the pages..." while re-framing: put the current line back, in the
+      // face it was shown in.
+      this.say(this.lastMessage, true, this.lastWasTitle);
     }
-    this.cueAt = this.time + CUE_AFTER_PLACE_S;
     this.handleCacheValid = false;
     this.logHandlesIn = 1.2;
     print(
@@ -589,6 +609,8 @@ export class BtpBook {
     if (!this.lifted || !this.frame) return;
     this.lifted = false;
     this.placed = true;
+    // lift() cleared the pending guidance: the step's line comes back shortly.
+    this.stepLineAt = this.time + 1;
     this.root.enabled = true;
     if (this.view) this.view.setVisible(true);
     this.pointer.setEnabled(true);
@@ -727,17 +749,26 @@ export class BtpBook {
 
   private announceGoal(): void {
     const m = meta[this.level];
-    this.say(ROMAN[this.level] + ". " + m.title + "\n" + m.goal, true);
-    // Then the first step's own line, once the goal has been read (no 8 s wait for a hint).
+    this.say(ROMAN[this.level] + ". " + m.title + "\n" + m.goal, true, true);
+    // Then the first step's own line, once the goal has been read (no 8 s wait for a hint), and
+    // the ghost acts the first move out once as its cue appears.
     this.stepLineAt = this.time + GOAL_THEN_STEP_S;
+    this.ghostUntil = Math.max(this.cueAt, this.time) + GHOST_ONCE_S;
   }
 
-  private say(text: string, force = false): void {
+  private say(text: string, force = false, title = false): void {
     if (!text || (!force && text === this.lastMessage)) return;
     this.lastMessage = text;
     this.cb.onStatus(text);
     if (this.label) {
-      this.label.text = text;
+      this.lastWasTitle = title;
+      // A title message is "<title>\n<goal>": the title line in the display face, the goal under it
+      // in the plain face (a script goal is hard to read at arm's length).
+      const asTitle = title && !!this.titleLabel;
+      const cut = asTitle ? text.indexOf("\n") : -1;
+      const head = asTitle ? (cut >= 0 ? text.slice(0, cut) : text) : "";
+      this.label.text = asTitle ? (cut >= 0 ? text.slice(cut + 1) : "") : text;
+      if (this.titleLabel) this.titleLabel.text = head;
       this.labelAge = 0;
     }
   }
@@ -770,6 +801,7 @@ export class BtpBook {
 
   /** Sounds live under the book root, so they only play while the book is placed (by design). */
   private play(name: SoundName): void {
+    this.lastSoundAt = this.time;
     const a = this.sounds[name];
     if (!a || isNull(a)) return;
     try {
@@ -846,7 +878,10 @@ export class BtpBook {
         bestScore = score;
       }
     }
-    if (!best && s.point) {
+    // A pinch right at a part that cannot move yet is a "not yet" (onDown's probe), not a grab
+    // of whatever movable part happens to be within the fallback reach; a working probe (spread
+    // IV's mirror tap) is answered there too, rather than by some other handle within reach.
+    if (!best && s.point && !(this.view && this.view.probe(s.point, this.state, this.derived))) {
       // Missed every target: a pinch near the book still takes the closest thing in reach.
       let bestCm = HAND_FALLBACK_CM;
       for (const h of this.handles()) {
@@ -866,7 +901,8 @@ export class BtpBook {
     if (this.pageTab.enabled) {
       const tab = this.pageTabAt;
       if (this.reach(s, tab, Math.max(4, 3.4 * f.propScale)) <= 1) this.startTurn();
-      else this.flashAt(tab, REFUSE, 0.6); // not here: the corner itself answers (coral: refused)
+      // Missed the corner: a grey ring where the pinch landed (a miss, not a refusal).
+      else if (s.point) this.flashAt(s.point, MISS);
       return;
     }
     if (this.derived.solved) return;
@@ -875,14 +911,25 @@ export class BtpBook {
       const at = s.point || this.pointerWorld(s, 2 * f.propScale);
       // Near a part that cannot move yet (a locked door): let the engine say why.
       const probe = at ? this.view.probe(at, this.state, this.derived) : null;
+      if (probe && !probe.say && actionTakes(this.level, this.state, probe.action)) {
+        // A working tap (spread IV's mirror quarter-turn, the coal hatch): it answers as a
+        // success, a cyan ring where the hand met it, never as a refusal. The player is busy:
+        // no hint timer, and the cue waits as after any tap.
+        this.grabs++;
+        this.idle = 0;
+        if (at) this.touchedBook = f.toBook(at);
+        this.answerTap(probe.action, at);
+        if (!this.derived.solved) this.cueAt = this.time + CUE_AFTER_TAP_S;
+        return;
+      }
       if (probe) {
-        // Views only offer probes on parts that cannot move yet: each is a "not yet".
+        // Everything else a probe offers is a part that cannot move yet: a "not yet".
         if (probe.say) this.say(probe.say, true);
         else this.apply(probe.action);
         if (at) this.touchedBook = f.toBook(at);
         // Not this, yet: a coral ring where the hand met it (the mirror's glass ripples), and a
-        // thread to what has to happen first.
-        this.play("rattle");
+        // thread to what has to happen first. apply() already rattled if the engine refused it.
+        if (probe.say || !blocked(this.level, this.state, this.derived, probe.action)) this.play("rattle");
         this.view.nudge(probe.key);
         if (at) {
           this.flashAt(at, REFUSE, FLASH_S);
@@ -1155,10 +1202,13 @@ export class BtpBook {
         // Detent reached: set it exactly and end the drag so letting go cannot undo it. A brass
         // ring says it is set (the shard's aim locking on, the mirror swung open).
         value = stop.to;
+        // Brass only when this is the detent the step asked for (the mirror swung open, the
+        // aim locked); a detent reached the other way (closing it again) just ticks.
+        const wanted = this.wantedEnd(f, h, d.startValue) === stop.to;
         this.apply({ id: h.id, value });
         this.play("tick");
         // At the hand: the handles are re-read from last frame's pose, before the view moves it.
-        this.flashAt(world, BRASS, 0.6);
+        if (wanted) this.flashAt(world, BRASS, 0.6);
         this.drag = null;
         this.pointer.cancel();
         if (this.derived.solved) return;
@@ -1252,10 +1302,23 @@ export class BtpBook {
     if (!d.moved && this.view && this.view.tap) {
       const action = this.view.tap(d.handle.key, this.state, this.derived);
       if (action) {
-        this.apply(action);
-        if (blocked(this.level, this.state, this.derived, action)) {
-          this.play("rattle");
+        const refused = !actionTakes(this.level, this.state, action);
+        const h = this.handleByKey(d.handle.key);
+        const at = h ? this.grabOf(h) : null;
+        if (!refused) {
+          this.answerTap(action, at);
+        } else {
+          this.apply(action);
+          // A tap the mechanism refuses (the hatch not yet under the stovepipe): the same "not
+          // yet" as a refused drag, a coral ring on it and a thread to what comes first. apply()
+          // rattles (once, rate-limited) when the engine refuses it; a tap that changes nothing
+          // rattles here. With no drag, apply() does not flash or point.
+          if (!blocked(this.level, this.state, this.derived, action)) this.play("rattle");
           this.view.nudge(d.handle.key);
+          if (at) {
+            this.flashAt(at, REFUSE, FLASH_S);
+            this.pointPast(d.handle.key, at);
+          }
         }
       }
     }
@@ -1361,6 +1424,7 @@ export class BtpBook {
     // Hands near the book, once per frame (the cursor and the hover highlight share it).
     this.hoverCache.length = 0;
     if (!this.drag) for (const p of this.pointer.hoverPoints()) if (this.nearBook(p)) this.hoverCache.push(p);
+    if (this.view.reach) this.view.reach(this.hoverCache);
 
     // The beat just earned, if any (diffed, so spreads that earn beats out of order work too).
     let earned = -1;
@@ -1381,6 +1445,14 @@ export class BtpBook {
     this.updatePageTurn(f, dt);
     this.updateGhost(f);
     this.updateLabel(f, dt);
+    // Preview only: log again whenever the set of grabbables changes (a scripted test aims by it).
+    if (this.isEditor && this.view) {
+      const n = this.handles().length;
+      if (n !== this.loggedHandleCount) {
+        this.loggedHandleCount = n;
+        if (this.logHandlesIn <= 0) this.logHandlesIn = 0.3;
+      }
+    }
     if (this.logHandlesIn > 0) {
       this.logHandlesIn -= dt;
       if (this.logHandlesIn <= 0) this.logHandles();
@@ -1393,7 +1465,7 @@ export class BtpBook {
       this.idle += dt;
       const text = stepHint(this.level, this.state, this.derived);
       // The same hint again waits longer: repeating it every few seconds only nags.
-      const wait = text === this.lastHint ? REPEAT_HINT_AFTER_S : this.hintsGiven === 0 ? FIRST_HINT_AFTER_S : HINT_AFTER_S;
+      const wait = hintWait(text, this.lastHint, this.hintsGiven, FIRST_HINT_AFTER_S, HINT_AFTER_S, REPEAT_HINT_AFTER_S);
       if (text && this.idle > wait) {
         this.idle = 0;
         this.lastHint = text;
@@ -1643,12 +1715,17 @@ export class BtpBook {
 
     // The cue: a ripple of light spreading around the object ("touch here"), and a ghost that
     // pinches it, carries it along its path ("this way") and lets go, then a rest, then again.
-    // After spread I (which teaches it) the ghost plays once when a step begins, then waits for
-    // the player to stall (or a hint).
     // The very first step of the game rehearses until it is done (it teaches the ghost); every
     // other step gets it once as it begins, then again only after a stall or a hint for it.
-    const firstOfAll = this.level === 0 && !!cueHandle && cueHandle.key === "nest";
-    const rehearse = !!cueHandle && (firstOfAll || this.stepHinted || this.idle >= GHOST_AFTER_IDLE_S || this.time < this.ghostUntil);
+    const rehearse = shouldRehearse({
+      cued: !!cueHandle,
+      firstOfGame: this.level === 0 && !!cueHandle && cueHandle.key === FIRST_STEP_KEY,
+      hinted: this.stepHinted,
+      idle: this.idle,
+      idleAfter: GHOST_AFTER_IDLE_S,
+      time: this.time,
+      ghostUntil: this.ghostUntil,
+    });
     if (rehearse && this.ghostFrom < 0) this.ghostFrom = this.time;
     if (!rehearse) this.ghostFrom = -1;
     this.cueGhost.enabled = rehearse;
@@ -1717,6 +1794,26 @@ export class BtpBook {
     const flip = c.sign * h.sign < 0;
     if (!flip) return cue[1];
     return cue[1] === "left" ? "right" : cue[1] === "right" ? "left" : cue[1];
+  }
+
+  /**
+   * A working tap (through a handle or a probe): apply it, a cyan ring
+   * where the hand met it, and a tick unless the engine already answered with its own sound.
+   */
+  private answerTap(action: BtpAction, at: vec3 | null): void {
+    const soundBefore = this.lastSoundAt;
+    this.apply(action);
+    if (at) this.flashAt(at, CUE_LIGHT, FLASH_S);
+    if (this.lastSoundAt === soundBefore) this.play("tick");
+    if (this.isEditor) print(LOG_PREFIX + "state " + ROMAN[this.level] + " " + JSON.stringify(this.state));
+  }
+
+  /** The end a slide is cued toward from `from` for the current step, or -1 when it is not cued. */
+  private wantedEnd(f: BtpBookFrame, h: BtpSlideHandle, from: number): number {
+    const dir = this.stepDir(h);
+    if (!dir) return -1;
+    const want = this.dirVector(f, h, dir);
+    return slideEnd(from, h.snaps, want ? this.slideVector(f, h, 1).dot(want) : 0);
   }
 
   /** World direction of a storyboard direction word for a handle, or null when it names none. */
@@ -1923,7 +2020,9 @@ export class BtpBook {
     if (!text) return;
     if (tag.text !== text) tag.text = text;
     const S = f.propScale;
-    const pos = this.grabOf(h!).add(f.normal.uniformScale(2.6 * S)).add(f.towardReader.uniformScale(1.2 * S));
+    // In front of the object (toward the reader) and a little up: looking down at the book, that
+    // reads just below it, clear of the object, its ripple and the ghost.
+    const pos = this.grabOf(h!).add(f.normal.uniformScale(1.2 * S)).add(f.towardReader.uniformScale(5 * S));
     const tr = this.stepTagObj.getTransform();
     tr.setWorldPosition(pos);
     tr.setWorldRotation(this.faceReader(f, pos));
@@ -1933,7 +2032,8 @@ export class BtpBook {
   /** The gesture as two or three words, from the handle and the path it is cued along (BtpGuide.gestureWords). */
   private gestureWords(f: BtpBookFrame, h: BtpHandle, path: vec3[]): string {
     if (this.stepDir(h) === "tap") return "tap it";
-    const d = path.length > 1 ? path[path.length - 1].sub(path[0]) : vec3.zero();
+    if (path.length < 2) return gestureWords(h.kind, h.kind === "slide" ? h.axis : undefined, null, null, h.verb);
+    const d = path[path.length - 1].sub(path[0]);
     return gestureWords(h.kind, h.kind === "slide" ? h.axis : undefined, d.dot(f.right), d.dot(f.towardReader), h.verb);
   }
 
@@ -1963,7 +2063,7 @@ export class BtpBook {
       const far = !!to && !!from && from.distance(this.grabOf(to)) > Math.max(2, 1.5 * f.propScale);
       if (far && from) this.startThread(from, key, false);
       this.cueAt = this.time + (far ? HANDOFF_S : 0) + CUE_AFTER_HANDOFF_S;
-      this.ghostUntil = this.cueAt + 2.2;
+      this.ghostUntil = this.cueAt + GHOST_ONCE_S;
       this.threadReplayAt = far ? this.time + THREAD_REPLAY_S : -1;
       this.grabsAtHandoff = this.grabs;
       this.stepLineAt = this.time + STEP_LINE_AFTER_S;
@@ -1977,11 +2077,16 @@ export class BtpBook {
     }
     // What happened has had its moment: now what to do next.
     if (this.stepLineAt > 0 && this.time >= this.stepLineAt) {
-      this.stepLineAt = -1;
-      const line = stepHint(this.level, this.state, this.derived);
-      if (line && !this.drag) {
-        this.lastHint = line;
-        this.say(line, true);
+      if (this.drag) {
+        // Busy hands: the line waits for them to let go rather than being lost.
+        this.stepLineAt = this.time + 0.5;
+      } else {
+        this.stepLineAt = -1;
+        const line = stepHint(this.level, this.state, this.derived);
+        if (line) {
+          this.lastHint = line;
+          this.say(line, true);
+        }
       }
     }
   }
@@ -1991,7 +2096,8 @@ export class BtpBook {
     if (this.time - this.lastPointAt < POINT_GAP_S) return;
     const cue = nextCue(this.level, this.state, this.derived);
     if (!cue || !this.handleByKey(cue[0])) return;
-    if (cue[0] === fromKey) {
+    const fromH = this.handleByKey(fromKey);
+    if (cue[0] === fromKey || (fromH && fromH.id === this.handleByKey(cue[0])!.id)) {
       // It is the right thing, the wrong way (the sun pushed back to day): its cue and path,
       // which run the way it does go, come back at once.
       this.lastPointAt = this.time;
@@ -2105,7 +2211,7 @@ export class BtpBook {
     if (u >= 1) fl.t = -1;
   }
 
-  /** After the solve has played out: a brass tab on the spine's near end, "turn the page". */
+  /** After the solve has played out: a cyan tab on the spine's near end, "turn the page". */
   private updatePageTab(f: BtpBookFrame): void {
     const show = this.derived.solved && this.solvedAt >= 0 && this.time - this.solvedAt > PAGE_TAB_AFTER_S;
     if (show && !this.tabSaid) {
@@ -2178,10 +2284,22 @@ export class BtpBook {
 
   // ------------------------------------------------------------------ text on the book
 
-  /** The book's own typeface (titles, hints, messages); the menu UI keeps its own. */
+  /** The book's face for all in-world text: title, goal, step lines, hints, the gesture tag and
+   *  the spreads' own labels (the UI panel keeps its own face). */
   setFont(font: Font): void {
+    setBookFont(font);
     if (this.label) this.label.font = font;
     if (this.stepTag) this.stepTag.font = font;
+    // A second line in the same place (a child of the book line, so it shares its pose) that
+    // carries the display face; say() shows one or the other.
+    if (!this.titleLabel) {
+      const obj = global.scene.createSceneObject("BookTitle");
+      obj.setParent(this.labelObj);
+      this.titleLabel = this.makeLabel(obj);
+      // One line above the goal (text-local units: the goal's block is about two lines high).
+      obj.getTransform().setLocalPosition(new vec3(0, TITLE_RAISE, 0));
+    }
+    if (this.titleLabel) this.titleLabel.font = font;
   }
 
   private makeLabel(obj: SceneObject): Text | null {
@@ -2210,10 +2328,6 @@ export class BtpBook {
     }
   }
 
-  /**
-   * One line of text just beyond the far edge of the book. It stands on the page and leans
-   * back toward the reader's eye (clamped), so looking down at a table does not squash it.
-   */
   /** Upright text at `pos` turned toward the eye, leaning back toward it at most LABEL_MAX_LEAN_DEG. */
   private faceReader(f: BtpBookFrame, pos: vec3): quat {
     let toEye = f.towardReader;
@@ -2238,7 +2352,10 @@ export class BtpBook {
     const S = f.propScale;
     // Above the far edge, and clear of the spread's tallest prop (spread III's statues).
     const propTop = this.view && this.view.propTopCm ? this.view.propTopCm() : 0;
-    const pos = f.toWorld(SPINE_X, -60, Math.max(4.6 * S, propTop + 1.5 * S));
+    // Just past the far edge (not far beyond it), so a look down at the book keeps it in view.
+    // The block is centred on pos and about two lines high, so it clears a tall prop by its own
+    // half height plus a margin (spread IV's stovepipe arch otherwise runs through the goal).
+    const pos = f.toWorld(SPINE_X, -4, Math.max(4.6 * S, propTop > 0 ? propTop + 2.5 * S : 0));
     const tr = this.labelObj.getTransform();
     tr.setWorldPosition(pos);
     tr.setWorldRotation(this.faceReader(f, pos));
@@ -2248,12 +2365,14 @@ export class BtpBook {
     if (Math.abs(halfW - this.labelHalfW) > 0.01) {
       this.labelHalfW = halfW;
       this.label.worldSpaceRect = Rect.create(-halfW, halfW, -1.05, 1.05);
+      if (this.titleLabel) this.titleLabel.worldSpaceRect = Rect.create(-halfW, halfW, -0.55, 0.55);
     }
     // Fresh messages are bright, then settle so the book stays the focus (written only on change).
     const k = Math.round(Math.max(0.85, 1 - Math.max(0, this.labelAge - 5) * 0.05) * 50) / 50;
     if (k !== this.labelK) {
       this.labelK = k;
       this.label.textFill.color = new vec4(1.0 * k, 0.94 * k, 0.8 * k, 1);
+      if (this.titleLabel) this.titleLabel.textFill.color = this.label.textFill.color;
     }
   }
 }

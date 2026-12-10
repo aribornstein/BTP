@@ -264,6 +264,11 @@ export class BtpEmpire extends BtpViewBase implements BtpSpreadView {
     if (!d.gatesOpen && !s.lamp && point.distance(this.lampHead()) < Math.max(3, 2.5 * this.joScale(f))) {
       return { key: "ember", action: { id: "ember" }, say: "The lamp is not lit yet. Both gates must open first." };
     }
+    // The ember waiting small in the fold: it cannot be lifted until both gates are open.
+    const fold = f.toWorld(EMBER_HOME.x, EMBER_HOME.y, 0);
+    if (!d.gatesOpen && !s.lamp && point.distance(fold) < Math.max(3, 2.5 * this.joScale(f))) {
+      return { key: "ember", action: { id: "ember" }, say: "The ember will not leave the fold until both gates are open." };
+    }
     return null;
   }
 
@@ -335,7 +340,7 @@ export class BtpEmpire extends BtpViewBase implements BtpSpreadView {
 
     this.layoutWedge(f, s, d, drag, J, stand, ease(10));
     this.layoutBolt(f, s, d, J, ease(4));
-    this.layoutEmber(f, s, d, drag, J, stand);
+    this.layoutEmber(f, s, d, drag, J, stand, ease(12));
     this.layoutLight(f, s, d, J);
     this.layoutBird(f, J, stand);
     this.tock();
@@ -352,31 +357,41 @@ export class BtpEmpire extends BtpViewBase implements BtpSpreadView {
   private layoutWedge(f: BtpBookFrame, s: TimeState, d: TimeDerived, drag: BtpDragView | null, J: number, stand: quat, k: number): void {
     const visible = s.wedge !== "hidden" || d.wedgeVisible;
     const carrying = !!drag && drag.id === "wedge" && drag.moved && !!drag.carryWorld;
-    const seat = f.toWorld(WEDGE_AT.placed.x, WEDGE_AT.placed.y, 0);
     let target = this.wedgeHome(f, s);
-    let nearSeat = false;
-    if (carrying) {
-      target = drag!.carryWorld as vec3;
-      nearSeat = d.nightOpen && this.inSeat("wedge", f.toBook(target));
-      if (nearSeat) target = seat;
-    }
-    this.wedgePos = !this.wedgePos || carrying ? target : vec3.lerp(this.wedgePos, target, k);
+    // In the hand for the whole carry (the book's seat ring says when letting go will be taken);
+    // let go, it glides to its seat or home.
+    if (carrying) target = drag!.carryWorld as vec3;
+    // In book coordinates, so a resting wedge rides with the tracked page instead of trailing it.
+    const tb = f.toBook(target);
+    this.wedgePos = !this.wedgePos || carrying ? tb : vec3.lerp(this.wedgePos, tb, k);
+    const at = f.toWorld(this.wedgePos.x, this.wedgePos.y, this.wedgePos.z);
     // Through pose() so a completed step can make it hop.
-    this.pose(this.wedge, this.wedgePos, this.carryLean("wedge", this.wedgePos, carrying).multiply(stand), visible ? J : 1e-4);
+    this.pose(this.wedge, at, this.carryLean("wedge", at, carrying).multiply(stand), visible ? J : 1e-4);
     // Its seat at the night gate's foot is drawn by the book (one seat ring for every carry).
   }
 
-  private layoutEmber(f: BtpBookFrame, s: TimeState, d: TimeDerived, drag: BtpDragView | null, J: number, stand: quat): void {
+  /** The ember as last drawn (book coordinates, z = height in cm), so a release glides instead of jumping. */
+  private emberPos: vec3 | null = null;
+  private emberScale = 0;
+
+  private layoutEmber(f: BtpBookFrame, s: TimeState, d: TimeDerived, drag: BtpDragView | null, J: number, stand: quat, k: number): void {
     const carrying = !!drag && drag.id === "ember" && drag.moved && !!drag.carryWorld;
     let pos = f.toWorld(EMBER_HOME.x, EMBER_HOME.y, 0);
     if (carrying) {
       pos = drag!.carryWorld as vec3;
-      if (this.inSeat("ember", f.toBook(pos))) pos = this.lampHead();
+    } else if (s.lamp) {
+      // Let go at the lamp: it glides into the head and goes out there as the lamp lights.
+      pos = this.lampHead();
     }
     const show = !s.lamp && d.gatesOpen;
     // Before the gates open the ember waits, small, in the fold; once lit it lives in the lamp.
     const scale = s.lamp ? 1e-4 : show || carrying ? 1.4 * J : 0.7 * J;
-    this.pose(this.ember, pos, this.carryLean("ember", pos, carrying).multiply(quat.angleAxis(-0.4, f.normal).multiply(stand)), scale);
+    const follow = carrying || !this.emberPos;
+    const pb = f.toBook(pos);
+    this.emberPos = follow ? pb : vec3.lerp(this.emberPos!, pb, k);
+    this.emberScale = follow ? scale : lerp(this.emberScale, scale, k);
+    const at = f.toWorld(this.emberPos.x, this.emberPos.y, this.emberPos.z);
+    this.pose(this.ember, at, this.carryLean("ember", at, carrying).multiply(quat.angleAxis(-0.4, f.normal).multiply(stand)), Math.max(1e-4, this.emberScale));
   }
 
   private flat(f: BtpBookFrame): quat {

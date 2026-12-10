@@ -49,6 +49,7 @@ const JO_TEXTURE_TINTS: [string, vec3][] = [
   ["atlas", new vec3(0.9, 0.85, 0.8)],
 ];
 
+
 const joUnmatched: { [name: string]: boolean } = {};
 
 function joTextureTint(name: string): vec3 {
@@ -81,7 +82,16 @@ function readVec(pass: any, name: string): vec3 | null {
  * textured one in its material's tint x `floor` (see JO_TEXTURE_TINTS); and a surface Jo made
  * glow (sun, lamp, fire, ember) keeps her emissive wherever that is brighter.
  */
-export function lightJoProp(obj: SceneObject, floor: number): void {
+/** The book's face (Handelson Three) for all in-world text; set once by BtpBook.setFont. */
+let bookFont: Font | null = null;
+export function setBookFont(font: Font): void {
+  bookFont = font;
+}
+export function applyBookFont(t: Text): void {
+  if (bookFont) t.font = bookFont;
+}
+
+export function lightJoProp(obj: SceneObject, floor: number, tint?: vec3): void {
   const visit = (o: SceneObject) => {
     const rmvs = o.getComponents("Component.RenderMeshVisual") as RenderMeshVisual[];
     for (const rmv of rmvs) {
@@ -90,7 +100,8 @@ export function lightJoProp(obj: SceneObject, floor: number): void {
       for (let i = 0; i < n; i++) {
         const src = rmv.getMaterial(i);
         if (!src) continue;
-        let byFloor = joLitCache.get(src);
+        // A per-prop tint (a texture's measured colour) bypasses the shared cache.
+        let byFloor = tint ? new Map<number, Material>() : joLitCache.get(src);
         if (!byFloor) {
           byFloor = new Map<number, Material>();
           joLitCache.set(src, byFloor);
@@ -110,7 +121,25 @@ export function lightJoProp(obj: SceneObject, floor: number): void {
           // no texture input
         }
         const base = readVec(pass, "baseColorFactor") || readVec(pass, "baseColor") || new vec3(1, 1, 1);
-        const colour = textured ? joTextureTint(src.name) : base;
+        // A tinted textured prop (spread IV's generated ones): the room's light bleaches its texture
+        // toward white, so the texture is drawn through its own hue (the tint, brightest channel
+        // at 1). Dark iron stays dark, red trim reads red, stone reads warm; the glow underneath
+        // stays low so it does not wash the pattern out.
+        if (textured && tint) {
+          try {
+            const bc = pass.baseColorFactor;
+            if (bc !== undefined && bc !== null) {
+              const top = Math.max(tint.x, tint.y, tint.z, 1e-3);
+              const h = new vec3(tint.x / top, tint.y / top, tint.z / top);
+              pass.baseColorFactor = bc.w === undefined
+                ? new vec3(bc.x * h.x, bc.y * h.y, bc.z * h.z)
+                : new vec4(bc.x * h.x, bc.y * h.y, bc.z * h.z, bc.w);
+            }
+          } catch (e) {
+            // no base colour factor on this shader
+          }
+        }
+        const colour = textured ? tint || joTextureTint(src.name) : base;
         const own = readVec(pass, "emissiveFactor") || new vec3(0, 0, 0);
         const g = new vec3(
           Math.max(own.x, colour.x * floor),
@@ -223,11 +252,11 @@ export abstract class BtpViewBase {
   }
 
   /** One of Jo's props under `parent`, in her colours with a light floor. */
-  protected joProp(prefab: ObjectPrefab | null, parent: SceneObject, floor = 0.35): SceneObject | null {
+  protected joProp(prefab: ObjectPrefab | null, parent: SceneObject, floor = 0.35, tint?: vec3): SceneObject | null {
     if (!prefab) return null;
     try {
       const obj = prefab.instantiate(parent);
-      lightJoProp(obj, floor);
+      lightJoProp(obj, floor, tint);
       return obj;
     } catch (e) {
       print(this.logPrefix + "prop failed: " + e);

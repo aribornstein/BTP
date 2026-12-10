@@ -352,7 +352,7 @@ export class BtpAffinities extends BtpViewBase implements BtpSpreadView {
     return out;
   }
 
-  probe(point: vec3, state: SpreadState, derived: Derived): { key: string; action: { id: BtpActionId; value?: number } } | null {
+  probe(point: vec3, state: SpreadState, derived: Derived): { key: string; action: { id: BtpActionId; value?: number }; say?: string } | null {
     const f = this.frame;
     const s = state as CagesState;
     if (!f || !this.built || s.unlocked) return null;

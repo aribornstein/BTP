@@ -1,7 +1,7 @@
 // Pure guidance logic: when a hand-off fires, which way a slide is cued, the ghost's beats.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { BtpHandoff, alongIndex, bezier1, carryPull, detentHit, gestureWords, rehearsalPose, slideEnd } from "../Assets/BookPages/Scripts/Btp/BtpGuide.ts";
+import { BtpHandoff, alongIndex, bezier1, carryPull, detentHit, gestureWords, hintWait, rehearsalPose, shouldRehearse, slideEnd } from "../Assets/BookPages/Scripts/Btp/BtpGuide.ts";
 
 test("the first step of a spread is not a hand-off", () => {
   const h = new BtpHandoff();
@@ -84,6 +84,7 @@ test("the gesture words follow the handle and the way its path runs", () => {
   assert.equal(gestureWords("carry", undefined, 0, 0), "carry to the ring");
   assert.equal(gestureWords("dial", undefined, 0, 0), "turn along the arc");
   assert.equal(gestureWords("slide", "x", 3, 0, "push right"), "push right", "a handle's own verb wins (the mirror swings)");
+  assert.equal(gestureWords("slide", "x", null, null), "slide", "no path to read: no direction word, never a wrong one");
 });
 
 test("a carried object eases into the fingers and stays there", () => {
@@ -92,4 +93,20 @@ test("a carried object eases into the fingers and stays there", () => {
   assert.ok(carryPull(0.06) > 0 && carryPull(0.06) < 1);
   assert.equal(carryPull(0.12), 0);
   assert.equal(carryPull(5), 0);
+});
+
+test("a hint repeats only after the long wait, and the step line counts as said", () => {
+  assert.equal(hintWait("Slide the nest right", "", 0, 8, 10, 30), 8, "first hint of the spread");
+  assert.equal(hintWait("Pull it toward you", "Slide the nest right", 1, 8, 10, 30), 10, "a new step's hint");
+  assert.equal(hintWait("Pull it toward you", "Pull it toward you", 0, 8, 10, 30), 30, "the step line was already said: no quick 'Hint:' echo");
+});
+
+test("the ghost plays once per step, then only after a stall or a hint", () => {
+  const base = { cued: true, firstOfGame: false, hinted: false, idle: 0, idleAfter: 4, time: 10, ghostUntil: -1 };
+  assert.equal(shouldRehearse(base), false, "busy player, step under way: no ghost");
+  assert.equal(shouldRehearse({ ...base, ghostUntil: 12 }), true, "as the step begins");
+  assert.equal(shouldRehearse({ ...base, idle: 4 }), true, "after 4 s idle");
+  assert.equal(shouldRehearse({ ...base, hinted: true }), true, "after a hint for this step");
+  assert.equal(shouldRehearse({ ...base, firstOfGame: true }), true, "the very first step teaches the ghost");
+  assert.equal(shouldRehearse({ ...base, cued: false, firstOfGame: true }), false, "nothing cued, nothing to act out");
 });

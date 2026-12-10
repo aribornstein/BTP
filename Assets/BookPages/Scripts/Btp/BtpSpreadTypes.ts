@@ -106,6 +106,8 @@ export interface BtpSpreadView {
   /** Optional: how much larger than the page this spread's props stand (default POP_UP). A spread
    *  with many props, or with props that must match page-scaled art, asks for less. */
   popUp?(): number;
+  /** Optional: hands near the book this frame (world points; none while something is held). */
+  reach?(points: vec3[]): void;
   /** Pose everything from state; dt in seconds. */
   update(state: SpreadState, derived: Derived, drag: BtpDragView | null, dt: number): void;
   /** Visible refusal (the engine said no, or a drop was refused). */
@@ -115,12 +117,9 @@ export interface BtpSpreadView {
   /** Optional: a step was completed at `world` (its spark's source); the prop there hops. */
   bounceNear?(world: vec3): void;
   /**
-   * A tap that grabbed nothing, near a part that exists but cannot move yet (e.g. a locked
-   * door): the action to try, so the engine can say why not. Null when nothing is near.
-   */
-  /**
-   * A part that cannot move yet, near the point: the action the engine answers (or, with
-   * `say`, the line to show instead of asking the engine).
+   * A pinch that grabbed no handle, near a part with something to say: the action to try (or,
+   * with `say`, the line to show instead). The controller asks BtpEngine.actionTakes whether it
+   * is a working tap (spread IV's mirror) or a "not yet" (a locked door). Null when nothing is near.
    */
   probe(point: vec3, state: SpreadState, derived: Derived): { key: string; action: { id: BtpActionId; value?: number }; say?: string } | null;
   /**

@@ -308,7 +308,7 @@ export class BtpElements extends BtpViewBase implements BtpSpreadView {
     return out;
   }
 
-  probe(point: vec3, state: SpreadState, derived: Derived): { key: string; action: { id: BtpActionId; value?: number } } | null {
+  probe(point: vec3, state: SpreadState, derived: Derived): { key: string; action: { id: BtpActionId; value?: number }; say?: string } | null {
     const f = this.frame;
     const s = state as ElementsState;
     const d = derived as ElementsDerived;
@@ -389,7 +389,7 @@ export class BtpElements extends BtpViewBase implements BtpSpreadView {
     this.layoutPageArt(f, ART_BRIGHTNESS);
     this.layoutFF(f);
     this.poseCache = null;
-    this.layoutShard(f, s, d, drag, J);
+    this.layoutShard(f, s, d, drag, J, snap ? 1 : k);
     this.layoutBeams(f, s, d, J);
 
     if (this.ff) this.ff.update(this.ffState(s), this.ffDerived(s, d), dt);
@@ -444,17 +444,18 @@ export class BtpElements extends BtpViewBase implements BtpSpreadView {
     };
   }
 
-  private layoutShard(f: BtpBookFrame, s: ElementsState, d: ElementsDerived, drag: BtpDragView | null, J: number): void {
+  /** The shard as last drawn (book coordinates, z = height in cm), so a release glides instead of jumping. */
+  private shardPos: vec3 | null = null;
+
+  private layoutShard(f: BtpBookFrame, s: ElementsState, d: ElementsDerived, drag: BtpDragView | null, J: number, k: number): void {
     const stand = this.standing(f);
     const carrying = !!drag && drag.id === "shard" && drag.moved && !!drag.carryWorld;
     const seat = this.seatWorld();
     let pos = f.toWorld(FOLD.x, FOLD.y, 0);
     let rot = quat.angleAxis(-0.4, f.normal).multiply(stand);
-    let nearSeat = false;
     if (carrying) {
       pos = drag!.carryWorld as vec3;
-      nearSeat = this.inSeat("shard", f.toBook(pos));
-      if (nearSeat) pos = seat;
+      // In the hand for the whole carry: the book's seat ring says when letting go will be taken.
     } else if (d.placed) {
       pos = seat;
       // Turned on the column: its face looks halfway between the fire and where it throws it.
@@ -463,7 +464,12 @@ export class BtpElements extends BtpViewBase implements BtpSpreadView {
       const toIce = f.flatten(this.iceWorld(0).sub(seat)).normalize();
       rot = this.aimTurn(f, this.aimVis).multiply(quat.lookAt(f.flatten(toFire.add(toIce)), f.normal));
     }
-    this.pose(this.shard, pos, this.carryLean("shard", pos, carrying).multiply(rot), J * (d.placed ? 1.2 : 1));
+    // Let go: it glides onto the column (or back to the fold) instead of appearing there.
+    // In book coordinates, so a resting shard rides with the tracked page instead of trailing it.
+    const pb = f.toBook(pos);
+    this.shardPos = carrying || !this.shardPos ? pb : vec3.lerp(this.shardPos, pb, k);
+    const at = f.toWorld(this.shardPos.x, this.shardPos.y, this.shardPos.z);
+    this.pose(this.shard, at, this.carryLean("shard", at, carrying).multiply(rot), J * (d.placed ? 1.2 : 1));
     // Its seat on the column top is drawn by the book (one seat ring for every carry).
   }
 

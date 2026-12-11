@@ -650,6 +650,13 @@ export class BtpBook {
     if (first) {
       this.opening = new BtpOpening(this.root, this.glowBase);
       this.opening.place(frame);
+      try {
+        const hs = this.view.handles(this.state, this.derived);
+        if (hs.length > 0) {
+          const bp = frame.toBook(hs[0].grab);
+          this.opening.setTarget(bp.x, bp.y);
+        }
+      } catch (e) { print("BTP-ERR opening.setTarget: " + e); }
       this.openingGrabs = this.grabs;
       this.opening.start();
       this.announceGoal();
@@ -695,6 +702,7 @@ export class BtpBook {
     // repose() (every BtpViewBase spread, I-V) follows the frame without snapping in-flight eases.
     if (this.view.repose) this.view.repose(frame);
     else this.view.place(frame);
+    try { this.opening?.place(frame); } catch (e) { print("BTP-ERR opening.place: " + e); }
     this.layoutStatic(frame);
     this.handleCacheValid = false;
     return true;
@@ -798,6 +806,7 @@ export class BtpBook {
     try { this.lightRig.setLevel(level); } catch (e) { print("BTP-ERR setLevel.lightRig: " + e); }
     try { this.skyPortal.attachToSpread(this.root, level); } catch (e) { print("BTP-ERR setLevel.skyPortal: " + e); }
     try { this.shadows.attachSpread(this.root, level); } catch (e) { print("BTP-ERR setLevel.shadows: " + e); }
+    try { this.juice?.clear(); this.juiceKey = ""; } catch (e) { print("BTP-ERR setLevel.juice: " + e); }
     this.resetProgress();
     if (this.frame) {
       try {

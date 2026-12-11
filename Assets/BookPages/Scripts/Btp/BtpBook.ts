@@ -317,7 +317,7 @@ export class BtpBook {
   // book-wide visuals
   private mats: (Material | null)[] = [];
   private edges: { obj: SceneObject; mat: Material | null; tint: vec4; spine: boolean }[] = [];
-  /** The pages' border (not the spine) frames the opening until the eggs are first moved, then fades for the reading. */
+  /** The pages' border and the spine line frame the opening until the eggs are first moved, then fade for the reading. */
   private borderK = 1;
   private borderOff = false;
   private studs: Stud[] = [];
@@ -2375,10 +2375,9 @@ export class BtpBook {
   }
 
   /**
-   * Page outline and spine breathe slowly (the only per-frame work is the tint). The pages' border
-   * frames the book with the opening, until the player first moves the eggs (spread I's nest); then
-   * it fades out (BORDER_FADE_S) and stays off for the rest of the reading. The spine stays: the
-   * studs sit on it.
+   * Page outline and spine breathe slowly (the only per-frame work is the tint). Both frame the book
+   * with the opening, until the player first moves the eggs (spread I's nest); then they fade out
+   * (BORDER_FADE_S) and stay off for the rest of the reading. The studs are separate and stay.
    */
   private updateEdges(dt: number): void {
     const breathe = 0.3 + 0.05 * Math.sin(this.time * 1.2);
@@ -2389,12 +2388,8 @@ export class BtpBook {
     const step = Math.max(0, dt) / BORDER_FADE_S;
     this.borderK = want > this.borderK ? Math.min(want, this.borderK + step) : Math.max(want, this.borderK - step);
     for (const e of this.edges) {
-      if (e.spine) {
-        setGlowK(e.mat, e.tint, breathe + 0.15 + flare);
-        continue;
-      }
       this.setOn(e.obj, this.borderK > 0);
-      if (this.borderK > 0) setGlowK(e.mat, e.tint, breathe * this.borderK);
+      if (this.borderK > 0) setGlowK(e.mat, e.tint, (e.spine ? breathe + 0.15 + flare : breathe) * this.borderK);
     }
   }
 

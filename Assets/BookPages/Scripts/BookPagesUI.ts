@@ -41,12 +41,12 @@ export class BookPagesUI extends BaseScriptComponent {
   @input
   @widget(new SliderWidget(30, 80, 1))
   @hint("Distance in front of the viewer the panel settles at (cm)")
-  followDistanceCm: number = 50
+  followDistanceCm: number = 75
 
   @input
   @widget(new SliderWidget(-25, 0, 1))
   @hint("Vertical offset from eye height (cm, negative = below)")
-  verticalOffsetCm: number = -10
+  verticalOffsetCm: number = 0
 
   @input
   @widget(new SliderWidget(1, 10, 0.5))

@@ -577,8 +577,6 @@
   Enabled: true
   ScriptAsset: !<reference> c867113c-e565-4f1a-a1b9-21d4b316dcba
   ScriptInputsDefault:
-    followDistanceCm: true
-    verticalOffsetCm: true
     followSmoothing: true
     titleText: true
     detectLabel: true
@@ -586,8 +584,8 @@
     {}
   ScriptInputs:
     "":
-      followDistanceCm: !<float> 50.000000
-      verticalOffsetCm: !<float> -10.000000
+      followDistanceCm: !<float> 75.000000
+      verticalOffsetCm: !<float> 0.000000
       followSmoothing: !<float> 3.000000
       titleIcon: !<reference.Texture> 2e4a236f-cdea-4cf6-aa6f-b86bfe8b88ea
       detectIcon: !<reference.Texture> be729f64-a0bd-429f-8f46-a3b8b4e70797

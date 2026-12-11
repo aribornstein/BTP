@@ -33,6 +33,7 @@ import { BtpSkyPortal } from "./BtpSkyPortal";
 import { evaluateFail, failMeta, initialFailState } from "./BtpFailRules";
 import type { SpreadFailState } from "./BtpFailRules";
 import { BtpLightRig, PALETTE } from "./BtpLightRig";
+import { BtpShadows } from "./BtpShadows";
 import { BtpPointer } from "./BtpPointer";
 import type { BtpPointerSample } from "./BtpPointer";
 import {
@@ -331,6 +332,7 @@ export class BtpBook {
   private orb!: SceneObject;
   private orbMat: Material | null = null;
   private lightRig!: BtpLightRig;
+  private shadows!: BtpShadows;
   private salon!: BlueSalonEnclosure;
   private skyPortal!: BtpSkyPortal;
   private fail: SpreadFailState = initialFailState();
@@ -434,6 +436,7 @@ export class BtpBook {
       this.spatialSfx = null;
     }
     this.lightRig = new BtpLightRig(this.root, glowBase);
+    this.shadows = new BtpShadows(this.root, glowBase);
     this.salon = new BlueSalonEnclosure(this.root, glowBase);
     this.skyPortal = new BtpSkyPortal(this.root, glowBase);
     try {
@@ -764,6 +767,7 @@ export class BtpBook {
     this.level = level;
     this.lightRig.setLevel(level);
     this.skyPortal.attachToSpread(this.root, level);
+    this.shadows.attachSpread(this.root, level);
     this.resetProgress();
     if (this.frame) {
       view.place(this.frame);
@@ -900,6 +904,7 @@ export class BtpBook {
     this.spatialSfx?.destroy();
     this.spatialSfx = null;
     this.lightRig.destroy();
+    this.shadows.destroy();
     this.salon.destroy();
     this.skyPortal.destroy();
     for (const m of this.mats) forgetGlow(m);
@@ -1825,6 +1830,7 @@ export class BtpBook {
       this.view.setPeril(danger, this.fail.failReason);
     }
     this.lightRig.update(dt, f, danger, this.time);
+    this.shadows.update(dt);
     this.salon.update(f, this.level, dt);
     this.skyPortal.update(dt);
     // Subtle diegetic vermilion pulse around the spread while danger is high.

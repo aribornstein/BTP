@@ -140,6 +140,15 @@ export class BookPagesMain extends BaseScriptComponent {
   @hint("Track the placed book with the keypoint model when it is set (edge tracker stays the fallback)")
   useMLTracking: boolean = true;
 
+  @input
+  @hint("Debug: force one ending (pipe, window, golconda, assembly, inversion); empty = shuffle")
+  endingOverride: string = "";
+
+  @input
+  @allowUndefined
+  @hint("Microphone for the blow in the endings (optional; pinch near the mouth works without)")
+  micAudioTrack: AudioTrackAsset;
+
   private camera: Camera | null = null;
   private selector: BookPagesCropSelector = null;
   private projector: BookPagesSurfaceProjector = null;
@@ -232,6 +241,8 @@ export class BookPagesMain extends BaseScriptComponent {
       this.book = new BtpBook(this.camera, this.isEditor, glowBase, this.sfxVolume, {
         onStatus: (text) => this.pushStatus(text),
       });
+      if (this.endingOverride) this.book.setEndingOverride(this.endingOverride);
+      if (this.micAudioTrack) this.book.setMicTrack(this.micAudioTrack);
       if (this.bookFont) this.book.setFont(this.bookFont);
       // Development only: open on a later spread (index 0 = spread I). Ships at 0.
       if (DEV_START_LEVEL > 0) this.book.setLevel(DEV_START_LEVEL);

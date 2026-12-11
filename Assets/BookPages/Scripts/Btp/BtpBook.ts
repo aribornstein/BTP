@@ -54,6 +54,9 @@ import {
 } from "./BtpPrims";
 import { SPREAD_COUNT, turnPage } from "./BtpProgress";
 import { setBookFont } from "./BtpViewBase";
+import { BtpEndingDirector, createDefaultEndingDirector } from "./BtpEndingDirector";
+import { v3 } from "./BtpEndingShared";
+import type { EndingInputSnapshot, EndingSoundCue } from "./BtpEndingShared";
 import { BtpHandoff, alongIndex, bezier1, carryPull, detentHit, gestureWords, rehearsalPose, shouldRehearse, slideEnd } from "./BtpGuide";
 import type { BtpCarryHandle, BtpDialHandle, BtpDragView, BtpHandle, BtpHingeHandle, BtpSlideHandle, BtpSpreadView } from "./BtpSpreadTypes";
 import { hasSpreadView, spreadView } from "./BtpSpreads";
@@ -389,6 +392,13 @@ export class BtpBook {
   private music: BtpAudio | null = null;
   /** Last danger level sent to the music layer (-1: none yet). */
   private musicDanger = -1;
+  /** The post-book ending: scheduled when the last spread solves, runs until Replay / Close. */
+  private ending: BtpEndingDirector = createDefaultEndingDirector();
+  private endingPendingAt: number | null = null;
+  private endingClosed = false;
+  private prevPinchPoint: vec3 | null = null;
+  private wasPinching = false;
+  private bookFont: Font | null = null;
 
   constructor(camera: Camera | null, isEditor: boolean, glowBase: Material | null, sfxVolume: number, cb: BtpBookCallbacks) {
     this.camera = camera;
@@ -632,6 +642,7 @@ export class BtpBook {
 
   /** Start the current spread over (keeps the book where it is and the built scene). */
   restart(silent = false): void {
+    this.cancelEnding();
     this.failAt = -1;
     this.failReset = false;
     this.cancelGesture();
@@ -682,6 +693,7 @@ export class BtpBook {
   setLevel(level: Level): boolean {
     const view = this.makeView(level);
     if (!view) return false;
+    this.cancelEnding();
     this.failAt = -1;
     this.failReset = false;
     this.cancelGesture();
@@ -697,6 +709,91 @@ export class BtpBook {
     this.announceGoal();
     this.logHandlesIn = 1.2;
     return true;
+  }
+
+  /** Debug: force one ending ("pipe", ...) instead of the shuffle; null returns to the shuffle. */
+  setEndingOverride(id: string | null): void {
+    this.ending.setDebugOverride(id);
+  }
+
+  /** The microphone the endings listen to for a blow (optional; pinch near the mouth otherwise). */
+  setMicTrack(track: unknown): void {
+    this.ending.setMicTrack(track);
+  }
+
+  private cancelEnding(): void {
+    this.ending.cancel();
+    this.endingPendingAt = null;
+    this.endingClosed = false;
+  }
+
+  private endingSnapshot(): EndingInputSnapshot | null {
+    const f = this.frame;
+    const cam = this.camera;
+    if (!f || !cam) return null;
+    const ct = cam.getTransform();
+    const hover = this.pointer.hoverPoints();
+    const pinching = this.pointer.active;
+    const point = hover.length > 0 ? hover[0] : null;
+    const started = pinching && !this.wasPinching;
+    const delta = pinching && point && this.prevPinchPoint ? point.sub(this.prevPinchPoint) : v3(0, 0, 0);
+    this.wasPinching = pinching;
+    this.prevPinchPoint = pinching ? point : null;
+    return {
+      hoverPoints: hover,
+      pinching: pinching,
+      pinchPoint: pinching ? point : null,
+      pinchJustStarted: started,
+      pinchDelta: delta,
+      cameraPos: ct.getWorldPosition(),
+      cameraForward: ct.forward,
+      cameraUp: ct.up,
+      cameraRight: ct.right,
+      bookCenter: f.center,
+      bookRight: f.right,
+      bookForward: f.towardReader,
+      bookUp: f.normal,
+      bookScale: f.propScale,
+    };
+  }
+
+  private endingSound(cue: EndingSoundCue): void {
+    const map: { [k: string]: SoundName } = {
+      wing: "flutter", whoosh: "flutter", blow: "flutter",
+      chime: "reveal", apple_chime: "reveal", bird_call: "reveal",
+      latch: "tick", hat_tap: "tick", click: "tick",
+      chord: "beat", complete: "solve",
+    };
+    this.play(map[cue.type] || "tick");
+  }
+
+  /** Starts the ending when due and drives it; true while it owns the book (spread play is off). */
+  private updateEnding(dt: number): boolean {
+    const ending = this.ending;
+    if (this.endingPendingAt !== null && this.time >= this.endingPendingAt && !ending.isActive()) {
+      const snap = this.endingSnapshot();
+      if (snap) {
+        this.endingPendingAt = null;
+        ending.start({
+          parent: this.root,
+          glowBase: this.glowBase,
+          font: this.bookFont,
+          input: snap,
+          playSound: (cue) => this.endingSound(cue),
+          say: (line, hold) => this.say(line, !!hold),
+          onReplay: () => this.restart(),
+          onClose: () => {
+            ending.cancel();
+            this.endingClosed = true;
+            this.say("Book closed. Turn the page to read again.", false);
+          },
+        });
+      }
+    }
+    if (!ending.isActive()) return false;
+    const snap = this.endingSnapshot();
+    if (snap) ending.update(dt, snap);
+    return ending.isActive();
   }
 
   /** Why the last place() refused the framed quad: "small", "shape", "noView", or "" if it did not. */
@@ -980,7 +1077,7 @@ export class BtpBook {
   }
 
   private onDown(s: BtpPointerSample): void {
-    if (!this.placed || !this.frame || !this.view || this.turn || this.failAt >= 0) return;
+    if (!this.placed || !this.frame || !this.view || this.turn || this.failAt >= 0 || this.ending.isActive()) return;
     const f = this.frame;
     if (this.pageTab.enabled) {
       const tab = this.pageTabAt;
@@ -1503,6 +1600,7 @@ export class BtpBook {
     if (this.derived.solved && !this.wasSolved) {
       this.wasSolved = true;
       this.solvedAt = this.time;
+      if (this.level === SPREAD_COUNT - 1) this.endingPendingAt = this.time + 3.2;
       // One playtest line per spread, on device too: time to solve, grabs, text hints shown.
       print(LOG_PREFIX + "PLAYTEST " + ROMAN[this.level] + " solved in " + (this.time - this.spreadStart).toFixed(1) +
         "s, grabs " + this.grabs + ", hints " + this.hintsGiven);
@@ -1642,6 +1740,12 @@ export class BtpBook {
     // pose), and then the view poses with this frame's hand, so a held part is never a frame
     // behind the fingers.
     this.pointer.update(dt);
+    if (this.updateEnding(dt)) {
+      // The ending owns the book: the spread only animates; no handles, hints or gestures.
+      if (this.placed && f && this.view) this.view.update(this.state, this.derived, null, dt);
+      if (this.placed && f) this.updateLabel(f, dt);
+      return;
+    }
     if (this.placed && f && this.view) {
       this.view.update(this.state, this.derived, this.dragView(), dt);
       // The parts just moved: handles read from here on are where they now are.
@@ -2455,6 +2559,7 @@ export class BtpBook {
   /** The book's face for all in-world text: title, goal, step lines, hints, the gesture tag and
    *  the spreads' own labels (the UI panel keeps its own face). */
   setFont(font: Font): void {
+    this.bookFont = font;
     setBookFont(font);
     if (this.label) this.label.font = font;
     if (this.stepTag) this.stepTag.font = font;

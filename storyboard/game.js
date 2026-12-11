@@ -219,9 +219,11 @@
     hideWhisper();
     syncDanger();
     notice(engine.meta[level].finish);
-    byId('status').textContent = states.every((_, i) => isComplete(i)) ? 'Book complete' : 'Spread complete';
+    const bookComplete = states.every((_, i) => isComplete(i));
+    byId('status').textContent = bookComplete ? 'Book complete' : 'Spread complete';
     syncChapterList();
     sound('solved');
+    if (bookComplete) window.dispatchEvent(new CustomEvent('btp:book-complete', { detail: { level, states } }));
   }
 
   function apply(action) {
@@ -335,6 +337,7 @@
   }
 
   function load(index, reset = false, focusHeading = false) {
+    window.dispatchEvent(new CustomEvent('btp:book-reset'));
     releaseCapture();
     book.classList.remove('grabbing');
     drag = null;
@@ -570,6 +573,11 @@
     motes.append(mote);
   }
   setInterval(() => { if (level === 3 && state.lit && !document.hidden) queuePaint(); }, 1000);
+  window.addEventListener('btp:request-replay', () => {
+    states.forEach((_, i) => { states[i] = engine.initial(i); });
+    reached.clear();
+    load(0, false, true);
+  });
 
   load(0);
   for (const name of ['reflection.webp', 'flame-frost.webp', 'spread4.png', 'empire.webp', 'apple.webp', 'nest.webp', 'bird-flight.webp']) {

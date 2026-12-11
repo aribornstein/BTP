@@ -12,6 +12,9 @@
   <script defer src="scene.js"></script>
   <script defer src="audio.js"></script>
   <script defer src="game.js"></script>
+  <script defer src="ending-shared.js"></script>
+  <script defer src="ending-director.js"></script>
+  <script defer src="ending-pipe.js"></script>
 </head>
 <body>
   <header class="masthead">
@@ -45,8 +48,10 @@
         <svg id="book" viewBox="0 0 900 600" role="group" aria-labelledby="title" aria-describedby="instruction">
           <g id="surface" aria-hidden="true"></g>
           <g id="figures"></g>
+          <g id="ending-layer" aria-hidden="true"></g>
         </svg>
         <div class="light light-sun"></div><div class="light light-moon"></div>
+        <div id="ending-ui" class="ending-ui" aria-live="polite"></div>
       </div>
       </div>
       <div class="below">

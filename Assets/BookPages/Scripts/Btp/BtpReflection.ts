@@ -21,7 +21,7 @@ import { APPLE_STOP, mirrorAt } from "./BtpEngine";
 import type { BtpActionId, Derived, ReflectionDerived, ReflectionState, SpreadState } from "./BtpEngine";
 import { PaperTheatreStage } from "./BtpDiorama";
 import { PALETTE } from "./BtpLightRig";
-import { BRASS, CUE, IVORY, WARM, dim, meshObject, setGlow, setGlowK, unitBox, unitSphere } from "./BtpPrims";
+import { BRASS, CUE, IVORY, WARM, dim, meshObject, setGlow, setGlowK, unitBox, unitRing, unitSphere } from "./BtpPrims";
 import type { BtpDragView, BtpHandle, BtpSpreadView } from "./BtpSpreadTypes";
 import { BtpViewBase, Piece, findChild, lerp } from "./BtpViewBase";
 
@@ -50,6 +50,8 @@ const HAND_SEEN_CM = 9;
 const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
 const LATCH_SPAN = 39;
 const GUTTER = { x: 450, y: 508 };
+/** The painted left face (page art), which the left apple covers until the spread is solved. */
+const LEFT_FACE = { x: 227, y: 290 };
 const SHARD_AT = { x: 450, y: 545 };
 const BOWLER = { x: 330, y: 480 };
 /** The mirror's oval centre, in Jo's prop units (cm at her 12 cm page). */
@@ -111,6 +113,10 @@ export class BtpReflection extends BtpViewBase implements BtpSpreadView {
   private headMat: Material | null = null;
   private headTr!: Transform;
   private solvedVis = 0;
+  private faceRingVis = 0;
+  /** Solve payoff: a gilt ring around the revealed left face, and the right apple pressed home. */
+  private faceRingMat: Material | null = null;
+  private faceRingTr!: Transform;
 
   constructor(parent: SceneObject, glowBase: Material | null) {
     super(parent, glowBase, "BtpReflection");
@@ -172,11 +178,17 @@ export class BtpReflection extends BtpViewBase implements BtpSpreadView {
     this.holeTr = meshObject("SkyHole", this.root, unitSphere(), this.holeMat).getTransform();
     this.headMat = this.glow(dim(PALETTE.GILT, 0));
     this.headTr = meshObject("BackOfHead", this.root, unitSphere(), this.headMat).getTransform();
+    this.faceRingMat = this.glow(dim(BRASS, 0));
+    this.faceRingTr = meshObject("FaceRing", this.root, unitRing(), this.faceRingMat).getTransform();
     this.silverMat = this.glow(dim(IVORY, 0));
     this.silverTr = meshObject("GlassSilver", this.root, unitSphere(), this.silverMat).getTransform();
   }
 
-  /** Layered paper-theatre salon: wall, mirror backdrop, gilt oval plane + sky portal, mantle, shadow. */
+  /**
+   * Paper-theatre salon: the gilt oval behind the mirror. No painted faces, and nothing upright
+   * over the right page, stand here: the spread is about hiding one face and revealing the other,
+   * so the only faces are the two on the pages, under the apples.
+   */
   private buildStage(): void {
     try {
       const st = new PaperTheatreStage(this.root, this.glowBaseRef);
@@ -189,15 +201,9 @@ export class BtpReflection extends BtpViewBase implements BtpSpreadView {
       };
       const lay = (name: string, depthCm: number, w: number, h: number, ox: number, oy: number, tint: vec4, tex: () => Asset | null) =>
         st.addLayer({ name, depthCm, widthFrac: w, heightFrac: h, offsetX: ox, offsetY: oy, tint, alpha: ART_BRIGHTNESS, texLoader: tex, parallaxGain: 1 });
-      lay("SalonWall", 7, 1.0, 0.95, 0, 0, PALETTE.GESSO, joy(() => requireAsset("../../Textures/Joy/02_Reflection/Paintings/open-spread.png") as Asset));
-      lay("MirrorBackdrop", 4, 0.42, 0.8, 0.17, 0, PALETTE.GILT, joy(() => requireAsset("../../Textures/Joy/02_Reflection/Paintings/right-page.png") as Asset));
       lay("GiltOvalMirror", 2.2, 0.26, 0.5, 0.17, 0, PALETTE.GILT, joy(() => requireAsset("../../Textures/Joy/02_Reflection/Elements/silver-mirror-open.png") as Asset));
-      st.addSkyPortal("MagritteSkyHole", 0.17, 0, 0.17, 0.34, 2.0);
-      lay("MantleApple", 0.9, 0.46, 0.3, -0.25, -0.3, PALETTE.GILT, joy(() => requireAsset("../../Textures/Joy/02_Reflection/Paintings/left-page.png") as Asset));
-      // Negative shadow pool, offset right of the apples (warm sun from the left), and the cutout
-      // mask over the painted apples that fades as the 3D ones rise.
+      // A shadow pool beside the right apple (warm sun from the left).
       st.addCutoutMask("ApplePoolShadow", RIGHT_APPLE_X + 40, APPLE_Y + 50, 0.2, 0.08, new vec4(0.12, 0.1, 0.16, 1));
-      st.addCutoutMask("PaintedAppleMask", LEFT_APPLE_X, APPLE_Y, 0.14, 0.2);
       this.stage = st;
     } catch (e) {
       print("[BtpReflection] stage unavailable: " + e);
@@ -223,6 +229,7 @@ export class BtpReflection extends BtpViewBase implements BtpSpreadView {
     this.handPts = [];
     this.celebrateT = -1;
     this.solvedVis = 0;
+    this.faceRingVis = 0;
     this.danger = 0;
     this.failReason = null;
   }
@@ -284,6 +291,8 @@ export class BtpReflection extends BtpViewBase implements BtpSpreadView {
     const s = state as ReflectionState;
     const d = derived as ReflectionDerived;
     const J = this.joScale(f);
+    // Solved: everything locks, the glass stays open.
+    if (d.solved) return [];
     const out: BtpHandle[] = [];
     const up = f.normal.uniformScale(1.6 * J);
     // Reaching the brass stop is the step: a detent there (a click, not a refusal) while it stands.
@@ -296,8 +305,9 @@ export class BtpReflection extends BtpViewBase implements BtpSpreadView {
       key: "right-apple", id: "apple", kind: "slide", grab: this.rightApple.tr.getWorldPosition().add(up),
       radiusCm: 2.2 * J, value: s.apple, axis: "x", span: RIGHT_APPLE_SPAN, sign: -1, snaps: appleSnaps,
     });
-    // Solved: everything locks, the glass stays open.
-    if (s.stop || d.solved) return [];
+    // The stop has swung clear: only the apples are left, to slide on past it (reveal the left
+    // face, conceal the right).
+    if (s.stop) return out;
     // The mirror is aimed. One detent: the angle the step wants (the bird at the spine, then the
     // stop once the bird is in the glass); the other sights just come and go as it turns.
     const mirror = {
@@ -385,7 +395,10 @@ export class BtpReflection extends BtpViewBase implements BtpSpreadView {
     const atStop = !s.stop && s.apple >= 0.32;
     const nudge = this.shake("left-apple", 0.25 * J) + this.shake("right-apple", 0.25 * J);
     this.pose(this.leftApple, at(this.leftAppleX(this.appleVis), APPLE_Y, 0).add(f.right.uniformScale(nudge)), stand, J);
-    this.pose(this.rightApple, at(this.rightAppleX(this.appleVis), APPLE_Y, 0).add(f.right.uniformScale(nudge)), stand, J);
+    // Solved: the right apple presses home over the right face (a small settle).
+    const press = this.celebrateT >= 0 && d.solved ? 1 + 0.12 * Math.sin(Math.PI * clamp01(this.celebrateT / 0.5)) : 1;
+    this.pose(this.rightApple, at(this.rightAppleX(this.appleVis), APPLE_Y, 0).add(f.right.uniformScale(nudge)), stand, J * press);
+    this.layoutFaceRing(f, d.solved, J, ease(4));
 
     // The brass stop swings clear (a quarter turn about the page normal) once the bird lands.
     const swing = quat.angleAxis((-88 * Math.PI) / 180 * this.stopVis, f.normal);
@@ -448,6 +461,20 @@ export class BtpReflection extends BtpViewBase implements BtpSpreadView {
     // The bowler, a quiet prop on the left page.
     this.pose(this.bowler, at(BOWLER.x, BOWLER.y, 0), quat.angleAxis(0.5, f.normal).multiply(stand), J * 0.8);
     this.tock();
+  }
+
+  /**
+   * The payoff on the pages: a gilt ring opens around the left face as it is revealed, flaring
+   * once on the solve and then resting faintly.
+   */
+  private layoutFaceRing(f: BtpBookFrame, solved: boolean, J: number, k: number): void {
+    const want = solved ? 1 : 0;
+    const flare = this.celebrateT >= 0 && solved ? Math.max(0, 1 - this.celebrateT / 1.2) : 0;
+    const v = (this.faceRingVis = lerp(this.faceRingVis, want, k));
+    this.faceRingTr.setWorldPosition(f.toWorld(LEFT_FACE.x, LEFT_FACE.y, 0.1));
+    this.faceRingTr.setWorldRotation(f.flatRot);
+    this.faceRingTr.setWorldScale(vec3.one().uniformScale(Math.max(1e-4, v * (2.4 + 0.4 * flare) * J)));
+    setGlowK(this.faceRingMat, BRASS, v * (0.35 + 0.65 * flare));
   }
 
   /** Sky hole + Magritte back-of-head when solved; silvered glass and vermilion shiver in peril. */

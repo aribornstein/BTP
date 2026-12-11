@@ -607,18 +607,54 @@ export class PageLeaf {
     }
   }
 
-  private artMat(tex: Texture | null): Material | null {
-    if (!tex) return null;
+  /** Reuse an existing cloned material (swap its texture) instead of cloning per call. */
+  private artMat(tex: Texture | null, existing: Material | null): Material | null {
+    if (!tex) return existing;
     try {
-      const base = this.artBase();
-      if (!base) return null;
-      const m = base.clone();
+      let m = existing;
+      if (!m) {
+        const base = this.artBase();
+        if (!base) return null;
+        m = base.clone();
+        try {
+          m.mainPass.twoSided = false;
+        } catch (e) {
+          // optional
+        }
+      }
       m.mainPass.baseTex = tex;
+      // Full-strength white so the art is not tinted to the ivory glow.
+      m.mainPass.baseColor = new vec4(1, 1, 1, 1);
       return m;
     } catch (e) {
-      return null;
+      return existing;
     }
   }
+
+  /** Smooth alpha for the spread art: front fades out and back fades in around the turn's midpoint. */
+  private fadeArt(t: number): void {
+    const k = Math.max(0, Math.min(1, t));
+    const ss = (a: number, b: number, x: number) => {
+      const u = Math.max(0, Math.min(1, (x - a) / (b - a)));
+      return u * u * (3 - 2 * u);
+    };
+    const fa = 1 - ss(0.55, 1, k);
+    const ba = ss(0, 0.45, k);
+    if (this.frontMat) this.writeAlpha(this.frontMat, fa);
+    if (this.backMat) this.writeAlpha(this.backMat, ba);
+  }
+
+  private writeAlpha(m: Material, a: number): void {
+    const prev = this.alphaCache.get(m);
+    if (prev !== undefined && Math.abs(prev - a) < 0.004) return;
+    this.alphaCache.set(m, a);
+    try {
+      m.mainPass.baseColor = new vec4(1, 1, 1, a);
+    } catch (e) {
+      // no baseColor on this base
+    }
+  }
+  private alphaCache = new Map<Material, number>();
 
   private applyArt(): void {
     // Null material = leave the visual's existing ivory material untouched.
@@ -628,9 +664,11 @@ export class PageLeaf {
 
   /** Spread art on the leaf: front = outgoing right page, back = incoming left page. */
   setArtTextures(frontTex: Texture | null, backTex?: Texture | null): void {
-    this.frontMat = this.artMat(frontTex);
-    this.backMat = this.artMat(backTex || frontTex);
+    this.frontMat = this.artMat(frontTex, this.frontMat);
+    this.backMat = this.artMat(backTex || frontTex, this.backMat);
+    this.alphaCache.clear();
     this.applyArt();
+    this.fadeArt(this.progress);
   }
 
   /** Show a lightweight 3D keepsake on the turning leaf; 'none' hides it. */
@@ -699,6 +737,7 @@ export class PageLeaf {
   /** Turn progress 0..1: the keepsake rides the free edge and rises gently at the apex. */
   setProgress(t: number): void {
     this.progress = t;
+    this.fadeArt(t);
     const root = this.kRoot;
     if (!root || this.kKind === "none") return;
     const apex = Math.sin(Math.max(0, Math.min(1, t)) * Math.PI);
@@ -718,6 +757,7 @@ export class PageLeaf {
     this.kRoot = null;
     forgetGlow(this.frontMat);
     forgetGlow(this.backMat);
+    this.alphaCache.clear();
     this.frontMat = null;
     this.backMat = null;
     this.frontVis = null;
@@ -725,6 +765,7 @@ export class PageLeaf {
   }
 
   setTurn(theta: number): void {
+    this.fadeArt(theta / Math.PI);
     if (Math.abs(theta - this.lastTheta) < 0.004) return;
     this.build(theta);
   }

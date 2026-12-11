@@ -19,7 +19,8 @@ import type { BtpDragView, BtpHandle, BtpSpreadView } from "./BtpSpreadTypes";
 import { BtpViewBase, Piece, findChild, lerp } from "./BtpViewBase";
 import { PaperTheatreStage } from "./BtpDiorama";
 import { PALETTE } from "./BtpLightRig";
-import { attachFlameFrostAssets } from "./BtpElementsAssets";
+import { attachFlameFrostAssets, loadMovingProps } from "./BtpElementsAssets";
+import type { MovingPropDef } from "./BtpElementsAssets";
 import { FRAME_H, FRAME_W, FlameFrost3D, makeLayout } from "../FlameFrost/FlameFrost3D";
 
 /** After the frame or the state changes, the props' height is re-measured every TOP_EVERY_S for TOP_SETTLE_S. */
@@ -81,6 +82,9 @@ export class BtpElements extends BtpViewBase implements BtpSpreadView {
   private atlas: Texture | null = null;
   private shardPrefab: ObjectPrefab | null = null;
   private shard!: Piece;
+  /** GLB props that follow the baluster, valve and ice (empty if their GLBs are missing). */
+  private movers: { key: MovingPropDef["key"]; piece: Piece; scale: number }[] = [];
+  private moverDefs: MovingPropDef[] = [];
   private glintMat: Material | null = null;
   private glintTr!: Transform;
   private sunBeamMat: Material | null = null;
@@ -122,6 +126,7 @@ export class BtpElements extends BtpViewBase implements BtpSpreadView {
     super(parent, glowBase, "BtpElements");
     this.glowSrc = glowBase;
     this.shardPrefab = this.loadPrefab(() => requireAsset("../../3D_assets_2-4/3 - Flame and Frost/refracting-shard.glb"));
+    this.moverDefs = loadMovingProps();
   }
 
   // ------------------------------------------------------------------ build
@@ -166,6 +171,12 @@ export class BtpElements extends BtpViewBase implements BtpSpreadView {
     this.sunBeamTr = meshObject("ShardKeepsakeSunbeam", this.root, unitBox(), this.sunBeamMat).getTransform();
     this.shard = this.piece("MirrorShard", this.root, 0.5);
     this.joProp(this.shardPrefab, this.shard.obj, 0.8);
+    for (const def of this.moverDefs) {
+      if (!def.prefab) continue;
+      const piece = this.piece(def.name, this.root, 0.4);
+      if (this.joProp(def.prefab, piece.obj, def.floor)) this.movers.push({ key: def.key, piece, scale: def.scale });
+      else piece.obj.destroy();
+    }
   }
 
   /** Paper-theatre staging: sea/sky horizon, balustrade, fire/ice wings, cutouts over the painted women. */
@@ -493,6 +504,7 @@ export class BtpElements extends BtpViewBase implements BtpSpreadView {
     }
     this.layoutSwap(f, s, d, J, dt);
     this.layoutShard(f, s, d, drag, J, snap ? 1 : k);
+    this.layoutMovers(f, s, J);
     this.layoutBeams(f, s, d, J);
     this.layoutKeepsakeGlint(f, s, d, J);
 
@@ -595,6 +607,23 @@ export class BtpElements extends BtpViewBase implements BtpSpreadView {
     this.shardPos = carrying || !this.shardPos ? pb : vec3.lerp(this.shardPos, pb, k);
     this.pose(this.shard, f.toWorld(this.shardPos.x, this.shardPos.y, this.shardPos.z), rot, J * (d.placed ? 1.2 : 1));
     // Its seat on the column top is drawn by the book (one seat ring for every carry).
+  }
+
+  /** GLB props ride the baluster, valve and ice; a failed load leaves no entry (primitives remain). */
+  private layoutMovers(f: BtpBookFrame, s: ElementsState, J: number): void {
+    if (this.movers.length === 0) return;
+    const stand = this.standing(f);
+    for (const m of this.movers) {
+      let at: vec3;
+      let hide = false;
+      if (m.key === "baluster") at = this.columnAt(0);
+      else if (m.key === "valve") at = this.columnAt(this.valveZ());
+      else {
+        at = this.iceWorld(s.icePull);
+        hide = s.ice;
+      }
+      this.pose(m.piece, at, stand, hide ? 1e-4 : J * m.scale);
+    }
   }
 
   /** Firelight: fire -> shard, and shard -> wherever it is aimed (onto the ice when right). */

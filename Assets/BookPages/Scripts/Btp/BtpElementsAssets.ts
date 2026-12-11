@@ -39,3 +39,26 @@ export function attachFlameFrostAssets(parent: SceneObject): SceneObject[] {
   add(place(tryPrefab(() => requireAsset("../../3D_assets_2-4/3 - Flame and Frost/sculpted-fire.glb")), parent, FRAME_W * 0.3, -FRAME_H * 0.3, 0.8));
   return out;
 }
+
+export type MovingPropKey = "baluster" | "valve" | "casing";
+
+export interface MovingPropDef {
+  key: MovingPropKey;
+  name: string;
+  /** Size relative to Jo's page scale (J). */
+  scale: number;
+  /** Light floor passed to lightJoProp. */
+  floor: number;
+  prefab: ObjectPrefab | null;
+}
+
+/** The props that follow the baluster, valve and ice casing; the view poses them each frame.
+ *  A null prefab (missing GLB) means the procedural geometry stands alone. */
+export function loadMovingProps(): MovingPropDef[] {
+  const dir = (load: () => Asset) => tryPrefab(load);
+  return [
+    { key: "baluster", name: "IvoryBaluster", scale: 0.5, floor: 0.35, prefab: dir(() => requireAsset("../../3D_assets_2-4/3 - Flame and Frost/ivory-baluster.glb")) },
+    { key: "valve", name: "BrassHeatValve", scale: 0.45, floor: 0.4, prefab: dir(() => requireAsset("../../3D_assets_2-4/3 - Flame and Frost/brass-heat-valve.glb")) },
+    { key: "casing", name: "GlacialCasing", scale: 0.6, floor: 0.4, prefab: dir(() => requireAsset("../../3D_assets_2-4/3 - Flame and Frost/glacial-casing.glb")) },
+  ];
+}

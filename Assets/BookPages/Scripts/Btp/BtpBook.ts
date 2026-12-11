@@ -1976,7 +1976,7 @@ export class BtpBook {
     this.updateStuds(f, dt, earned);
     this.updateHandoff();
     this.updateThread(f, dt);
-    this.updateTouchPoints(f);
+    this.updateTouchPoints(f, dt);
     this.updateCursor(f);
     this.updateFlash(f, dt);
     this.updatePageTab(f);
@@ -2135,7 +2135,7 @@ export class BtpBook {
    * the object in hand, and on Specs the handle a hand hovers near. A ghost dot rehearses the
    * cue object's motion so the player sees which way it goes.
    */
-  private updateTouchPoints(f: BtpBookFrame): void {
+  private updateTouchPoints(f: BtpBookFrame, dt: number): void {
     const S = f.propScale;
     const cue = !this.drag && this.cueAt >= 0 && this.time >= this.cueAt ? nextCue(this.level, this.state, this.derived) : null;
     const hovered = this.hoveredHandle();

@@ -7,6 +7,8 @@ GeneralUser GS SoundFont (free for commercial music, see its LICENSE.txt), then:
   - loops: rendered three times over and the middle pass kept, so the loop point is seamless and
     reverb tails are baked into its start;
   - one-shots: rendered once with a tail and a short fade;
+  - every stem mastered for small speakers: a 110 Hz low cut, a 3:1 compressor and a peak limiter (all run
+    circularly on loops so the seam stays clean);
   - a spread's loops are scaled together so all of them playing at once peak at -3 dBFS.
 
 Writes float WAV masters to MASTERS and mono MP3s for the Lens to Assets/BookPages/Music/.
@@ -222,6 +224,72 @@ def render(fluid, sf2, track: Track) -> np.ndarray:
     return seg * track.gain
 
 
+HPF_HZ = 110        # Spectacles' speakers give nothing below ~150 Hz; lows only eat headroom
+COMP_ABOVE_DB = -4  # threshold: relative to the track's own RMS
+COMP_RATIO = 3.0
+COMP_ATTACK_S = 0.005
+COMP_RELEASE_S = 0.2
+COMP_BLOCK_S = 0.002
+LIMIT_CREST_DB = 10  # limiter ceiling: this far over the RMS...
+LIMIT_MAX_DB = 8     # ...but never shaving more than this off a peak (keeps plucks and ticks alive)
+LIMIT_WIN_S = 0.01
+
+
+def _circular(fn, x: np.ndarray, loop: bool) -> np.ndarray:
+    """Run a stateful process so a loop's state wraps: process three copies, keep the middle."""
+    if not loop:
+        return fn(x)
+    n = len(x)
+    return fn(np.concatenate([x, x, x]))[n:2 * n]
+
+
+def master(x: np.ndarray, loop: bool) -> np.ndarray:
+    """Make a stem read on small speakers: cut the lows, then compress its loud moments down."""
+    from scipy.signal import butter, sosfilt
+
+    sos = butter(2, HPF_HZ, btype="highpass", fs=SR, output="sos")
+    x = _circular(lambda s: sosfilt(sos, s), x, loop)
+
+    rms_db = 10 * np.log10(max(1e-12, np.mean(x ** 2)))
+    thr = rms_db + COMP_ABOVE_DB
+    block = int(COMP_BLOCK_S * SR)
+
+    def comp(s: np.ndarray) -> np.ndarray:
+        nb = len(s) // block + 1
+        padded = np.pad(s, (0, nb * block - len(s)))
+        lvl = 10 * np.log10(np.maximum(1e-12, np.mean(padded.reshape(nb, block) ** 2, axis=1)))
+        over = np.maximum(0.0, lvl - thr)
+        want = -over * (1 - 1 / COMP_RATIO)          # gain reduction in dB, <= 0
+        a_att = np.exp(-COMP_BLOCK_S / COMP_ATTACK_S)
+        a_rel = np.exp(-COMP_BLOCK_S / COMP_RELEASE_S)
+        g = np.empty(nb)
+        cur = 0.0
+        for i, w in enumerate(want):
+            a = a_att if w < cur else a_rel
+            cur = a * cur + (1 - a) * w
+            g[i] = cur
+        centres = (np.arange(nb) + 0.5) * block
+        gain = 10 ** (np.interp(np.arange(len(s)), centres, g) / 20)
+        return s * gain
+
+    x = _circular(comp, x, loop)
+
+    # Look-ahead peak limiter: the gain each sample needs, held as a minimum over 2 windows and
+    # smoothed over 1, so the smoothed gain is always at or under what each peak needs.
+    from scipy.ndimage import minimum_filter1d, uniform_filter1d
+
+    r = np.sqrt(np.mean(x ** 2))
+    ceil = max(r * 10 ** (LIMIT_CREST_DB / 20), np.max(np.abs(x)) * 10 ** (-LIMIT_MAX_DB / 20))
+    win = int(LIMIT_WIN_S * SR)
+
+    def limit(s: np.ndarray) -> np.ndarray:
+        need = np.minimum(1.0, ceil / np.maximum(1e-12, np.abs(s)))
+        g = uniform_filter1d(minimum_filter1d(need, size=2 * win + 1), size=win)
+        return s * g
+
+    return _circular(limit, x, loop)
+
+
 def to_mp3(x: np.ndarray, path: str) -> None:
     enc = lameenc.Encoder()
     enc.set_bit_rate(MP3_KBPS)
@@ -363,6 +431,8 @@ def main():
     for t in all_tracks:
         if t.reverse_of:
             audio[t.tid] = audio[t.reverse_of][::-1].copy()
+    for t in all_tracks:
+        audio[t.tid] = master(audio[t.tid], t.loop)
 
     # Level each loop by loudness first (beds and the clock 6 dB under the melodic layers), so any
     # layer the game fades up sits at a comparable level; then scale each spread's loops together

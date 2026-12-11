@@ -418,6 +418,9 @@ export class BtpBook {
   private spatialSfx: SpatialSfxBank | null = null;
   /** Spread II's mirror shard keepsake has been earned this reading (spread III arrives with it). */
   private shardCarried = false;
+  /** Spread III's ember (from III solved) and spread IV's dove (from IV solved) keepsakes, earned this reading. */
+  private emberCarried = false;
+  private doveCarried = false;
   private sfxVolume: number;
   private music: BtpAudio | null = null;
   /** Last danger level sent to the music layer (-1: none yet). */
@@ -778,7 +781,7 @@ export class BtpBook {
     if (this.view) this.view.destroy();
     this.view = view;
     // Back to I is a new reading: spread II's shard must be earned again.
-    if (level === 0) this.shardCarried = false;
+    if (level === 0) { this.shardCarried = false; this.emberCarried = false; this.doveCarried = false; }
     this.level = level;
     this.lightRig.setLevel(level);
     this.skyPortal.attachToSpread(this.root, level);
@@ -988,7 +991,7 @@ export class BtpBook {
 
   private resetProgress(): void {
     // Spread III arrives with spread II's mirror shard once it is earned (its sunlight boosts the heat).
-    this.state = initial(this.level, this.level === 2 && this.shardCarried);
+    this.state = initial(this.level, (this.level === 2 && this.shardCarried) || (this.level === 3 && this.emberCarried) || (this.level === 4 && this.doveCarried));
     this.derived = derive(this.level, this.state);
     this.fail = initialFailState();
     this.failedAttempts = 0;
@@ -1782,6 +1785,8 @@ export class BtpBook {
       this.wasSolved = true;
       this.solvedAt = this.time;
       if (this.level === 1) this.shardCarried = true; // II's mirror shard rides on into III
+      if (this.level === 2) this.emberCarried = true; // III's ember rides on into IV
+      if (this.level === 3) this.doveCarried = true; // IV's dove rides on into V
       if (!this.wow) this.wow = new BtpWowMoments(this.root, this.glowBase);
       if (this.frame) this.wow.trigger(this.level, this.frame);
       if (this.level === SPREAD_COUNT - 1) this.endingPendingAt = this.time + 3.2;

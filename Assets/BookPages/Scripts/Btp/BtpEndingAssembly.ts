@@ -16,6 +16,7 @@
 import { forgetGlow, setGlowK } from "./BtpPrims";
 import {
   ENDING_COLORS,
+  endingModel,
   clamp01,
   dim,
   endingMat,
@@ -274,45 +275,56 @@ export class BtpEndingAssembly implements BtpEndingPlugin {
 
     // I — Gilded cage & luminous egg
     let n = nodes[0];
-    this.part(n, "Egg", "sphere", ctx, C.ivory, v3(0, 0, 0), v3(1.7, 2.2, 1.7), null, 0.25, 1.4, 0);
-    for (let b = 0; b < 6; b++) {
-      const a = (b / 6) * TAU;
-      this.part(n, "Bar" + b, "cylinder", ctx, C.gilt, v3(Math.cos(a) * 2.4, 0, Math.sin(a) * 2.4), v3(0.18, 5, 0.18));
+    // The real cage with its egg inside; the glow shapes only when the models are unavailable.
+    const cage = endingModel(ctx.model, "cage", n, 5.6);
+    if (cage) endingModel(ctx.model, "egg", n, 2.2);
+    else {
+      this.part(n, "Egg", "sphere", ctx, C.ivory, v3(0, 0, 0), v3(1.7, 2.2, 1.7), null, 0.25, 1.4, 0);
+      for (let b = 0; b < 6; b++) {
+        const a = (b / 6) * TAU;
+        this.part(n, "Bar" + b, "cylinder", ctx, C.gilt, v3(Math.cos(a) * 2.4, 0, Math.sin(a) * 2.4), v3(0.18, 5, 0.18));
+      }
+      this.part(n, "RingTop", "ring", ctx, C.gilt, v3(0, 2.5, 0), v3(5.2, 1, 5.2));
+      this.part(n, "RingBot", "ring", ctx, C.gilt, v3(0, -2.5, 0), v3(5.2, 1, 5.2));
+      this.part(n, "Finial", "sphere", ctx, C.gilt, v3(0, 3.1, 0), v3(0.6, 0.6, 0.6));
     }
-    this.part(n, "RingTop", "ring", ctx, C.gilt, v3(0, 2.5, 0), v3(5.2, 1, 5.2));
-    this.part(n, "RingBot", "ring", ctx, C.gilt, v3(0, -2.5, 0), v3(5.2, 1, 5.2));
-    this.part(n, "Finial", "sphere", ctx, C.gilt, v3(0, 3.1, 0), v3(0.6, 0.6, 0.6));
 
     // II — Sky-mirror shard (beveled prism, gilt edge)
     n = nodes[1];
-    const tilt = qAxis(0.3, 0, 0, 1);
-    this.part(n, "ShardEdge", "box", ctx, C.gilt, v3(0, 0, -0.35), v3(2.4, 5.8, 0.3), tilt);
-    this.part(n, "Shard", "box", ctx, C.sky, v3(0, 0, 0), v3(1.9, 5.3, 0.9), tilt, 0.15, 1.1, 1);
-    this.part(n, "Bevel", "box", ctx, C.ivory, v3(-0.45, 0.2, 0.1), v3(0.35, 4.2, 1.0), tilt, 0.2, 1.7, 0);
-    this.part(n, "Tip", "box", ctx, C.cloud, v3(0.6, 2.8, 0), v3(1.3, 1.3, 0.95), qMul(tilt, qAxis(Math.PI / 4, 0, 0, 1)));
+    if (!endingModel(ctx.model, "shard", n, 5.8)) {
+      const tilt = qAxis(0.3, 0, 0, 1);
+      this.part(n, "ShardEdge", "box", ctx, C.gilt, v3(0, 0, -0.35), v3(2.4, 5.8, 0.3), tilt);
+      this.part(n, "Shard", "box", ctx, C.sky, v3(0, 0, 0), v3(1.9, 5.3, 0.9), tilt, 0.15, 1.1, 1);
+      this.part(n, "Bevel", "box", ctx, C.ivory, v3(-0.45, 0.2, 0.1), v3(0.35, 4.2, 1.0), tilt, 0.2, 1.7, 0);
+      this.part(n, "Tip", "box", ctx, C.cloud, v3(0.6, 2.8, 0), v3(1.3, 1.3, 0.95), qMul(tilt, qAxis(Math.PI / 4, 0, 0, 1)));
+    }
 
     // III — Glowing hearth ember (faceted coal)
     n = nodes[2];
-    this.part(n, "FacetY", "box", ctx, C.vermilion, v3(0, 0, 0), v3(2.6, 2.6, 2.6), qAxis(Math.PI / 4, 0, 1, 0), 0.2, 2.3, 0);
-    this.part(n, "FacetX", "box", ctx, C.vermilion, v3(0, 0, 0), v3(2.6, 2.6, 2.6), qAxis(Math.PI / 4, 1, 0, 0), 0.2, 2.9, 1.3);
-    this.part(n, "FacetZ", "box", ctx, C.ember, v3(0, 0, 0), v3(2.3, 2.3, 2.3), qAxis(Math.PI / 4, 0, 0, 1), 0.25, 3.3, 2.1);
-    this.part(n, "Core", "sphere", ctx, amber, v3(0, 0, 0), v3(2.2, 2.2, 2.2), null, 0.35, 2.6, 0.5);
-    this.part(n, "SparkA", "sphere", ctx, C.ivory, v3(1.9, 2.2, 0.5), v3(0.4, 0.4, 0.4), null, 0.5, 4, 0);
-    this.part(n, "SparkB", "sphere", ctx, C.gilt, v3(-1.6, 2.7, -0.4), v3(0.3, 0.3, 0.3), null, 0.5, 5, 2);
+    if (!endingModel(ctx.model, "ember", n, 3.6)) {
+      this.part(n, "FacetY", "box", ctx, C.vermilion, v3(0, 0, 0), v3(2.6, 2.6, 2.6), qAxis(Math.PI / 4, 0, 1, 0), 0.2, 2.3, 0);
+      this.part(n, "FacetX", "box", ctx, C.vermilion, v3(0, 0, 0), v3(2.6, 2.6, 2.6), qAxis(Math.PI / 4, 1, 0, 0), 0.2, 2.9, 1.3);
+      this.part(n, "FacetZ", "box", ctx, C.ember, v3(0, 0, 0), v3(2.3, 2.3, 2.3), qAxis(Math.PI / 4, 0, 0, 1), 0.25, 3.3, 2.1);
+      this.part(n, "Core", "sphere", ctx, amber, v3(0, 0, 0), v3(2.2, 2.2, 2.2), null, 0.35, 2.6, 0.5);
+      this.part(n, "SparkA", "sphere", ctx, C.ivory, v3(1.9, 2.2, 0.5), v3(0.4, 0.4, 0.4), null, 0.5, 4, 0);
+      this.part(n, "SparkB", "sphere", ctx, C.gilt, v3(-1.6, 2.7, -0.4), v3(0.3, 0.3, 0.3), null, 0.5, 5, 2);
+    }
 
     // V — Twilight street-lamp flame (brass lantern top + warm tear flame)
     n = nodes[3];
-    this.part(n, "Base", "cylinder", ctx, brass, v3(0, -2.6, 0), v3(2.4, 0.5, 2.4));
-    this.part(n, "Cap", "cylinder", ctx, brass, v3(0, 2.7, 0), v3(2.8, 0.4, 2.8));
-    this.part(n, "Rim", "ring", ctx, brass, v3(0, 3.1, 0), v3(3.4, 1, 3.4));
-    for (let p = 0; p < 4; p++) {
-      const sx = p % 2 === 0 ? 1.3 : -1.3;
-      const sz = p < 2 ? 1.3 : -1.3;
-      this.part(n, "Post" + p, "cylinder", ctx, brass, v3(sx, 0, sz), v3(0.2, 5.2, 0.2));
+    if (!endingModel(ctx.model, "lamp", n, 6.2)) {
+      this.part(n, "Base", "cylinder", ctx, brass, v3(0, -2.6, 0), v3(2.4, 0.5, 2.4));
+      this.part(n, "Cap", "cylinder", ctx, brass, v3(0, 2.7, 0), v3(2.8, 0.4, 2.8));
+      this.part(n, "Rim", "ring", ctx, brass, v3(0, 3.1, 0), v3(3.4, 1, 3.4));
+      for (let p = 0; p < 4; p++) {
+        const sx = p % 2 === 0 ? 1.3 : -1.3;
+        const sz = p < 2 ? 1.3 : -1.3;
+        this.part(n, "Post" + p, "cylinder", ctx, brass, v3(sx, 0, sz), v3(0.2, 5.2, 0.2));
+      }
+      this.part(n, "Flame", "sphere", ctx, amber, v3(0, -0.2, 0), v3(1.3, 2.3, 1.3), null, 0.25, 6.5, 0);
+      this.part(n, "FlameCore", "sphere", ctx, C.ivory, v3(0, -0.5, 0), v3(0.7, 1.3, 0.7), null, 0.2, 8, 1);
+      this.part(n, "FlameTip", "sphere", ctx, C.ember, v3(0, 1.3, 0), v3(0.5, 1.2, 0.5), null, 0.3, 7, 2);
     }
-    this.part(n, "Flame", "sphere", ctx, amber, v3(0, -0.2, 0), v3(1.3, 2.3, 1.3), null, 0.25, 6.5, 0);
-    this.part(n, "FlameCore", "sphere", ctx, C.ivory, v3(0, -0.5, 0), v3(0.7, 1.3, 0.7), null, 0.2, 8, 1);
-    this.part(n, "FlameTip", "sphere", ctx, C.ember, v3(0, 1.3, 0), v3(0.5, 1.2, 0.5), null, 0.3, 7, 2);
 
     for (let k = 0; k < 4; k++) {
       const page = v3Add(v3Add(ctx.input.bookCenter, v3Scale(bk, -13 + 8.6 * k)), v3Scale(this.up, 1));
@@ -574,8 +586,9 @@ export class BtpEndingAssembly implements BtpEndingPlugin {
   private showWash(night: number, sky: number): void {
     setPartEnabled(this.washNight, night > 0.001);
     setPartEnabled(this.washSky, sky > 0.001);
-    if (this.nightGlow) this.nightGlow.k = 0.22 * night * (1 - sky);
-    if (this.skyGlow) this.skyGlow.k = 0.3 * sky;
+    // Dim: on the additive display a bright wash behind everything bleaches the keepsakes and credits.
+    if (this.nightGlow) this.nightGlow.k = 0.08 * night * (1 - sky);
+    if (this.skyGlow) this.skyGlow.k = 0.1 * sky;
   }
 
   private beginWait(ctx: EndingContext): void {

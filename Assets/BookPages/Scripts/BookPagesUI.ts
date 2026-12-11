@@ -93,6 +93,8 @@ export class BookPagesUI extends BaseScriptComponent {
   private canvas: CanvasController | null = null
   private statusContent: ElementContent | null = null
   private detectButton: Button | null = null
+  private detectObj: SceneObject | null = null
+  private actionHidden: boolean = false
   private detectContent: ElementContent | null = null
   private actionLabel: string | null = null
   private noBookActive: boolean = false
@@ -142,6 +144,14 @@ export class BookPagesUI extends BaseScriptComponent {
   public setDetectEnabled(enabled: boolean): void {
     this.detectEnabled = enabled
     this.applyButtonState()
+  }
+
+  /** Hide the action (Restart) button entirely, e.g. while the won book's ending covers it. */
+  public setActionHidden(hidden: boolean): void {
+    this.actionHidden = hidden
+    if (this.detectObj) {
+      this.detectObj.enabled = !hidden
+    }
   }
 
   public setBusy(busy: boolean): void {
@@ -250,14 +260,17 @@ export class BookPagesUI extends BaseScriptComponent {
     })
     this.detectButton = button
     this.detectContent = buttonContent
+    this.detectObj = buttonObj
 
-    this.buildRecoveryStrip(contentRoot)
+    // One button only (Reset). The Hint / Restart / Reframe / No Book strip is not built: it sat
+    // behind the book and a release over it restarted the spread.
 
     col.refreshChildren()
 
     // Apply cached state last, after every widget exists.
     this.setStatus(this.statusText)
     this.applyButtonState()
+    this.setActionHidden(this.actionHidden)
     print("[BookPagesUI] panel built")
   }
 

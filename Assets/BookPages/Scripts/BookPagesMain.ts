@@ -295,6 +295,7 @@ export class BookPagesMain extends BaseScriptComponent {
       else this.book.place(this.virtualQuad);
     }
     if (this.book) this.book.update(Math.min(dt, MAX_ANIM_DT));
+    this.pushResetHidden();
     this.updateOutline(dt);
   }
 
@@ -698,6 +699,19 @@ export class BookPagesMain extends BaseScriptComponent {
       this.uiModule.setDetectEnabled(this.state === "placed");
     } catch (e) {
       print("[BookPagesMain] reset button update failed: " + e);
+    }
+  }
+
+  /** The won book's ending hides the Restart button; a new reading brings it back. */
+  private resetHiddenSent = false;
+  private pushResetHidden(): void {
+    const hidden = !!this.book && this.book.resetHidden;
+    if (hidden === this.resetHiddenSent) return;
+    this.resetHiddenSent = hidden;
+    try {
+      this.uiModule.setActionHidden(hidden);
+    } catch (e) {
+      print("[BookPagesMain] reset hide update failed: " + e);
     }
   }
 

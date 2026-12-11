@@ -26,10 +26,11 @@ import type { BookPagesSurfaceQuad } from "../BookPagesSceneContracts";
 import { BOOK_H, BOOK_W, BtpBookFrame, SPINE_X } from "./BtpBookFrame";
 import type { BtpViewBasis } from "./BtpBookFrame";
 import { BtpAudio } from "./BtpAudio";
+import { MUSIC_LEVEL, MUSIC_LOOPS, MUSIC_SOLVE, MUSIC_STEP, glide, musicMix, solveDuck } from "./BtpMusic";
 import { BtpOpening } from "./BtpOpening";
 import { actionTakes, blocked, carried, derive, initial, meta, nextCue, reduce, soundFor, stepHint, dropAccepted } from "./BtpEngine";
 import type { BtpAction, BtpSound, Derived, Level, SpreadState } from "./BtpEngine";
-import { BtpEnvironment } from "./BtpEnvironment";
+import type { BtpEnvironment } from "./BtpEnvironment";
 import { BtpSkyPortal } from "./BtpSkyPortal";
 import { evaluateFail, failMeta, initialFailState } from "./BtpFailRules";
 import type { SpreadFailState } from "./BtpFailRules";
@@ -58,10 +59,10 @@ import {
 } from "./BtpPrims";
 import { SPREAD_COUNT, turnPage } from "./BtpProgress";
 import { SpatialSfxBank } from "./BtpSpatialSfx";
-import { setBookFont } from "./BtpViewBase";
+import { lightJoProp, setBookFont } from "./BtpViewBase";
 import { BtpEndingDirector, createDefaultEndingDirector } from "./BtpEndingDirector";
 import { buildEndingSnapshot } from "./BtpEndingShared";
-import type { EndingId, EndingInputSnapshot, EndingSoundCue } from "./BtpEndingShared";
+import type { EndingId, EndingInputSnapshot, EndingModelId, EndingSoundCue } from "./BtpEndingShared";
 import { BtpWowMoments } from "./BtpWowMoments";
 import { BtpHandoff, alongIndex, bezier1, carryPull, detentHit, gestureWords, rehearsalPose, shouldRehearse, slideEnd } from "./BtpGuide";
 import type { BtpCarryHandle, BtpDialHandle, BtpDragView, BtpHandle, BtpHingeHandle, BtpSlideHandle, BtpSpreadView } from "./BtpSpreadTypes";
@@ -75,6 +76,9 @@ function terse(text: string): string {
 }
 
 const LOG_PREFIX = "[BtpBook] ";
+/** Seconds the music waits after starting a spread's loops before it may restart them (a streamed
+ *  MP3 can take a while to report it is playing; restarting sooner churned the players). */
+const MUSIC_RESTART_GAP = 3;
 const ROMAN = ["I", "II", "III", "IV", "V"];
 /** Text hints show only after this many failed attempts at a step, or this much idle time (s). */
 const HINT_FAILS = 2;
@@ -349,8 +353,8 @@ export class BtpBook {
   private orbMat: Material | null = null;
   private lightRig!: BtpLightRig;
   private shadows!: BtpShadows;
-  /** Per-spread surround (one seamless environment per spread, cross-faded on page turn). */
-  private salon!: BtpEnvironment;
+  /** Per-spread surround: off (the backgrounds did not work on device). */
+  private salon: BtpEnvironment | null = null;
   private skyPortal!: BtpSkyPortal;
   private fail: SpreadFailState = initialFailState();
   private failAt = -1;
@@ -420,6 +424,17 @@ export class BtpBook {
   private labelK = -1;
   private labelHalfW = -1;
   private sounds: { [name: string]: AudioComponent | null } = {};
+  /** Music (BtpMusic): one player per track, its track assigned once at load and never swapped
+   *  (re-pointing a playing streamed MP3 at another file froze the Preview); the current spread's
+   *  loops (started together) with their gliding volume. */
+  private musicPlayers: { [id: string]: AudioComponent | null } = {};
+  private musicLoops: { id: string; a: AudioComponent; gain: number }[] = [];
+  /** The level whose loops are playing (-1 none). */
+  private musicFor = -1;
+  /** When the loops were last started (a player can take a moment to report it is playing). */
+  private musicStartedAt = -1;
+  /** Loop restarts by the stopped-loop watchdog (logged; it waits MUSIC_RESTART_GAP between tries). */
+  private musicRestarts = 0;
   private tracks: { [name: string]: AudioTrackAsset | null } = {};
   private spatialSfx: SpatialSfxBank | null = null;
   /** Spread II's mirror shard keepsake has been earned this reading (spread III arrives with it). */
@@ -438,6 +453,8 @@ export class BtpBook {
   private endingResume = false;
   /** The ending a lift interrupted: the same one plays again (not the next in the shuffle). */
   private endingResumeId: EndingId | null = null;
+  /** The book is won: from spread V's solve through the ending (and after Close), until a new reading. */
+  private endingHidesReset = false;
   private prevPinchPoint: vec3 | null = null;
   private wasPinching = false;
   private bookFont: Font | null = null;
@@ -457,9 +474,10 @@ export class BtpBook {
     }
     this.lightRig = new BtpLightRig(this.root, glowBase);
     this.shadows = new BtpShadows(this.root, glowBase);
-    this.salon = new BtpEnvironment(this.root, glowBase);
     this.skyPortal = new BtpSkyPortal(this.root, glowBase);
     try {
+      // BtpAudio keeps the page-turn, fail-reset and keepsake cues; the score itself (loops, solve
+      // phrase) is BtpMusic's (Vincent's), which follows BtpAudio's mute, active state and SFX duck.
       this.music = new BtpAudio(this.root, Math.min(1, sfxVolume * 0.65));
     } catch (e) {
       this.music = null;
@@ -581,6 +599,7 @@ export class BtpBook {
     if (this.stepTag) this.stepTag.worldSpaceRect = Rect.create(-7, 7, -1.1, 1.1);
     this.setOn(this.stepTagObj, false);
     this.loadSounds();
+    this.loadMusic();
   }
 
   private glow(color: vec4): Material | null {
@@ -831,7 +850,14 @@ export class BtpBook {
     this.ending.setMicTrack(track);
   }
 
+  /** True from spread V's solve until a new reading starts (Read again, a page turn, restart, lift):
+   *  the ending covers the Restart button and offers its own Read again / Close, so it is hidden. */
+  get resetHidden(): boolean {
+    return this.endingHidesReset;
+  }
+
   private cancelEnding(): void {
+    this.endingHidesReset = false;
     this.ending.cancel();
     this.endingPendingAt = null;
     this.endingResume = false;
@@ -845,6 +871,7 @@ export class BtpBook {
     if (!this.endingResume) return;
     this.endingResume = false;
     this.endingPendingAt = this.time + 1.5;
+    this.endingHidesReset = true;
   }
 
   /** Once per frame (hoverPoints() steps its smoother, so it must not be read twice). */
@@ -913,11 +940,83 @@ export class BtpBook {
         onClose: () => {
           this.say("Book closed. Turn the page to read again.", false);
         },
+        // The spreads' own textured models for the ending's keepsakes and bird (in colour).
+        model: (id, parent, sizeCm) => this.endingModel(id, parent, sizeCm),
       });
     }
     if (!ending.isActive()) return false;
     ending.update(dt, snap);
     return ending.isActive();
+  }
+
+  /** The keepsake models the ending asks for, loaded once (requireAsset needs literal paths). */
+  private endingPrefabs: { [id: string]: ObjectPrefab | null } | null = null;
+
+  /**
+   * One of the story's real models for the ending, under `parent`: lit like the spreads' props
+   * (its own colours with a light floor), centred on `parent` and `sizeCm` across its longest side.
+   */
+  private endingModel(id: EndingModelId, parent: SceneObject, sizeCm: number): SceneObject | null {
+    if (!this.endingPrefabs) {
+      const load = (thunk: () => Asset): ObjectPrefab | null => {
+        try {
+          const a = thunk() as any;
+          return a && typeof a.instantiate === "function" ? (a as ObjectPrefab) : null;
+        } catch (e) {
+          print(LOG_PREFIX + "ending model unavailable: " + e);
+          return null;
+        }
+      };
+      this.endingPrefabs = {
+        cage: load(() => requireAsset("../../../GeneratedMeshes/BtpBirdcage.glb")),
+        egg: load(() => requireAsset("../../../GeneratedMeshes/BtpNestEgg.glb")),
+        shard: load(() => requireAsset("../../3D_assets_2-4/2 - The Treachery of Reflection/broken-silver-shard.glb")),
+        ember: load(() => requireAsset("../../3D_assets_2-4/4 - The Empire of Time/lamp-ember.glb")),
+        lamp: load(() => requireAsset("../../3D_assets_2-4/4 - The Empire of Time/daylight-lamp.glb")),
+        dove: load(() => requireAsset("../../../GeneratedMeshes/BtpDove.glb")),
+      };
+    }
+    const prefab = this.endingPrefabs[id];
+    if (!prefab) return null;
+    try {
+      const holder = global.scene.createSceneObject("EndingModel_" + id);
+      holder.setParent(parent);
+      const fit = global.scene.createSceneObject("Fit");
+      fit.setParent(holder);
+      const obj = prefab.instantiate(fit);
+      lightJoProp(obj, 0.45);
+      // Bounds in the holder's space: every mesh's box through its own transform chain.
+      const toHolder = holder.getTransform().getInvertedWorldTransform();
+      let mn: vec3 | null = null;
+      let mx: vec3 | null = null;
+      const visit = (o: SceneObject) => {
+        for (const rmv of o.getComponents("Component.RenderMeshVisual") as RenderMeshVisual[]) {
+          const mesh = rmv.mesh;
+          if (!mesh) continue;
+          const a = mesh.aabbMin;
+          const b = mesh.aabbMax;
+          const w = o.getTransform().getWorldTransform();
+          for (let c = 0; c < 8; c++) {
+            const p = toHolder.multiplyPoint(w.multiplyPoint(new vec3(c & 1 ? b.x : a.x, c & 2 ? b.y : a.y, c & 4 ? b.z : a.z)));
+            mn = mn ? new vec3(Math.min(mn.x, p.x), Math.min(mn.y, p.y), Math.min(mn.z, p.z)) : p;
+            mx = mx ? new vec3(Math.max(mx.x, p.x), Math.max(mx.y, p.y), Math.max(mx.z, p.z)) : p;
+          }
+        }
+        for (let i = 0; i < o.getChildrenCount(); i++) visit(o.getChild(i));
+      };
+      visit(obj);
+      if (mn && mx) {
+        const lo = mn as vec3;
+        const hi = mx as vec3;
+        const size = Math.max(hi.x - lo.x, hi.y - lo.y, hi.z - lo.z);
+        fit.getTransform().setLocalPosition(lo.add(hi).uniformScale(-0.5));
+        if (size > 1e-6) holder.getTransform().setLocalScale(vec3.one().uniformScale(sizeCm / size));
+      }
+      return holder;
+    } catch (e) {
+      print(LOG_PREFIX + "ending model " + id + " failed: " + e);
+      return null;
+    }
   }
 
   /** Why the last place() refused the framed quad: "small", "shape", "noView", or "" if it did not. */
@@ -949,7 +1048,7 @@ export class BtpBook {
     this.spatialSfx = null;
     this.lightRig.destroy();
     this.shadows.destroy();
-    this.salon.destroy();
+    this.salon?.destroy();
     this.skyPortal.destroy();
     for (const m of this.mats) forgetGlow(m);
     this.mats = [];
@@ -1136,6 +1235,142 @@ export class BtpBook {
     }
   }
 
+  // ------------------------------------------------------------------ music
+
+  /** Every track of the music brief, by its ID (Assets/BookPages/Music, made by tools/music). */
+  private loadMusic(): void {
+    const tracks: [string, () => Asset][] = [
+      // requireAsset needs literal paths.
+      ["I-a", () => requireAsset("../../Music/btp_i_a_two_rooms.mp3")],
+      ["I-b", () => requireAsset("../../Music/btp_i_b_eggs_cage.mp3")],
+      ["I-c", () => requireAsset("../../Music/btp_i_c_empty_perch.mp3")],
+      ["I-d", () => requireAsset("../../Music/btp_i_d_freed_bird.mp3")],
+      ["I-s", () => requireAsset("../../Music/btp_i_s_catch.mp3")],
+      ["I-z", () => requireAsset("../../Music/btp_i_z_together.mp3")],
+      ["II-a", () => requireAsset("../../Music/btp_ii_a_twin_apples.mp3")],
+      ["II-b", () => requireAsset("../../Music/btp_ii_b_bowler.mp3")],
+      ["II-c", () => requireAsset("../../Music/btp_ii_c_brass_stop.mp3")],
+      ["II-d", () => requireAsset("../../Music/btp_ii_d_bird_in_glass.mp3")],
+      ["II-e", () => requireAsset("../../Music/btp_ii_e_bird_out_of_glass.mp3")],
+      ["II-s", () => requireAsset("../../Music/btp_ii_s_glint.mp3")],
+      ["II-z", () => requireAsset("../../Music/btp_ii_z_face_revealed.mp3")],
+      ["III-a", () => requireAsset("../../Music/btp_iii_a_baluster.mp3")],
+      ["III-b", () => requireAsset("../../Music/btp_iii_b_flame.mp3")],
+      ["III-c", () => requireAsset("../../Music/btp_iii_c_frost.mp3")],
+      ["III-d", () => requireAsset("../../Music/btp_iii_d_thaw.mp3")],
+      ["III-s", () => requireAsset("../../Music/btp_iii_s_valve.mp3")],
+      ["III-z", () => requireAsset("../../Music/btp_iii_z_released.mp3")],
+      ["IV-a", () => requireAsset("../../Music/btp_iv_a_gravity_normal.mp3")],
+      ["IV-b", () => requireAsset("../../Music/btp_iv_b_weightless.mp3")],
+      ["IV-c", () => requireAsset("../../Music/btp_iv_c_upside_down.mp3")],
+      ["IV-d", () => requireAsset("../../Music/btp_iv_d_twelve_forty_three.mp3")],
+      ["IV-s", () => requireAsset("../../Music/btp_iv_s_hatch.mp3")],
+      ["IV-z", () => requireAsset("../../Music/btp_iv_z_clock_ticks_again.mp3")],
+      ["V-a", () => requireAsset("../../Music/btp_v_a_day.mp3")],
+      ["V-b", () => requireAsset("../../Music/btp_v_b_night.mp3")],
+      ["V-c", () => requireAsset("../../Music/btp_v_c_night_gate.mp3")],
+      ["V-s", () => requireAsset("../../Music/btp_v_s_wedge.mp3")],
+      ["V-d", () => requireAsset("../../Music/btp_v_d_night_under_day_sky.mp3")],
+    ];
+    let missing = 0;
+    for (const [id, thunk] of tracks) {
+      let track: AudioTrackAsset | null = null;
+      try {
+        track = thunk() as AudioTrackAsset;
+      } catch (e) {
+        missing++;
+      }
+      this.musicPlayers[id] = track ? this.musicPlayer(id, track) : null;
+    }
+    if (missing) print(LOG_PREFIX + "music: " + missing + " tracks unavailable");
+  }
+
+  /** A silent player bound to one track for the whole session. */
+  private musicPlayer(id: string, track: AudioTrackAsset): AudioComponent | null {
+    try {
+      const obj = global.scene.createSceneObject("Music_" + id);
+      obj.setParent(this.root);
+      const a = obj.createComponent("Component.AudioComponent") as AudioComponent;
+      a.audioTrack = track;
+      a.volume = 0;
+      return a;
+    } catch (e) {
+      print(LOG_PREFIX + "music player unavailable: " + e);
+      return null;
+    }
+  }
+
+  /** The spread's loops, started together (in one frame) from silence, so they stay in sync. */
+  private startMusic(level: Level): void {
+    for (const l of this.musicLoops) this.stopQuietly(l.a);
+    this.musicLoops = [];
+    for (const id of MUSIC_LOOPS[level]) {
+      const a = this.musicPlayers[id];
+      if (!a || isNull(a)) continue;
+      a.volume = 0;
+      this.musicLoops.push({ id, a, gain: 0 });
+    }
+    for (const l of this.musicLoops) {
+      try {
+        l.a.play(-1);
+      } catch (e) {
+        // a busy audio channel must never break play
+      }
+    }
+    this.musicFor = level;
+    this.musicStartedAt = this.time;
+  }
+
+  private stopQuietly(a: AudioComponent | null): void {
+    if (!a || isNull(a)) return;
+    try {
+      if (a.isPlaying()) a.stop(false);
+    } catch (e) {
+      // nothing to stop
+    }
+  }
+
+  /** One-shots (a step's sting, the solve phrase) play over the loops. */
+  private playMusicShot(id: string, volume: number): void {
+    const a = this.musicPlayers[id];
+    if (!a || isNull(a)) return;
+    if (this.music && this.music.musicGain() === 0) return; // muted, or the book is away
+    try {
+      this.stopQuietly(a);
+      a.volume = volume;
+      a.play(1);
+    } catch (e) {
+      // a busy audio channel must never break play
+    }
+  }
+
+  /**
+   * Per frame: the spread's loops glide toward the mix its state asks for (BtpMusic.musicMix),
+   * dipped under the solve phrase; a step earned plays the spread's sting. The loops restart
+   * together if any stopped (the book hidden and found again), so they never drift apart.
+   */
+  private updateMusic(dt: number, earned: number): void {
+    if (this.musicFor !== this.level) this.startMusic(this.level);
+    if (this.musicLoops.length && this.time - this.musicStartedAt > MUSIC_RESTART_GAP) {
+      let stopped = false;
+      for (const l of this.musicLoops) if (isNull(l.a) || !l.a.isPlaying()) stopped = true;
+      if (stopped) {
+        this.musicRestarts++;
+        print(LOG_PREFIX + "music: a loop stopped, restarting spread " + this.level + "'s loops (restart " + this.musicRestarts + ")");
+        this.startMusic(this.level);
+      }
+    }
+    const mix = musicMix(this.level, this.state, this.derived);
+    const duck = this.solvedAt >= 0 ? solveDuck(this.time - this.solvedAt) : 1;
+    const level = this.sfxVolume * MUSIC_LEVEL * (this.music ? this.music.musicGain() : 1);
+    for (const l of this.musicLoops) {
+      l.gain = glide(l.gain, mix[l.id] || 0, dt);
+      l.a.volume = level * l.gain * duck;
+    }
+    // The last step is the solve: its phrase plays instead (from the solve, below).
+    if (earned >= 0 && !this.derived.solved) this.playMusicShot(MUSIC_STEP[this.level], this.sfxVolume * 0.8);
+  }
+
   /** The active prop's position in the book root's space: the one in hand, else the last touched; null while a page turns. */
   private propSfxLocal(): vec3 | null {
     const f = this.frame;
@@ -1166,7 +1401,7 @@ export class BtpBook {
       load(() => requireAsset("../../Textures/BtpAffinitiesArt.png")),
       load(() => requireAsset("../../Textures/BtpReflectionArt.png")),
       load(() => requireAsset("../../Textures/BtpFlameFrostArt.png")),
-      load(() => requireAsset("../../Textures/BtpSmokeArt.png")),
+      load(() => requireAsset("../../Textures/BtpSmokeArt_Diptych.png")),
       load(() => requireAsset("../../Textures/BtpEmpireArt.png")),
     ];
   }
@@ -1816,7 +2051,10 @@ export class BtpBook {
         if (!this.wow) this.wow = new BtpWowMoments(this.root, this.glowBase);
         if (this.frame) this.wow.trigger(this.level, this.frame);
       } catch (e) { print("BTP-ERR wow.trigger: " + e); }
-      if (this.level === SPREAD_COUNT - 1) this.endingPendingAt = this.time + 3.2;
+      if (this.level === SPREAD_COUNT - 1) {
+        this.endingPendingAt = this.time + 3.2;
+        this.endingHidesReset = true;
+      }
       // One playtest line per spread, on device too: time to solve, grabs, text hints shown.
       print(LOG_PREFIX + "PLAYTEST " + ROMAN[this.level] + " solved in " + (this.time - this.spreadStart).toFixed(1) +
         "s, grabs " + this.grabs + ", hints " + this.hintsGiven);
@@ -1834,7 +2072,9 @@ export class BtpBook {
       }
       this.cueAt = -1;
       if (this.view) this.view.celebrate();
-      if (!this.music) this.play("solve"); // the music layer owns the solve sting
+      this.play("solve");
+      // BtpMusic's solve phrase is the solve sting (BtpAudio's own is off: our score owns the music).
+      this.playMusicShot(MUSIC_SOLVE[this.level], this.sfxVolume * 0.85);
       this.say(meta[this.level].finish, true);
     }
   }
@@ -1898,7 +2138,7 @@ export class BtpBook {
     }
     this.lightRig.update(dt, f, danger, this.time);
     try { this.shadows.update(dt); } catch (e) { print("BTP-ERR shadows.update: " + e); }
-    this.salon.update(f, this.level, dt);
+    this.salon?.update(f, this.level, dt);
     try { this.skyPortal.update(dt); } catch (e) { print("BTP-ERR skyPortal.update: " + e); }
     // Subtle diegetic vermilion pulse around the spread while danger is high.
     const on = danger >= 0.6;
@@ -2001,6 +2241,7 @@ export class BtpBook {
 
     this.updateEdges();
     this.updateStuds(f, dt, earned);
+    this.updateMusic(dt, earned);
     this.updateHandoff();
     this.updateThread(f, dt);
     this.updateTouchPoints(f, dt);

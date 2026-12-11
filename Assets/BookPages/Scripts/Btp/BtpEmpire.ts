@@ -24,9 +24,8 @@ import { PALETTE } from "./BtpLightRig";
 import { BtpViewBase, Piece, findChild, lerp } from "./BtpViewBase";
 
 const ART_BRIGHTNESS = 0.62;
-/** Night stars (book coordinates) over the upper sky, and the dove's colophon. */
+/** Night stars (book coordinates) over the upper sky. */
 const STARS: [number, number][] = [[80, 70], [150, 40], [230, 95], [310, 50], [380, 110], [470, 45], [540, 100], [610, 60], [690, 105], [760, 45], [830, 90], [420, 160], [250, 150], [640, 150]];
-const COLOPHON = "Ceci n'est pas une Lens.";
 /** The day gate's bolt (storyboard): it slides along its rail, and the set wedge draws it back. */
 const BOLT = { x: 266, y: 414, travel: 69, len: 44 };
 const BOLT_RAIL = { x0: 245, x1: 327 };
@@ -117,12 +116,6 @@ export class BtpEmpire extends BtpViewBase implements BtpSpreadView {
   private streetPoolMat: Material | null = null;
   private starTr: Transform[] = [];
   private starMat: (Material | null)[] = [];
-  private plateTr: Transform | null = null;
-  private plateMat: Material | null = null;
-  private rimTr: Transform | null = null;
-  private rimMat: Material | null = null;
-  private colophon: Text | null = null;
-  private colophonTr: Transform | null = null;
   private finale = 0;
   private danger = 0;
   private perilReason: string | null = null;
@@ -222,27 +215,6 @@ export class BtpEmpire extends BtpViewBase implements BtpSpreadView {
       const m = this.glow(dim(PALETTE.WARM_SUN, 0));
       this.starMat.push(m);
       this.starTr.push(meshObject("Star" + i, this.root, unitSphere(), m).getTransform());
-    }
-    // Colophon: gesso plate with a gilt rim, lettered in gilt.
-    this.rimMat = this.glow(dim(PALETTE.GILT, 0));
-    this.rimTr = meshObject("ColophonRim", this.root, unitBox(), this.rimMat).getTransform();
-    this.plateMat = this.glow(dim(PALETTE.GESSO, 0));
-    this.plateTr = meshObject("ColophonPlate", this.root, unitBox(), this.plateMat).getTransform();
-    try {
-      const o = global.scene.createSceneObject("Colophon");
-      o.setParent(this.root);
-      const t = o.createComponent("Component.Text") as Text;
-      t.text = "";
-      t.size = 32;
-      t.horizontalAlignment = HorizontalAlignment.Center;
-      t.verticalAlignment = VerticalAlignment.Center;
-      t.twoSided = true;
-      t.italic = true;
-      t.textFill.color = new vec4(PALETTE.GILT.x * 0.6, PALETTE.GILT.y * 0.5, PALETTE.GILT.z * 0.4, 0);
-      this.colophon = t;
-      this.colophonTr = o.getTransform();
-    } catch (e) {
-      print("BtpEmpire: colophon text unavailable: " + e);
     }
   }
 
@@ -476,32 +448,6 @@ export class BtpEmpire extends BtpViewBase implements BtpSpreadView {
     if (hot) {
       const sh = (0.5 + 0.5 * Math.sin(this.time * 22)) * sprog;
       setGlowK(this.gateGlowMat, PALETTE.VERMILION, 0.25 * sh);
-    }
-    // The colophon, once the dove has gone up into the daylight.
-    const show = clamp01((this.celebrateT - 2.2) / 1.5) * fin;
-    if (this.plateTr && this.rimTr && this.colophonTr) {
-      const stand = this.standing(f);
-      const at = f.toWorld(450, 500, 3 * J);
-      const w = 300 * f.cmPerUnitX;
-      const h = 44 * f.cmPerUnitY;
-      const on = show > 0.01;
-      const sc = (tr: Transform, ww: number, hh: number, d: number) => {
-        tr.setWorldPosition(at);
-        tr.setWorldRotation(stand);
-        tr.setWorldScale(on ? new vec3(ww, hh, d) : vec3.one().uniformScale(1e-4));
-      };
-      sc(this.rimTr, w * 1.04, h * 1.12, 0.05 * J);
-      sc(this.plateTr, w, h, 0.08 * J);
-      this.plateTr.setWorldPosition(at.add(f.towardReader.uniformScale(0.05 * J)));
-      setGlowK(this.rimMat, PALETTE.GILT, 0.8 * show);
-      setGlowK(this.plateMat, PALETTE.GESSO, 0.55 * show);
-      this.colophonTr.setWorldPosition(at.add(f.towardReader.uniformScale(0.2 * J)));
-      this.colophonTr.setWorldRotation(stand);
-      this.colophonTr.setWorldScale(vec3.one().uniformScale(on ? 2.2 * f.propScale : 1e-4));
-      if (this.colophon) {
-        this.colophon.text = on ? COLOPHON : "";
-        this.colophon.textFill.color = new vec4(0.55, 0.38, 0.12, show);
-      }
     }
   }
 

@@ -174,8 +174,29 @@ export function buildEndingSnapshot(src: EndingSnapshotSource): EndingInputSnaps
   };
 }
 
+/** The story's real 3D keepsakes (the spreads' own textured models) an ending can ask for. */
+export type EndingModelId = "cage" | "egg" | "shard" | "ember" | "lamp" | "dove";
+/**
+ * Builds one of those models under `parent`, centred on it and `sizeCm` across its longest side,
+ * in its own colours; null when it is unavailable (always, in Node tests). Endings fall back to
+ * their glow shapes then.
+ */
+export type EndingModelMaker = (id: EndingModelId, parent: SceneObject, sizeCm: number) => SceneObject | null;
+
+/** `ctx.model` guarded: never throws, null without a maker or a parent. */
+export function endingModel(maker: EndingModelMaker | null | undefined, id: EndingModelId, parent: SceneObject | null, sizeCm: number): SceneObject | null {
+  if (!maker || !parent) return null;
+  try {
+    return maker(id, parent, sizeCm);
+  } catch (e) {
+    return null;
+  }
+}
+
 export interface EndingContext {
   root: SceneObject;
+  /** Real textured keepsake models (absent in tests: endings then use their glow shapes). */
+  model?: EndingModelMaker | null;
   glowBase: Material | null;
   font: Font | null;
   elapsed: number;
@@ -562,7 +583,7 @@ export class EndingBirdRig {
   private pos: vec3 = v3(0, 0, 0);
   private visible = true;
 
-  constructor(parent?: SceneObject | null, glowBase?: Material | null) {
+  constructor(parent?: SceneObject | null, glowBase?: Material | null, model?: EndingModelMaker | null) {
     const base = glowBase || null;
     const C = ENDING_COLORS;
     this.root = makeNode(parent || null, "EndingBird");
@@ -609,6 +630,13 @@ export class EndingBirdRig {
         makePart(fp, "Tip", "box", k === 1 ? gesso : sky, v3(s * 1.4, 0, 0), v3(2.8, 0.12, 0.8));
       }
       this.wings.push({ inner: inner, outer: outer, sign: s });
+    }
+    // The real dove (the freed bird of spread I, in its own colours) in place of the glow shapes:
+    // the shapes stay built (their pivots still flap, harmlessly) but are hidden. Head along +Z.
+    const n = (r as any).getChildrenCount ? (r as any).getChildrenCount() : 0;
+    const dove = endingModel(model, "dove", r, 11);
+    if (dove) {
+      for (let i = 0; i < n; i++) setPartEnabled((r as any).getChild(i), false);
     }
     this.setPose(v3(0, 0, 0), v3(0, 0, 1), 0, 0, 0);
     this.show(false);

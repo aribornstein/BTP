@@ -10,7 +10,7 @@
     - !<own> 0a397940-5832-4b3d-8cbc-ef9537739be6
     - !<own> defc910f-b120-4cb8-b15d-07f0f680f27f
     - !<own> 22b618be-5df1-4ced-8128-ff564a55faf4
-    - !<own> e71c3d93-b63a-46de-aac1-5a2df4e28566
+    - !<own> e2d81032-4fb1-4776-863f-7093945ae648
   layers: !<Layers/267ee9a7-aff2-4f9d-9a49-f71214747d03>
     userLayers:
       []
@@ -281,6 +281,7 @@
     trackingFollowSpeed: true
     trackingDebug: true
     useMLTracking: true
+    endingOverride: true
   ScriptTypesDefault:
     {}
   ScriptInputs:
@@ -304,6 +305,7 @@
       trackingDebug: false
       bookPoseModel: !<reference.MLAsset> 0b1e1d2b-0981-40b7-b218-e537db763208
       useMLTracking: true
+      endingOverride: ""
       micAudioTrack: !<reference.AudioTrackAsset> 8f5b6ecc-6a8c-4bc5-9c16-48ef5d47bb2a
   ScriptTypes:
     "":
@@ -644,6 +646,22 @@
     []
   Components:
     - !<own> 97efa9dd-c61c-49c4-b26f-d668ec94d813
+- !<ScriptComponent/a10aafdd-6693-4ec9-bd7c-d48e7adab772>
+  PrefabRemaps:
+    []
+  Name: MessagingBridge
+  Enabled: true
+  ScriptAsset: !<reference> 9aa407db-2872-4afc-a162-cf7faf2a0f29
+  ScriptInputsDefault:
+    {}
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      {}
+  ScriptTypes:
+    "":
+      {}
 - !<ScriptComponent/a32846af-a2d0-499f-bfee-f3ae757f0f1f>
   PrefabRemaps:
     []
@@ -831,7 +849,7 @@
   ScriptTypes:
     "":
       {}
-- !<SceneObject/e71c3d93-b63a-46de-aac1-5a2df4e28566>
+- !<SceneObject/e2d81032-4fb1-4776-863f-7093945ae648>
   PrefabRemaps:
     []
   Name: LEAF Plugin Bridge
@@ -845,7 +863,7 @@
   Children:
     []
   Components:
-    - !<own> ff86af52-f26e-4d0f-b36a-7b3cf1aae1a5
+    - !<own> a10aafdd-6693-4ec9-bd7c-d48e7adab772
 - !<SceneObject/e7cebdb1-6ef7-4ad0-8f67-f1fee641a55e>
   PrefabRemaps:
     - 064356f9-1fda-4e3f-8cd9-0f06b3126737: 56ab58f1-b549-44db-5880-9750c6af79b4
@@ -909,22 +927,6 @@
   ScriptInputs:
     "":
       _theme: System3
-  ScriptTypes:
-    "":
-      {}
-- !<ScriptComponent/ff86af52-f26e-4d0f-b36a-7b3cf1aae1a5>
-  PrefabRemaps:
-    []
-  Name: MessagingBridge
-  Enabled: true
-  ScriptAsset: !<reference> 9aa407db-2872-4afc-a162-cf7faf2a0f29
-  ScriptInputsDefault:
-    {}
-  ScriptTypesDefault:
-    {}
-  ScriptInputs:
-    "":
-      {}
   ScriptTypes:
     "":
       {}

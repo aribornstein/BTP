@@ -27,6 +27,7 @@ import { BtpEndingInversion } from "./BtpEndingInversion";
 import type {
   BtpEndingPlugin,
   EndingContext,
+  EndingModelMaker,
   EndingId,
   EndingInputSnapshot,
   EndingSoundCue,
@@ -167,6 +168,8 @@ export class BtpEndingDirector {
     onClose: () => void;
     /** Play this ending (e.g. the one a reframe interrupted) instead of picking the next. */
     forceId?: EndingId | null;
+    /** The real keepsake models (optional; endings fall back to glow shapes without it). */
+    model?: EndingModelMaker | null;
   }): EndingId | null {
     this.cancel();
     const ids = this.getRegisteredIds();
@@ -201,7 +204,8 @@ export class BtpEndingDirector {
       font: params.font,
       elapsed: 0,
       input: params.input,
-      bird: new EndingBirdRig(root, params.glowBase),
+      model: params.model || null,
+      bird: new EndingBirdRig(root, params.glowBase, params.model || null),
       credits: new EndingCreditsRig(root, params.glowBase, params.font),
       choice: new EndingChoiceRig(root, params.glowBase, params.font),
       breath: new BtpBreathSensor(),

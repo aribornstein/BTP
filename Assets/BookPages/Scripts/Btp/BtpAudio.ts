@@ -1,5 +1,7 @@
 // BtpAudio — adaptive music director for the Btp book (Lens Studio TypeScript).
-// Seven looping stems crossfade by spread/danger; nine one-shots fire on events.
+// Cues only: page turn, fail reset and the keepsake motifs fire on events. The score itself (the
+// loops and the solve phrase) is BtpMusic's, played by BtpBook, which follows musicGain() here.
+// The loop/mix machinery below stays for its mute, active and SFX-duck state; it has no loops to play.
 import { AUDIO_MIX_DEFAULTS, MASTER_VOLUME, type AudioCueKind, BtpAudioDirectorState, type KeepsakeId, type StemMix, deriveSpreadProgress } from "./BtpAudioState";
 
 export { MASTER_VOLUME, AUDIO_MIX_DEFAULTS };
@@ -55,17 +57,8 @@ export class BtpAudio {
       print(LOG + "cannot create director object: " + e);
       return;
     }
-    // requireAsset needs literal paths.
-    this.loops["base"] = this.make("base", () => requireAsset("../../../GeneratedMusic/BtpMusicBase.wav"));
-    this.loops["spread1"] = this.make("spread1", () => requireAsset("../../../GeneratedMusic/BtpSpread1Affinities.wav"));
-    this.loops["spread2"] = this.make("spread2", () => requireAsset("../../../GeneratedMusic/BtpSpread2Reflection.wav"));
-    this.loops["spread3"] = this.make("spread3", () => requireAsset("../../../GeneratedMusic/BtpSpread3Elements.wav"));
-    this.loops["spread4"] = this.make("spread4", () => requireAsset("../../../GeneratedMusic/BtpSpread4Smoke.wav"));
-    this.loops["spread5"] = this.make("spread5", () => requireAsset("../../../GeneratedMusic/BtpSpread5Empire.wav"));
-    this.loops["tension"] = this.make("tension", () => requireAsset("../../../GeneratedMusic/BtpTensionLayer.wav"));
-
+    // requireAsset needs literal paths. The score (loops, solve phrase) is BtpMusic's: this keeps the cues.
     this.shots["pageTurn"] = this.make("pageTurn", () => requireAsset("../../../GeneratedMusic/BtpStingPageTurn.wav"));
-    this.shots["solve"] = this.make("solve", () => requireAsset("../../../GeneratedMusic/BtpStingSolve.wav"));
     this.shots["failReset"] = this.make("failReset", () => requireAsset("../../../GeneratedMusic/BtpStingFailReset.wav"));
     this.shots["bird"] = this.make("bird", () => requireAsset("../../../GeneratedMusic/BtpMotifBird.wav"));
     this.shots["shard"] = this.make("shard", () => requireAsset("../../../GeneratedMusic/BtpMotifShard.wav"));
@@ -196,6 +189,12 @@ export class BtpAudio {
 
   setMasterVolume(v: number): void {
     this.director.setMasterVolume(v);
+  }
+
+  /** What another score's loops should be multiplied by to follow this one: 0 when muted or inactive, else the SFX duck. */
+  musicGain(): number {
+    if (this.muted || !this.active) return 0;
+    return this.director.getDuckGain();
   }
 
   setVolume(volume: number): void {

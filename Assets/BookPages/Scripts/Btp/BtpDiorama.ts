@@ -83,6 +83,13 @@ function uprightRot(f: BtpBookFrame): quat {
   return quat.angleAxis(Math.PI / 2, f.right).multiply(f.flatRot);
 }
 
+/** Backdrop layers (addLayer) behind the pages: off by user decision; flip to bring them back. */
+const BACKDROP_LAYERS_ON = false;
+/** The gilt stage frame (lintel + side wings): off by user decision; flip to bring it back. */
+const STAGE_FRAME_ON = false;
+/** The flat sky windows set into the stage (addSkyPortal): off by user decision; flip to bring them back. */
+const STAGE_SKY_WINDOWS_ON = false;
+
 export class PaperTheatreStage {
   private root: SceneObject;
   private glowBase: Material | null;
@@ -98,7 +105,7 @@ export class PaperTheatreStage {
     this.root = global.scene.createSceneObject("BtpPaperTheatre");
     this.root.setParent(parent);
     for (const s of specs) this.addLayer(s);
-    this.buildProscenium();
+    if (STAGE_FRAME_ON) this.buildProscenium();
   }
 
   private track(m: Material | null): Material | null {
@@ -108,6 +115,9 @@ export class PaperTheatreStage {
 
   /** A backdrop plane at `spec.depthCm` behind the page plane (textured, or a plain tint). */
   addLayer(spec: DioramaLayerSpec): void {
+    // Off for now (user decision): no backdrop layers behind any spread. Cut-out masks, sky
+    // portals and the frame are unaffected. Delete this line to bring the layers back.
+    if (!BACKDROP_LAYERS_ON) return;
     const m = spec.texLoader ? texturedMaterial(spec.texLoader) : null;
     const mat = this.track(m ? m : glowMaterial(this.glowBase, dim(spec.tint, spec.alpha === undefined ? 0.5 : spec.alpha)));
     const obj = meshObject(spec.name, this.root, unitQuad(), mat);
@@ -141,6 +151,7 @@ export class PaperTheatreStage {
 
   /** A Magritte sky window: "daylight inside the object", set into the stage. */
   addSkyPortal(name: string, offsetX: number, offsetY: number, widthFrac: number, heightFrac: number, depthCm = 1.5): void {
+    if (!STAGE_SKY_WINDOWS_ON) return;
     const mat = this.track(glowMaterial(this.glowBase, dim(PALETTE.MAGRITTE_SKY, 0.4)));
     const obj = meshObject(name, this.root, unitQuad(), mat);
     this.layers.push({

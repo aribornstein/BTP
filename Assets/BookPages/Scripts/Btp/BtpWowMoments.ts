@@ -146,14 +146,9 @@ export class BtpWowMoments {
   // Level 1: a floating bowler-hatted figure seen from behind, lit cool, over a warm brass mirror pool.
   // (Additive display: black is invisible, so the silhouette is made of pale moonlight.)
   private mirror(): void {
-    const moon = new vec4(0.5, 0.62, 0.95, 1);
-    const p: Fn = (u) => v(0, 7 + 2 * ease(u / 0.4), 0);
     // The ring lies flat on the page (its mesh faces local +Y), so it is wide in x and z, thin in y.
+    // Just the gold flare: the rising bowler figure (spheres + a brim) read as a mushroom, so it is gone.
     this.add("Halo", this.ring, new vec4(1.0, 0.76, 0.4, 1), v(13, 1, 13), () => v(0, 0.8, 0), 0, 1);
-    this.add("Head", this.sphere, moon, v(4.2, 5, 4), (u) => p(u).add(v(0, -1, 0)), 0.05, 1);
-    this.add("Shoulders", this.sphere, moon, v(7, 2.6, 3.4), (u) => p(u).add(v(0, -4.6, 0)), 0.05, 1);
-    this.add("Brim", this.cyl, moon, v(6.4, 0.3, 6.4), (u) => p(u).add(v(0, 1.6, 0)), 0.1, 1);
-    this.add("Crown", this.sphere, moon, v(4, 2.6, 4), (u) => p(u).add(v(0, 2.6, 0)), 0.1, 1);
   }
 
   // Level 2: frost crystals bloom outward into layered warm flowers along the divide.

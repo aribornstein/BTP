@@ -302,7 +302,7 @@
       trackingHz: !<float> 15.000000
       trackingFollowSpeed: !<float> 10.000000
       trackingDebug: false
-      bookPoseModel: !<reference.MLAsset> 0b1e1d2b-0981-40b7-b218-e537db763208
+      bookPoseModel: !<reference.MLAsset> 707c7a88-6e5f-4d94-b816-87d6023f0826
       useMLTracking: true
       micAudioTrack: !<reference.AudioTrackAsset> 8f5b6ecc-6a8c-4bc5-9c16-48ef5d47bb2a
   ScriptTypes:

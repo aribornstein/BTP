@@ -1,0 +1,39 @@
+{
+  "source": "bookpose_256.onnx (graph expects 0-1 input; its stem was measured, /255 is NOT folded in)",
+  "soc": "sxr1230p",
+  "qairt": "2.41.0.251128",
+  "quantization": "W8A8, dlc-quant calibrate",
+  "calibration": "100 real photos (snap_yolo_real_books_100/images), RGB, stretched to 256x256 (no letterbox/crop)",
+  "preprocess": "full camera frame, Stretch to 256x256, RGB, no flip/rotation",
+  "outputs": {
+    "heatmaps": [
+      1,
+      32,
+      32,
+      6
+    ],
+    "presence": [
+      1,
+      1,
+      1,
+      7
+    ]
+  },
+  "layout_note": "Outputs are NHWC (channel-last): heatmaps[y][x][k], flat index (y*32 + x)*6 + k. The ONNX was NCHW [1,6,32,32]; check the Lens decoder's indexing",
+  "decode": "Unchanged: argmax per heatmap channel + 3x3 log-quadratic refinement (soft-argmax fallback), stride 8, u=(i+0.5)/32; presence logits -> sigmoid in Lens (ch0 book present, ch1-6 keypoint k in frame); point score = clip(peak,0,1)*sigmoid(presence[k]). Keypoints TL, TR, BR, BL, spine-top, spine-bottom in the book's own frame",
+  "variant": "A: SnapML float I/O (studio default)",
+  "input": {
+    "name": "input",
+    "layout": "NHWC",
+    "shape": [
+      1,
+      256,
+      256,
+      3
+    ],
+    "dtype": "float32",
+    "range": "raw 0-255 RGB (/255 baked into this DLC)"
+  },
+  "output_dtype": "float32 in the DLC; sidecar JSON declares uint8 (SnapML loader convention)",
+  "lens_note": "Feed raw 0-255 pixels with input scale 1 / bias 0 on the ML component"
+}

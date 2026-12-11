@@ -1,0 +1,61 @@
+{
+  "graph_name": "bookpose_256_specs_u8",
+  "inputs": [
+    {
+      "name": "input",
+      "shape": [
+        1,
+        256,
+        256,
+        3
+      ],
+      "dtype": "uint8",
+      "encoding": {
+        "dtype": "uFxp_8",
+        "bitwidth": 8,
+        "min": 0.0,
+        "max": 1.0,
+        "scale": 0.003921568859,
+        "offset": 0
+      }
+    }
+  ],
+  "outputs": [
+    {
+      "name": "heatmaps",
+      "shape": [
+        1,
+        32,
+        32,
+        6
+      ],
+      "dtype": "uint8",
+      "encoding": {
+        "dtype": "uFxp_8",
+        "bitwidth": 8,
+        "min": -0.094696164131,
+        "max": 1.002918481827,
+        "scale": 0.004304371309,
+        "offset": -22
+      }
+    },
+    {
+      "name": "presence",
+      "shape": [
+        1,
+        1,
+        1,
+        7
+      ],
+      "dtype": "uint8",
+      "encoding": {
+        "dtype": "uFxp_8",
+        "bitwidth": 8,
+        "min": -5.186093330383,
+        "max": 13.706104278564,
+        "scale": 0.074087046087,
+        "offset": -70
+      }
+    }
+  ]
+}

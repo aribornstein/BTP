@@ -1,0 +1,37 @@
+{
+  "graph_name": "bookpose_256_specs",
+  "inputs": [
+    {
+      "name": "input",
+      "shape": [
+        1,
+        256,
+        256,
+        3
+      ],
+      "dtype": "float32"
+    }
+  ],
+  "outputs": [
+    {
+      "name": "heatmaps",
+      "shape": [
+        1,
+        32,
+        32,
+        6
+      ],
+      "dtype": "uint8"
+    },
+    {
+      "name": "presence",
+      "shape": [
+        1,
+        1,
+        1,
+        7
+      ],
+      "dtype": "uint8"
+    }
+  ]
+}

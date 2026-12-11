@@ -29,7 +29,7 @@ export class SpatialSfxBank {
     } catch (e) { /* optional */ }
     try {
       const d = a.distanceEffect;
-      if (d) { d.enabled = true; d.type = Audio.DistanceEffectType.Inverse; d.minDistance = 5; d.maxDistance = 200; }
+      if (d) { d.enabled = true; d.type = Audio.DistanceCurveType.Inverse; d.minDistance = 5; d.maxDistance = 200; }
     } catch (e) { /* optional */ }
     try { a.loops = 1; } catch (e) { /* optional */ }
   }

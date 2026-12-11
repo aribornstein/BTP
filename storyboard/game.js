@@ -393,6 +393,7 @@
     byId('title').textContent = meta.title;
     byId('goal').textContent = meta.goal;
     byId('surface').innerHTML = scene.surface(level);
+    if (window.BTPEnv) window.BTPEnv.apply(level);
     byId('status').textContent = derived.solved ? 'Spread complete' : '';
     notice(derived.solved ? meta.finish : startCopy);
     byId('tilt-note').hidden = level !== 2;

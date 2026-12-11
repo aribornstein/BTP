@@ -165,6 +165,8 @@ export class BtpEndingDirector {
     say: (line: string, hold?: boolean) => void;
     onReplay: () => void;
     onClose: () => void;
+    /** Play this ending (e.g. the one a reframe interrupted) instead of picking the next. */
+    forceId?: EndingId | null;
   }): EndingId | null {
     this.cancel();
     const ids = this.getRegisteredIds();
@@ -178,7 +180,7 @@ export class BtpEndingDirector {
     } catch (e) {
       last = null;
     }
-    const id = pickNextEnding(ids, last, this.rng, this.override);
+    const id = pickNextEnding(ids, last, this.rng, params.forceId || this.override);
     const plugin = this.plugins.get(id);
     if (!plugin) return null;
 
@@ -209,6 +211,11 @@ export class BtpEndingDirector {
       onClose: () => finish("close"),
     };
     ctx.breath.setMicTrack(this.micTrack);
+    // The mic stays closed until a plugin asks for a blow (Pipe, in its blow phase).
+    ctx.breath.setListening(false);
+    // The bird rig is built hidden; every ending opens on its flight, so show it here. Plugins
+    // that hide it for a beat (Golconda) do so themselves.
+    ctx.bird.show(true);
     this.ctx = ctx;
     this.active = plugin;
     this.pendingResult = null;
@@ -260,9 +267,23 @@ export class BtpEndingDirector {
       }
     }
     if (ctx) {
+      // Each rig on its own: one failing must not leak the others (or leave the mic open).
+      try {
+        ctx.breath.dispose();
+      } catch (e) {
+        // already stopped
+      }
       try {
         ctx.bird.dispose();
+      } catch (e) {
+        // already gone
+      }
+      try {
         ctx.credits.dispose();
+      } catch (e) {
+        // already gone
+      }
+      try {
         ctx.choice.dispose();
       } catch (e) {
         // already gone
@@ -274,6 +295,11 @@ export class BtpEndingDirector {
 
   isActive(): boolean {
     return this.active !== null;
+  }
+
+  /** Tests / debug: the running ending's context (bird, credits, choice, breath), else null. */
+  getContext(): EndingContext | null {
+    return this.ctx;
   }
 
   getCurrentId(): EndingId | null {

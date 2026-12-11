@@ -183,8 +183,8 @@
 
   function wire(ctx, s) {
     var S = s.S;
-    // inject shared UI styles (private to ending-shared), then clear the throwaway bar
-    S.showChoice(ctx.uiHost, {}); S.clearChoice(ctx.uiHost);
+    // shared UI styles, without a throwaway choice bar (that stole focus and was announced)
+    if (S.ensureStyles) S.ensureStyles();
     var bar = document.createElement('div');
     bar.className = 'btp-end-ui btp-window-ui';
     var btn = document.createElement('button');

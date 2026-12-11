@@ -131,6 +131,7 @@
       if (!st || st.phase !== 'wait') return;
       if (e.code === 'Space' || e.key === ' ' || e.key === 'Enter') {
         if (e.target === btn) return; // the focused button handles its own activation
+        if (ctx.shared && ctx.shared.isOtherControl && ctx.shared.isOtherControl(e.target, btn)) return;
         e.preventDefault(); pull(ctx);
       }
     }

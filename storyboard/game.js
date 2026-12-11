@@ -574,8 +574,10 @@
   }
   setInterval(() => { if (level === 3 && state.lit && !document.hidden) queuePaint(); }, 1000);
   window.addEventListener('btp:request-replay', () => {
-    states.forEach((_, i) => { states[i] = engine.initial(i); });
+    // Same reset as the final "Read again" page turn: every spread, its fail state and the tilt.
+    states.forEach((_, i) => { states[i] = engine.initial(i); failStates[i] = F.initialFailState(); });
     reached.clear();
+    tilt = 0;
     load(0, false, true);
   });
 

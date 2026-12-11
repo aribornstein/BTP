@@ -20,6 +20,7 @@ import {
   v3Scale,
   v3Sub,
 } from "./BtpEndingShared";
+import { forgetGlow } from "./BtpPrims";
 import type { BtpEndingPlugin, EndingContext } from "./BtpEndingShared";
 
 type Phase = "flight" | "blow" | "smoke" | "credits" | "choice";
@@ -88,6 +89,13 @@ export class BtpEndingPipe implements BtpEndingPlugin {
     this.phaseT = 0;
   }
 
+  /** The blow phase is the only time the breath sensor (and so the microphone) listens. */
+  private enterBlow(ctx: EndingContext): void {
+    this.enter("blow");
+    ctx.breath.reset();
+    ctx.breath.setListening(true);
+  }
+
   private flightPoint(ctx: EndingContext, k: number): { p: vec3; dir: vec3 } {
     const i = ctx.input;
     const start = v3Add(v3Add(i.bookCenter, v3Scale(i.bookRight, -40)), v3Scale(i.bookUp, 30));
@@ -137,7 +145,7 @@ export class BtpEndingPipe implements BtpEndingPlugin {
       ctx.bird.setPose(f.p, f.dir, dt, 4, 0);
       if (k > 0.3) setPartEnabled(this.pipeNode, true);
       if (k >= 1) {
-        this.enter("blow");
+        this.enterBlow(ctx);
         ctx.say("Blow across the bowl.", false);
       }
     } else {
@@ -180,6 +188,7 @@ export class BtpEndingPipe implements BtpEndingPlugin {
 
   private beginSmoke(ctx: EndingContext): void {
     this.enter("smoke");
+    ctx.breath.setListening(false);
     this.volley = 10;
     this.volleyT = 0;
     ctx.playSound({ type: "chord" });
@@ -197,7 +206,7 @@ export class BtpEndingPipe implements BtpEndingPlugin {
     if (!ctx) return;
     if (this.phase === "flight") {
       this.t = FLIGHT_SEC;
-      this.enter("blow");
+      this.enterBlow(ctx);
       setPartEnabled(this.pipeNode, true);
     } else if (this.phase === "blow") {
       this.beginSmoke(ctx);
@@ -211,7 +220,15 @@ export class BtpEndingPipe implements BtpEndingPlugin {
     this.root = null;
     this.pipeNode = null;
     this.ember = null;
+    for (const m of this.mats) forgetGlow(m);
     this.mats = [];
+    if (this.ctxRef) {
+      try {
+        this.ctxRef.breath.setListening(false);
+      } catch (e) {
+        // already disposed
+      }
+    }
     this.ctxRef = null;
   }
 }

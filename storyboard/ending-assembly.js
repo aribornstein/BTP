@@ -32,7 +32,8 @@
     function get() {
       try {
         var b = document.getElementById('sound');
-        if (!b || b.getAttribute('aria-pressed') !== 'true') return null;
+        // #sound is the Mute toggle (aria-pressed="true" = muted): chime unless muted.
+        if (b && b.getAttribute('aria-pressed') === 'true') return null;
         if (!ac) {
           var AC = window.AudioContext || window.webkitAudioContext;
           if (!AC) return null;
@@ -242,6 +243,8 @@
     try { b.focus({ preventScroll: true }); } catch (e) {}
     s.kd = function (e) {
       if (e.code === 'Space' || e.key === ' ' || e.key === 'Enter') {
+        // the focused button activates itself; other controls (Mute...) keep their keys
+        if (e.target === b || e.defaultPrevented || (ctx.shared && ctx.shared.isOtherControl && ctx.shared.isOtherControl(e.target, null))) return;
         if (s.phase === 'wait') { e.preventDefault(); beginAuto(s); }
       }
     };
@@ -330,7 +333,9 @@
     var ord = [0, 1, 2, 3].sort(function (a, b) { return s.keeps[a].front - s.keeps[b].front; });
     if (ord.join() !== s.order.join()) {
       s.order = ord;
-      ord.forEach(function (i) { s.keeps[i].g.parentNode.appendChild(s.keeps[i].g); s.keeps[i].lab.parentNode.appendChild(s.keeps[i].lab); });
+      // keepsakes back to front, then every caption above all of them (never hidden by a gem)
+      ord.forEach(function (i) { s.keeps[i].g.parentNode.appendChild(s.keeps[i].g); });
+      ord.forEach(function (i) { s.keeps[i].lab.parentNode.appendChild(s.keeps[i].lab); });
       s.birdLayer.parentNode.appendChild(s.birdLayer);
       s.creditsLayer.parentNode.appendChild(s.creditsLayer);
     }

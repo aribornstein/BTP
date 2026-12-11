@@ -121,6 +121,14 @@ export class BtpPointer {
     return this.owner >= 0;
   }
 
+  /**
+   * The latest sample of whatever owns the current pinch (the pinching hand, or the Preview
+   * mouse), else null. Unlike hoverPoints()[0] this is the hand that is actually pinching.
+   */
+  get activeSample(): BtpPointerSample | null {
+    return this.owner >= 0 ? this.last : null;
+  }
+
   /** Ends the current gesture without a release (fires onCancel with the last sample). */
   cancel(): void {
     if (this.owner < 0) return;

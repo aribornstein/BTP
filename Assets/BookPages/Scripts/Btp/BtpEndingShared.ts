@@ -117,6 +117,63 @@ export interface EndingInputSnapshot {
   bookScale: number;
 }
 
+/** What the host (BtpBook) reads off Lens each frame; buildEndingSnapshot turns it into input. */
+export interface EndingSnapshotSource {
+  cameraPos: vec3;
+  /** The camera's raw Transform.forward / .up (a Lens camera looks down local -Z). */
+  transformForward: vec3;
+  transformUp: vec3;
+  bookCenter: vec3;
+  bookRight: vec3;
+  bookForward: vec3;
+  bookUp: vec3;
+  bookScale: number;
+  hoverPoints: vec3[];
+  /** The sample that owns the current pinch (hand or Preview mouse ray), else null. */
+  active: { point: vec3 | null; rayOrigin: vec3; rayDir: vec3 } | null;
+  /** The pinch point of the previous frame (null when not pinching then). */
+  prevPinchPoint: vec3 | null;
+  wasPinching: boolean;
+}
+
+/**
+ * The per-frame ending input: the camera basis is converted from Lens' local -Z convention, the
+ * pinch point is the pinching hand's (not hoverPoints[0], which is the left hand), and a Preview
+ * mouse ray is met with a camera-facing plane at the choice plaques' height above the book.
+ */
+export function buildEndingSnapshot(src: EndingSnapshotSource): EndingInputSnapshot {
+  const basis = lensCameraBasis(src.transformForward, src.transformUp);
+  const scale = Math.max(0.3, src.bookScale || 1);
+  const a = src.active;
+  const pinching = !!a;
+  let point: vec3 | null = null;
+  if (a) {
+    if (a.point) point = a.point;
+    else {
+      const planeAt = v3Add(src.bookCenter, v3Scale(src.bookUp, 9 * scale));
+      point = rayPlanePoint(a.rayOrigin, a.rayDir, planeAt, v3Scale(basis.forward, -1));
+    }
+  }
+  const started = pinching && !src.wasPinching;
+  const delta = pinching && point && src.prevPinchPoint ? v3Sub(point, src.prevPinchPoint) : v3(0, 0, 0);
+  return {
+    hoverPoints: src.hoverPoints,
+    pinching: pinching,
+    pinchPoint: point,
+    pinchJustStarted: started,
+    pinchDelta: delta,
+    cameraPos: src.cameraPos,
+    cameraForward: basis.forward,
+    cameraUp: basis.up,
+    cameraRight: basis.right,
+    bookCenter: src.bookCenter,
+    bookRight: src.bookRight,
+    bookForward: src.bookForward,
+    bookUp: src.bookUp,
+    bookScale: src.bookScale,
+  };
+}
+
 export interface EndingContext {
   root: SceneObject;
   glowBase: Material | null;
@@ -198,6 +255,42 @@ export function v3Lerp(a: vec3, b: vec3, t: number): vec3 {
 }
 export function v3Cross(a: vec3, b: vec3): vec3 {
   return v3(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x);
+}
+
+export function v3Dot(a: vec3, b: vec3): number {
+  return a.x * b.x + a.y * b.y + a.z * b.z;
+}
+
+/**
+ * The viewer's basis from a Lens camera transform. A Lens camera looks down its LOCAL -Z, so
+ * `Transform.forward` points back at the viewer (BookPagesUI flips it the same way). Returns
+ * `forward` = the direction the camera looks, `up`, and `right` = forward x up (right-handed),
+ * so `cameraPos + forward * d` is in front of the player and `right` is the player's right.
+ */
+export function lensCameraBasis(transformForward: vec3, transformUp: vec3): { forward: vec3; up: vec3; right: vec3 } {
+  const forward = v3Norm(v3Scale(transformForward, -1));
+  let up = v3Norm(transformUp);
+  let right = v3Cross(forward, up);
+  if (v3Len(right) < 1e-4) {
+    // degenerate up: pick any perpendicular
+    right = v3Cross(forward, Math.abs(forward.y) < 0.9 ? v3(0, 1, 0) : v3(1, 0, 0));
+  }
+  right = v3Norm(right);
+  up = v3Norm(v3Cross(right, forward));
+  return { forward: forward, up: up, right: right };
+}
+
+/**
+ * Where a ray meets the plane through `planePoint` with normal `normal`; null when the ray is
+ * parallel to it or the plane is behind the origin. Used for the Preview mouse, whose sample
+ * has a ray but no pinch point.
+ */
+export function rayPlanePoint(origin: vec3, dir: vec3, planePoint: vec3, normal: vec3): vec3 | null {
+  const denom = v3Dot(dir, normal);
+  if (Math.abs(denom) < 1e-5) return null;
+  const t = v3Dot(v3Sub(planePoint, origin), normal) / denom;
+  if (!(t > 0) || !Number.isFinite(t)) return null;
+  return v3Add(origin, v3Scale(dir, t));
 }
 
 export function cubicBezier(p0: vec3, p1: vec3, p2: vec3, p3: vec3, t: number): vec3 {
@@ -478,6 +571,8 @@ export class EndingBirdRig {
     const gesso = this.mat(base, C.gesso);
     const gilt = this.mat(base, C.gilt);
     const eye = this.mat(base, C.night);
+    // Built hidden (with or without a scene): the director shows it when an ending starts.
+    this.visible = false;
     if (!this.root) return;
     const r = this.root;
     // Body: streamlined ovoid, then the cloud-band across the breast.
@@ -628,6 +723,8 @@ export class BtpBreathSensor {
   private micFailed = false;
   private injected: number | null = null;
   private smoothed = 0;
+  /** Off: the mic is not read (and is stopped) and the pinch fallback is ignored. */
+  private listening = true;
 
   static readonly COMPLETE_SEC = 1.15;
   /** Head/mouth fallback radius (cm) and target fallback radius (cm). */
@@ -639,6 +736,7 @@ export class BtpBreathSensor {
   }
 
   setMicTrack(track: unknown): void {
+    this.stopMic();
     this.micTrack = track || null;
     this.micStarted = false;
     this.micFailed = false;
@@ -647,6 +745,48 @@ export class BtpBreathSensor {
 
   setTarget(pos: vec3 | null): void {
     this.targetPos = pos;
+  }
+
+  /** Listen only while an ending asks for a blow: off stops the microphone. */
+  setListening(on: boolean): void {
+    if (this.listening === on) return;
+    this.listening = on;
+    if (!on) {
+      this.stopMic();
+      this.reset();
+    }
+  }
+
+  isListening(): boolean {
+    return this.listening;
+  }
+
+  /** True while the microphone has been started (and not stopped) by this sensor. */
+  isMicOpen(): boolean {
+    return this.micStarted && !this.micFailed;
+  }
+
+  private stopMic(): void {
+    if (!this.micStarted) return;
+    this.micStarted = false;
+    const track = this.micTrack;
+    if (!track) return;
+    try {
+      const control = track.control || track;
+      if (typeof control.stop === "function") control.stop();
+      else if (typeof track.stop === "function") track.stop();
+    } catch (e) {
+      // already stopped
+    }
+  }
+
+  /** Stops the microphone and forgets the track (the ending is over). */
+  dispose(): void {
+    this.stopMic();
+    this.micTrack = null;
+    this.buf = null;
+    this.targetPos = null;
+    this.reset();
   }
 
   /** Tests: force the breath level (0..1); null returns to real sensing. */
@@ -723,7 +863,7 @@ export class BtpBreathSensor {
     if (this.injected !== null) {
       level = this.injected;
       src = "injected";
-    } else {
+    } else if (this.listening) {
       const mic = this.readMic();
       if (mic !== null && mic > 0.12) {
         level = mic;
@@ -789,6 +929,8 @@ export class EndingCreditsRig {
     this.right = input.cameraRight;
     this.anchor = v3Add(input.bookCenter, v3Scale(input.bookUp, 15 * this.scale));
     this.toCamera = v3Norm(v3Sub(input.cameraPos, this.anchor));
+    // Looking straight down at the book: lookAt(toCamera, bookUp) degenerates; use the camera's up.
+    if (Math.abs(v3Dot(this.toCamera, v3Norm(this.up))) > 0.96) this.up = input.cameraUp;
     setPartEnabled(this.root, true);
     const C = ENDING_COLORS;
     const tint = this.tintFor(style);
@@ -937,11 +1079,18 @@ interface Plaque {
   fillMat: Material | null;
   center: vec3;
   dwell: number;
+  /** The plaque's current world axes (it re-faces the camera every frame). */
+  ax: vec3;
+  ay: vec3;
+  az: vec3;
 }
 
 /** "Read again" and "Close the book": two gilt-trimmed plaques chosen by pinch-tap or hover. */
 export class EndingChoiceRig {
-  static readonly DWELL_SEC = 0.6;
+  /** Hover dwell to choose (a tap chooses at once). Long enough that a resting hand does not. */
+  static readonly DWELL_SEC = 1.1;
+  /** How far in front of / behind the plaque's face a hand still counts as on it (cm). */
+  static readonly DEPTH_CM = 6;
   static readonly WIDTH = 13;
   static readonly HEIGHT = 4.6;
   private root: SceneObject | null;
@@ -996,16 +1145,34 @@ export class EndingChoiceRig {
       const fill = makePart(node, "Dwell", "box", fillMat, v3(-W / 2, -H / 2 + 0.55, 0.12), v3(0.01, 0.28, 0.1));
       const text = makeTextNode(node, "Label", labels[i], { size: 40, width: W - 1, height: H - 1.6, color: C.gesso, font: this.font });
       setPartPose(text.obj, v3(0, 0.3, 0.2));
-      this.plaques.push({ root: node, fill: fill, text: text.text, mats: [face, trim, fillMat], fillMat: fillMat, center: center, dwell: 0 });
+      this.plaques.push({
+        root: node,
+        fill: fill,
+        text: text.text,
+        mats: [face, trim, fillMat],
+        fillMat: fillMat,
+        center: center,
+        dwell: 0,
+        ax: this.right,
+        ay: this.up,
+        az: v3(0, 0, 1),
+      });
     }
     this.layout(input);
   }
 
   private layout(input: EndingInputSnapshot): void {
-    const toCam = v3Norm(v3Sub(input.cameraPos, this.plaques.length ? this.plaques[0].center : input.bookCenter));
-    const rot = quatLookAt(toCam, this.up);
     for (const p of this.plaques) {
-      setPartPose(p.root, p.center, v3(this.scale, this.scale, this.scale), rot, true);
+      // Each plaque faces the camera; the hit test uses the same axes the plaque is drawn with
+      // (lookAt: local +Z = toCam, +Y ~ up, +X = up x toCam = the viewer's right).
+      const toCam = v3Norm(v3Sub(input.cameraPos, p.center));
+      let ax = v3Cross(this.up, toCam);
+      if (v3Len(ax) < 1e-4) ax = this.right;
+      ax = v3Norm(ax);
+      p.ax = ax;
+      p.az = toCam;
+      p.ay = v3Norm(v3Cross(toCam, ax));
+      setPartPose(p.root, p.center, v3(this.scale, this.scale, this.scale), quatLookAt(toCam, p.ay), true);
     }
   }
 
@@ -1019,15 +1186,21 @@ export class EndingChoiceRig {
     setPartEnabled(this.root, false);
   }
 
-  /** Is world point `p` over plaque `pl` (in its plane, and within 9 cm of depth)? */
+  /** Is world point `p` over plaque `pl`: inside its face and within DEPTH_CM of its plane? */
   private over(p: vec3, pl: Plaque): boolean {
     const d = v3Sub(p, pl.center);
-    const x = d.x * this.right.x + d.y * this.right.y + d.z * this.right.z;
-    const y = d.x * this.up.x + d.y * this.up.y + d.z * this.up.z;
-    const depth = v3Len(d);
+    const x = v3Dot(d, pl.ax);
+    const y = v3Dot(d, pl.ay);
+    const depth = v3Dot(d, pl.az);
     const hw = (EndingChoiceRig.WIDTH / 2 + 0.8) * this.scale;
     const hh = (EndingChoiceRig.HEIGHT / 2 + 0.8) * this.scale;
-    return Math.abs(x) <= hw && Math.abs(y) <= hh && depth <= (hw + 9 * this.scale);
+    return Math.abs(x) <= hw && Math.abs(y) <= hh && Math.abs(depth) <= EndingChoiceRig.DEPTH_CM * this.scale;
+  }
+
+  /** Tests / debug: the world centre of plaque 0 ("Read again") or 1 ("Close the book"). */
+  getPlaqueCenter(i: number): vec3 | null {
+    const p = this.plaques[i];
+    return p ? p.center : null;
   }
 
   /** Returns the chosen action once, else null. */

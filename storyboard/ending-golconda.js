@@ -88,7 +88,9 @@
     s.heroParts = hatParts(s.heroHat, el, '');
     s.hint = el('ellipse', { cx: 0, cy: -10, rx: 62, ry: 38, fill: 'none', stroke: P.gilt, 'stroke-width': 1.2, 'stroke-dasharray': '3 7', opacity: 0 }, s.hero);
     s.focusRing = el('ellipse', { cx: 0, cy: -16, rx: 64, ry: 46, fill: 'none', stroke: '#fff', 'stroke-width': 2.2, opacity: 0 }, s.hero);
-    s.hit = el('rect', { x: -58, y: -54, width: 116, height: 70, fill: '#000', 'fill-opacity': 0, 'pointer-events': 'none', tabindex: -1, role: 'button', 'aria-label': 'Tip the hat' }, s.hero);
+    s.hit = el('rect', { x: -58, y: -54, width: 116, height: 70, fill: '#000', 'fill-opacity': 0, 'pointer-events': 'none' }, s.hero);
+    // #ending-layer is aria-hidden: the hit area is pointer-only (keyboard users get the
+    // "Tip the hat" button and Space/Enter), so it must not be focusable.
 
     buildApple(s, el);
 
@@ -159,6 +161,7 @@
       s.hit.addEventListener('blur', function () { s.focusRing.setAttribute('opacity', 0); });
       function gk(e) {
         if (!st || st.phase !== 2 || e.defaultPrevented) return;
+        if (S.isOtherControl && S.isOtherControl(e.target, null)) return; // Mute etc. keep their keys
         if (e.key === 'Enter' || e.key === ' ' || e.code === 'Space') { e.preventDefault(); tip(); }
       }
       window.addEventListener('keydown', gk);
@@ -232,7 +235,6 @@
         hyp += red ? 0 : Math.sin(t * 1.1) * 2 - (s.phase === 5 ? S.smoothstep(0, 3.2, s.choiceT) * 70 : 0);
         s.hero.setAttribute('opacity', Math.max(0, ho).toFixed(3));
         s.hit.setAttribute('pointer-events', s.phase === 2 && heroT >= (red ? 1 : GLIDE) ? 'all' : 'none');
-        s.hit.setAttribute('tabindex', s.phase === 2 && heroT >= (red ? 1 : GLIDE) ? 0 : -1);
         s.hit.style.cursor = s.phase === 2 ? 'pointer' : '';
         // brim tremble (muffled call from beneath) before the tip
         if (s.phase === 2 && !red) {

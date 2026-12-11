@@ -55,8 +55,8 @@ import {
 import { SPREAD_COUNT, turnPage } from "./BtpProgress";
 import { setBookFont } from "./BtpViewBase";
 import { BtpEndingDirector, createDefaultEndingDirector } from "./BtpEndingDirector";
-import { v3 } from "./BtpEndingShared";
-import type { EndingInputSnapshot, EndingSoundCue } from "./BtpEndingShared";
+import { buildEndingSnapshot } from "./BtpEndingShared";
+import type { EndingId, EndingInputSnapshot, EndingSoundCue } from "./BtpEndingShared";
 import { BtpHandoff, alongIndex, bezier1, carryPull, detentHit, gestureWords, rehearsalPose, shouldRehearse, slideEnd } from "./BtpGuide";
 import type { BtpCarryHandle, BtpDialHandle, BtpDragView, BtpHandle, BtpHingeHandle, BtpSlideHandle, BtpSpreadView } from "./BtpSpreadTypes";
 import { hasSpreadView, spreadView } from "./BtpSpreads";
@@ -395,7 +395,10 @@ export class BtpBook {
   /** The post-book ending: scheduled when the last spread solves, runs until Replay / Close. */
   private ending: BtpEndingDirector = createDefaultEndingDirector();
   private endingPendingAt: number | null = null;
-  private endingClosed = false;
+  /** The book was lifted (reframed) during or just before the ending: replay it once placed. */
+  private endingResume = false;
+  /** The ending a lift interrupted: the same one plays again (not the next in the shuffle). */
+  private endingResumeId: EndingId | null = null;
   private prevPinchPoint: vec3 | null = null;
   private wasPinching = false;
   private bookFont: Font | null = null;
@@ -602,6 +605,7 @@ export class BtpBook {
     }
     this.handleCacheValid = false;
     this.logHandlesIn = 1.2;
+    this.resumeEnding();
     print(
       LOG_PREFIX + "spread " + ROMAN[this.level] + " placed: page " + frame.pageWidthCm.toFixed(1) +
         " cm wide, prop scale " + frame.propScale.toFixed(2) + ", surface tilt " + frame.tiltDeg.toFixed(0) + " deg"
@@ -660,6 +664,13 @@ export class BtpBook {
    */
   lift(): void {
     if (!this.placed) return;
+    // The ending is anchored to this frame: stop it (mic, rigs) and play it again on the next
+    // placement instead of running on, invisible, at the old pose.
+    const hadEnding = this.ending.isActive() || this.endingPendingAt !== null;
+    const interrupted = this.ending.getCurrentId();
+    this.cancelEnding();
+    this.endingResume = hadEnding;
+    this.endingResumeId = interrupted;
     this.failAt = -1;
     this.failReset = false;
     this.cancelGesture();
@@ -687,6 +698,7 @@ export class BtpBook {
     this.pointer.setEnabled(true);
     this.cueAt = this.time + CUE_AFTER_PLACE_S;
     this.handleCacheValid = false;
+    this.resumeEnding();
   }
 
   /** Switch to another spread: the old view is destroyed, the new one built on the same book. */
@@ -724,37 +736,44 @@ export class BtpBook {
   private cancelEnding(): void {
     this.ending.cancel();
     this.endingPendingAt = null;
-    this.endingClosed = false;
+    this.endingResume = false;
+    this.endingResumeId = null;
+    this.wasPinching = false;
+    this.prevPinchPoint = null;
   }
 
+  /** After a reframe that interrupted the ending: start it again, fresh, at the new frame. */
+  private resumeEnding(): void {
+    if (!this.endingResume) return;
+    this.endingResume = false;
+    this.endingPendingAt = this.time + 1.5;
+  }
+
+  /** Once per frame (hoverPoints() steps its smoother, so it must not be read twice). */
   private endingSnapshot(): EndingInputSnapshot | null {
     const f = this.frame;
     const cam = this.camera;
     if (!f || !cam) return null;
     const ct = cam.getTransform();
-    const hover = this.pointer.hoverPoints();
-    const pinching = this.pointer.active;
-    const point = hover.length > 0 ? hover[0] : null;
-    const started = pinching && !this.wasPinching;
-    const delta = pinching && point && this.prevPinchPoint ? point.sub(this.prevPinchPoint) : v3(0, 0, 0);
-    this.wasPinching = pinching;
-    this.prevPinchPoint = pinching ? point : null;
-    return {
-      hoverPoints: hover,
-      pinching: pinching,
-      pinchPoint: pinching ? point : null,
-      pinchJustStarted: started,
-      pinchDelta: delta,
+    const sample = this.pointer.activeSample;
+    const snap = buildEndingSnapshot({
       cameraPos: ct.getWorldPosition(),
-      cameraForward: ct.forward,
-      cameraUp: ct.up,
-      cameraRight: ct.right,
+      // Lens cameras look down local -Z: the builder flips this to the viewing direction.
+      transformForward: ct.forward,
+      transformUp: ct.up,
       bookCenter: f.center,
       bookRight: f.right,
       bookForward: f.towardReader,
       bookUp: f.normal,
       bookScale: f.propScale,
-    };
+      hoverPoints: this.pointer.hoverPoints(),
+      active: sample,
+      prevPinchPoint: this.prevPinchPoint,
+      wasPinching: this.wasPinching,
+    });
+    this.wasPinching = snap.pinching;
+    this.prevPinchPoint = snap.pinching ? snap.pinchPoint : null;
+    return snap;
   }
 
   private endingSound(cue: EndingSoundCue): void {
@@ -770,29 +789,36 @@ export class BtpBook {
   /** Starts the ending when due and drives it; true while it owns the book (spread play is off). */
   private updateEnding(dt: number): boolean {
     const ending = this.ending;
-    if (this.endingPendingAt !== null && this.time >= this.endingPendingAt && !ending.isActive()) {
-      const snap = this.endingSnapshot();
-      if (snap) {
-        this.endingPendingAt = null;
-        ending.start({
-          parent: this.root,
-          glowBase: this.glowBase,
-          font: this.bookFont,
-          input: snap,
-          playSound: (cue) => this.endingSound(cue),
-          say: (line, hold) => this.say(line, !!hold),
-          onReplay: () => this.restart(),
-          onClose: () => {
-            ending.cancel();
-            this.endingClosed = true;
-            this.say("Book closed. Turn the page to read again.", false);
-          },
-        });
-      }
+    // Nothing runs while the book is lifted: a pending ending waits for the next placement.
+    if (!this.placed) return false;
+    const due = this.endingPendingAt !== null && this.time >= this.endingPendingAt && !ending.isActive();
+    if (!due && !ending.isActive()) return false;
+    const snap = this.endingSnapshot();
+    if (!snap) return ending.isActive();
+    if (due) {
+      this.endingPendingAt = null;
+      const forceId = this.endingResumeId;
+      this.endingResumeId = null;
+      ending.start({
+        forceId: forceId,
+        parent: this.root,
+        glowBase: this.glowBase,
+        font: this.bookFont,
+        input: snap,
+        playSound: (cue) => this.endingSound(cue),
+        say: (line, hold) => this.say(line, !!hold),
+        // "Read again" reads the whole book again from spread I, like turning the last page
+        // (and like the storyboard); restart() only replays spread V.
+        onReplay: () => {
+          if (!this.setLevel(0 as Level)) this.restart();
+        },
+        onClose: () => {
+          this.say("Book closed. Turn the page to read again.", false);
+        },
+      });
     }
     if (!ending.isActive()) return false;
-    const snap = this.endingSnapshot();
-    if (snap) ending.update(dt, snap);
+    ending.update(dt, snap);
     return ending.isActive();
   }
 
@@ -813,6 +839,8 @@ export class BtpBook {
   }
 
   destroy(): void {
+    // The ending owns materials and possibly the microphone: release them first.
+    this.cancelEnding();
     this.music?.dispose();
     this.cancelGesture();
     if (this.view) this.view.destroy();

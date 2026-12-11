@@ -274,3 +274,334 @@ test("storyboard ending-*.js all register cleanly against a mock director", () =
   const { pickNext } = require("../storyboard/ending-director.js");
   for (let i = 0; i < 100; i++) assert.notEqual(pickNext(ALL, ALL[i % 5], null, Math.random), ALL[i % 5]);
 });
+
+// ---------------------------------------------------------------------------------------------
+// Stage-3 audit regressions: Lens camera convention, bird visibility, choice hit-test, mic and
+// scene teardown. Everything below builds its input the way BtpBook does on device.
+// ---------------------------------------------------------------------------------------------
+
+const Shared = await import(base + "BtpEndingShared.ts");
+const { BtpEndingGolconda } = await import(base + "BtpEndingGolconda.ts");
+const { BtpEndingInversion } = await import(base + "BtpEndingInversion.ts");
+const { BtpEndingWindow } = await import(base + "BtpEndingWindow.ts");
+
+const dot3 = (a: any, b: any) => a.x * b.x + a.y * b.y + a.z * b.z;
+const sub3 = (a: any, b: any) => v3(a.x - b.x, a.y - b.y, a.z - b.z);
+const near3 = (a: any, b: any, eps = 1e-6) =>
+  Math.abs(a.x - b.x) < eps && Math.abs(a.y - b.y) < eps && Math.abs(a.z - b.z) < eps;
+
+/**
+ * A snapshot exactly as BtpBook builds it on Spectacles: an unrotated Lens camera at the origin
+ * reports Transform.forward = +Z (it LOOKS down -Z) and the book lies 45 cm ahead, below.
+ */
+function lensSnap(over: any = {}): EndingInputSnapshot {
+  return Shared.buildEndingSnapshot({
+    cameraPos: v3(0, 0, 0),
+    transformForward: v3(0, 0, 1),
+    transformUp: v3(0, 1, 0),
+    bookCenter: v3(0, -20, -45),
+    bookRight: v3(1, 0, 0),
+    bookForward: v3(0, 0, 1),
+    bookUp: v3(0, 1, 0),
+    bookScale: 1,
+    hoverPoints: [],
+    active: null,
+    prevPinchPoint: null,
+    wasPinching: false,
+    ...over,
+  });
+}
+
+test("lensCameraBasis: Lens cameras look down -Z; forward x up = right (also when yawed)", () => {
+  const b = Shared.lensCameraBasis(v3(0, 0, 1), v3(0, 1, 0));
+  assert.ok(near3(b.forward, v3(0, 0, -1)), "forward is the viewing direction (-Z)");
+  assert.ok(near3(b.right, v3(1, 0, 0)), "right = forward x up = +X (Lens Transform.right)");
+  assert.ok(near3(b.up, v3(0, 1, 0)));
+  // Camera yawed +90 deg about Y: Transform.forward = +X, so it looks down -X; its right is -Z.
+  const y = Shared.lensCameraBasis(v3(1, 0, 0), v3(0, 1, 0));
+  assert.ok(near3(y.forward, v3(-1, 0, 0)));
+  assert.ok(near3(y.right, v3(0, 0, -1)));
+});
+
+test("buildEndingSnapshot: cameraForward points at the book, cameraRight is the viewer's right", () => {
+  const s = lensSnap();
+  assert.ok(dot3(s.cameraForward, sub3(s.bookCenter, s.cameraPos)) > 0, "the book is in front of the camera");
+  assert.ok(near3(s.cameraRight, v3(1, 0, 0)));
+  assert.ok(near3(s.cameraUp, v3(0, 1, 0)));
+});
+
+test("buildEndingSnapshot: the pinch point is the pinching hand's, not hoverPoints[0]", () => {
+  const left = v3(-20, -10, -30);
+  const right = v3(20, -10, -30);
+  const s = lensSnap({ hoverPoints: [left, right], active: { point: right, rayOrigin: v3(0, 0, 0), rayDir: v3(0, 0, -1) } });
+  assert.equal(s.pinching, true);
+  assert.equal(s.pinchJustStarted, true);
+  assert.ok(near3(s.pinchPoint as any, right), "right hand pinching -> right hand's point");
+  const s2 = lensSnap({
+    hoverPoints: [left, right],
+    active: { point: v3(22, -10, -30), rayOrigin: v3(0, 0, 0), rayDir: v3(0, 0, -1) },
+    prevPinchPoint: right,
+    wasPinching: true,
+  });
+  assert.equal(s2.pinchJustStarted, false);
+  assert.ok(near3(s2.pinchDelta, v3(2, 0, 0)));
+  const idle = lensSnap({ hoverPoints: [left] });
+  assert.equal(idle.pinching, false);
+  assert.equal(idle.pinchPoint, null);
+});
+
+test("choice plaques sit in front of the player, Read again on the left; Preview mouse can tap them", () => {
+  const input = lensSnap();
+  const rig = new Shared.EndingChoiceRig(null, null, null);
+  rig.show(input);
+  const c0 = rig.getPlaqueCenter(0);
+  const c1 = rig.getPlaqueCenter(1);
+  assert.ok(dot3(sub3(c0, input.cameraPos), input.cameraForward) > 0, "Read again is in front");
+  assert.ok(dot3(sub3(c1, input.cameraPos), input.cameraForward) > 0, "Close is in front");
+  assert.ok(dot3(sub3(c0, c1), input.cameraRight) < 0, "Read again is to the viewer's left of Close");
+  // The Preview mouse has a ray but no pinch point: it meets the plaques' plane.
+  const dir = Shared.v3Norm(sub3(c0, input.cameraPos));
+  const mouse = lensSnap({ active: { point: null, rayOrigin: input.cameraPos, rayDir: dir } });
+  assert.ok(mouse.pinchPoint && Shared.v3Dist(mouse.pinchPoint, c0) < 1e-6, "mouse ray lands on the plaque");
+  assert.equal(rig.update(1 / 30, mouse), "replay");
+  rig.dispose();
+});
+
+test("choice: a resting hand needs a full dwell, and a hand off the plaque plane never chooses", () => {
+  const input = lensSnap();
+  const rig = new Shared.EndingChoiceRig(null, null, null);
+  rig.show(input);
+  const c1 = rig.getPlaqueCenter(1);
+  let got: string | null = null;
+  // 10 cm in front of "Close" (between the player and the plaque) for 3 s: nothing.
+  const off = lensSnap({ hoverPoints: [v3(c1.x, c1.y, c1.z + 10)] });
+  for (let i = 0; i < 90 && !got; i++) got = rig.update(1 / 30, off);
+  assert.equal(got, null);
+  // On the plaque: not after 0.6 s, but after the full dwell.
+  const on = lensSnap({ hoverPoints: [c1] });
+  for (let i = 0; i < 18 && !got; i++) got = rig.update(1 / 30, on);
+  assert.equal(got, null, "0.6 s of hover is not a choice");
+  for (let i = 0; i < 30 && !got; i++) got = rig.update(1 / 30, on);
+  assert.equal(got, "close");
+  rig.dispose();
+});
+
+test("breath fallback: the mouth is in front of the face (Lens snapshot), not behind the head", () => {
+  const front = new BtpBreathSensor();
+  const inFront = lensSnap({ active: { point: v3(0, -8, -18), rayOrigin: v3(0, 0, 0), rayDir: v3(0, 0, -1) } });
+  for (let i = 0; i < 60; i++) front.update(1 / 30, inFront);
+  assert.equal(front.source, "fallback");
+  assert.equal(front.completed, true);
+  const back = new BtpBreathSensor();
+  const behind = lensSnap({ active: { point: v3(0, -8, 18), rayOrigin: v3(0, 0, 0), rayDir: v3(0, 0, 1) } });
+  for (let i = 0; i < 60; i++) back.update(1 / 30, behind);
+  assert.equal(back.blowing, false, "a pinch behind the head is not a blow");
+});
+
+test("Golconda: hero hat, apple and credits are in front of the player (Lens snapshot)", () => {
+  const plugin = new BtpEndingGolconda();
+  const d = new BtpEndingDirector({ persistence: new MemPersistence(), plugins: [plugin] });
+  const input = lensSnap();
+  d.start(startParams(input));
+  d.update(1 / 30, input);
+  d.triggerCurrentAction(); // flight -> hush
+  d.triggerCurrentAction(); // hush -> wait (builds the hero)
+  assert.equal(d.getCurrentPhase(), "wait");
+  const p = plugin as any;
+  // "In front" = toward the book the player is looking at (independent of the snapshot's basis).
+  const view = Shared.v3Norm(sub3(input.bookCenter, input.cameraPos));
+  const ahead = (q: any) => dot3(sub3(q, input.cameraPos), view);
+  assert.ok(ahead(p.heroPos) > 20, "hero hat is in front: " + ahead(p.heroPos));
+  for (let i = 0; i < 10; i++) d.update(1 / 30, input);
+  assert.ok(ahead(p.applePos) > 20, "apple is in front");
+  const ci = p.creditsInput(d.getContext());
+  assert.ok(ahead(ci.bookCenter) > 100, "credits anchor is ~150 cm ahead");
+  d.cancel();
+});
+
+test("Inversion: the lamp-cord tassel hangs in front of the player (Lens snapshot)", () => {
+  const plugin = new BtpEndingInversion();
+  const d = new BtpEndingDirector({ persistence: new MemPersistence(), plugins: [plugin] });
+  const input = lensSnap();
+  d.start(startParams(input));
+  const tassel = (plugin as any).tasselPoint(d.getContext());
+  const view = Shared.v3Norm(sub3(input.bookCenter, input.cameraPos));
+  assert.ok(dot3(sub3(tassel, input.cameraPos), view) > 20, "tassel is in front of the face");
+  d.cancel();
+});
+
+for (const id of ALL) {
+  test(`${id}: the bird is visible during its flight (Lens snapshot)`, () => {
+    const d = createDefaultEndingDirector({ persistence: new MemPersistence(), overrideId: id });
+    const input = lensSnap();
+    assert.equal(d.start(startParams(input)), id);
+    const bird = d.getContext()!.bird;
+    assert.equal(bird.isVisible(), true, "visible as the ending starts");
+    for (let i = 0; i < 20; i++) {
+      d.update(1 / 30, input);
+      assert.equal(d.getCurrentPhase(), "flight");
+      assert.equal(bird.isVisible(), true, "visible on flight frame " + i);
+    }
+    // Endings that keep the bird on stage after the flight show it in later phases too.
+    let laterVisible = false;
+    for (let i = 0; i < 30 * 400 && d.getCurrentPhase() !== "choice"; i++) {
+      d.update(1 / 30, input);
+      const ph = d.getCurrentPhase();
+      if (ph !== "flight" && ph !== "hush" && bird.isVisible()) laterVisible = true;
+      if (i % 15 === 14 && ph !== "credits" && ph !== "choice") d.triggerCurrentAction();
+    }
+    assert.ok(laterVisible, "the bird comes back after the flight");
+    d.cancel();
+  });
+}
+
+// A minimal Lens scene: records objects, poses, enabled and destroy (no components).
+class MockTransform {
+  local: any = {};
+  world: any = {};
+  setLocalPosition(p: any) { this.local.pos = p; }
+  setWorldPosition(p: any) { this.world.pos = p; }
+  setLocalRotation(r: any) { this.local.rot = r; }
+  setWorldRotation(r: any) { this.world.rot = r; }
+  setLocalScale(s: any) { this.local.scale = s; }
+}
+class MockObj {
+  parent: MockObj | null = null;
+  enabled = true;
+  destroyed = false;
+  tr = new MockTransform();
+  name: string;
+  constructor(name: string) {
+    this.name = name;
+  }
+  setParent(p: MockObj | null) { this.parent = p; }
+  getTransform() { return this.tr; }
+  createComponent(): never { throw new Error("no components in the mock"); }
+  destroy() { this.destroyed = true; }
+}
+const alive = (o: MockObj | null): boolean => !!o && !o.destroyed && (!o.parent || alive(o.parent));
+const shown = (o: MockObj | null): boolean => !!o && o.enabled && (!o.parent || shown(o.parent));
+function withMockScene<T>(fn: (all: MockObj[], parent: MockObj) => T): T {
+  const all: MockObj[] = [];
+  const had = "global" in G;
+  const prev = G.global;
+  G.global = { scene: { createSceneObject: (n: string) => { const o = new MockObj(n); all.push(o); return o; } } };
+  try {
+    return fn(all, new MockObj("Book"));
+  } finally {
+    if (had) G.global = prev;
+    else delete G.global;
+  }
+}
+
+for (const id of ALL) {
+  test(`${id}: (mock scene) bird node enabled in flight; cancel destroys every ending object`, () => {
+    withMockScene((all, parent) => {
+      const d = createDefaultEndingDirector({ persistence: new MemPersistence(), overrideId: id });
+      const input = lensSnap();
+      const params = { ...startParams(input), parent };
+      assert.equal(d.start(params as any), id);
+      const birdNode = all.find((o) => o.name === "EndingBird") || null;
+      assert.ok(birdNode, "bird rig was built");
+      for (let i = 0; i < 10; i++) {
+        d.update(1 / 30, input);
+        assert.ok(shown(birdNode), "bird node (and its parents) enabled on flight frame " + i);
+      }
+      for (let i = 0; i < 30 * 400 && d.getCurrentPhase() !== "choice"; i++) {
+        d.update(1 / 30, input);
+        const ph = d.getCurrentPhase();
+        if (i % 15 === 14 && ph !== "credits" && ph !== "choice") d.triggerCurrentAction();
+      }
+      assert.equal(d.getCurrentPhase(), "choice");
+      assert.ok(all.length > 20, "built a scene: " + all.length);
+      d.cancel();
+      const leaked = all.filter((o) => alive(o)).map((o) => o.name);
+      assert.deepEqual(leaked, [], "no live ending objects after cancel");
+    });
+  });
+}
+
+test("Window (mock scene): the sky backdrop quads stand up in the opening (W x 1 x H)", () => {
+  withMockScene((all, parent) => {
+    const d = new BtpEndingDirector({ persistence: new MemPersistence(), plugins: [new BtpEndingWindow()] });
+    d.start({ ...startParams(lensSnap()), parent } as any);
+    const sky = all.filter((o) => o.name === "SkyMid" || o.name === "SkyHorizon" || o.name === "SkyZenith");
+    assert.equal(sky.length, 3);
+    for (const q of sky) {
+      const s = q.tr.local.scale;
+      assert.equal(s.y, 1, q.name + " is flat along its own Y (the quad normal)");
+      assert.ok(s.x === 38 && s.z > 10, q.name + " spans the opening: " + JSON.stringify(s));
+      assert.ok(q.tr.local.rot, q.name + " is rotated upright");
+    }
+    d.cancel();
+  });
+});
+
+function fakeMic() {
+  return {
+    starts: 0,
+    stops: 0,
+    maxFrameSize: 256,
+    start() { this.starts++; },
+    stop() { this.stops++; },
+    getAudioFrame(buf: Float32Array) {
+      for (let i = 0; i < buf.length; i++) buf[i] = i % 2 ? 0.3 : -0.3; // loud broadband: a blow
+      return { x: buf.length };
+    },
+  };
+}
+
+for (const id of ALL.filter((x) => x !== "pipe")) {
+  test(`${id}: never opens the microphone (no blow in this ending)`, () => {
+    const mic = fakeMic();
+    const d = createDefaultEndingDirector({ persistence: new MemPersistence(), overrideId: id });
+    d.setMicTrack(mic);
+    const input = lensSnap();
+    d.start(startParams(input));
+    for (let i = 0; i < 30 * 400 && d.getCurrentPhase() !== "choice"; i++) {
+      d.update(1 / 30, input);
+      const ph = d.getCurrentPhase();
+      if (i % 15 === 14 && ph !== "credits" && ph !== "choice") d.triggerCurrentAction();
+    }
+    d.cancel();
+    assert.equal(mic.starts, 0);
+  });
+}
+
+test("pipe: the mic opens only for the blow, closes after it, and cancel mid-blow closes it", () => {
+  const mic = fakeMic();
+  const d = createDefaultEndingDirector({ persistence: new MemPersistence(), overrideId: "pipe" });
+  d.setMicTrack(mic);
+  const input = lensSnap();
+  d.start(startParams(input));
+  for (let i = 0; i < 30; i++) d.update(1 / 30, input);
+  assert.equal(d.getCurrentPhase(), "flight");
+  assert.equal(mic.starts, 0, "closed during the flight");
+  d.triggerCurrentAction(); // -> blow
+  assert.equal(d.getCurrentPhase(), "blow");
+  for (let i = 0; i < 90 && d.getCurrentPhase() === "blow"; i++) d.update(1 / 30, input);
+  assert.equal(mic.starts, 1, "opened for the blow");
+  assert.equal(d.getCurrentPhase(), "smoke", "the (mic) blow completed");
+  assert.equal(mic.stops, 1, "closed once the blow is done");
+  assert.equal(d.getContext()!.breath.isMicOpen(), false);
+  d.cancel();
+
+  const mic2 = fakeMic();
+  d.setMicTrack(mic2);
+  d.start(startParams(input));
+  d.triggerCurrentAction(); // -> blow
+  d.update(1 / 30, input);
+  assert.equal(mic2.starts, 1);
+  d.cancel();
+  assert.equal(mic2.stops, 1, "cancel mid-blow stops the microphone");
+});
+
+test("director: forceId replays the ending a reframe interrupted (even though it was last)", () => {
+  const per = new MemPersistence();
+  const d = createDefaultEndingDirector({ persistence: per });
+  const first = d.start(startParams(lensSnap()));
+  d.cancel();
+  assert.equal(per.last, first);
+  assert.equal(d.start({ ...startParams(lensSnap()), forceId: first } as any), first);
+  d.cancel();
+});

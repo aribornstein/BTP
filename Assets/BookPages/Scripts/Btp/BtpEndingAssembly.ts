@@ -249,7 +249,8 @@ export class BtpEndingAssembly implements BtpEndingPlugin {
     this.nightGlow = this.glow(night, C.night, 0, 1, 0, 0);
     this.skyGlow = this.glow(sky, C.sky, 0, 1, 0, 0);
     this.washNight = makePart(this.root, "WashNight", "quad", night, pos, v3(90, 1, 62), rot);
-    this.washSky = makePart(this.root, "WashSky", "quad", sky, pos, v3(90, 1, 62), rot);
+    // A hair nearer the reader than the night wash: never coplanar (no z-fighting).
+    this.washSky = makePart(this.root, "WashSky", "quad", sky, v3Add(pos, v3Scale(this.toCam, 0.4)), v3(90, 1, 62), rot);
     setPartEnabled(this.washNight, false);
     setPartEnabled(this.washSky, false);
   }

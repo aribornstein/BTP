@@ -135,8 +135,10 @@
     var ctx = null, noiseBuf = null, master = null;
     function soundOn() {
       try {
+        // #sound is the Mute toggle: aria-pressed="true" means muted (game.js), so sound is on
+        // unless it is pressed.
         var b = document.getElementById('sound');
-        return !!b && b.getAttribute('aria-pressed') === 'true';
+        return !b || b.getAttribute('aria-pressed') !== 'true';
       } catch (e) { return false; }
     }
     function get() {
@@ -242,8 +244,8 @@
   function createBreathController(opts) {
     opts = opts || {};
     ensureStyles();
-    var host = opts.uiHost, held = false, spaceHeld = false, mic = null, micLevel = 0;
-    var strength = 0, sustained = 0, done = false, destroyed = false;
+    var host = opts.uiHost, held = false, spaceHeld = false, mic = null, micLevel = 0, micPending = false;
+    var strength = 0, sustained = 0, done = false, destroyed = false, listening = true;
     var bar = h('div', 'btp-end-ui', null, host);
     var btn = h('button', 'btp-blow', null, bar);
     btn.type = 'button';
@@ -265,11 +267,23 @@
     btn.addEventListener('pointerup', up);
     btn.addEventListener('pointercancel', up);
     btn.addEventListener('lostpointercapture', up);
-    function kd(e) { if ((e.code === 'Space' || e.key === ' ') && !destroyed) { e.preventDefault(); spaceHeld = true; } }
+    // Space blows unless another control (Mute, Read again...) has focus and wants the key.
+    function kd(e) {
+      if (!(e.code === 'Space' || e.key === ' ') || destroyed || !listening) return;
+      if (isOtherControl(e.target, btn)) return;
+      e.preventDefault(); spaceHeld = true;
+    }
     function ku(e) { if (e.code === 'Space' || e.key === ' ') spaceHeld = false; }
+    function onBlur() { held = spaceHeld = false; }
+    function unlisten() {
+      if (!listening) return;
+      listening = false; held = spaceHeld = false;
+      window.removeEventListener('keydown', kd); window.removeEventListener('keyup', ku);
+      window.removeEventListener('blur', onBlur);
+    }
     window.addEventListener('keydown', kd);
     window.addEventListener('keyup', ku);
-    window.addEventListener('blur', function () { held = spaceHeld = false; });
+    window.addEventListener('blur', onBlur);
 
     function stopMic() {
       if (!mic) return;
@@ -280,19 +294,22 @@
     }
     micBtn.addEventListener('click', function () {
       if (mic) { stopMic(); setNote(''); return; }
+      if (micPending) return; // a second quick click must not open a second stream
+      micPending = true;
       try {
         if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error('unavailable');
         var AC = window.AudioContext || window.webkitAudioContext;
         if (!AC) throw new Error('no audio');
         navigator.mediaDevices.getUserMedia({ audio: true }).then(function (stream) {
-          if (destroyed) { stream.getTracks().forEach(function (t) { t.stop(); }); return; }
+          micPending = false;
+          if (destroyed || !listening || mic) { stream.getTracks().forEach(function (t) { t.stop(); }); return; }
           var c = new AC(), src = c.createMediaStreamSource(stream), an = c.createAnalyser();
           an.fftSize = 1024; src.connect(an);
           mic = { stream: stream, ctx: c, an: an, buf: new Float32Array(an.fftSize) };
           micBtn.setAttribute('aria-pressed', 'true');
           setNote('Blow softly toward the microphone');
-        }, function () { setNote('Microphone unavailable \u2014 hold the button instead'); });
-      } catch (e) { setNote('Microphone unavailable \u2014 hold the button instead'); }
+        }, function () { micPending = false; setNote('Microphone unavailable \u2014 hold the button instead'); });
+      } catch (e) { micPending = false; setNote('Microphone unavailable \u2014 hold the button instead'); }
     });
 
     var api = {
@@ -323,13 +340,25 @@
         if (!done && sustained >= 1.15) { done = true; if (opts.onComplete) opts.onComplete(); }
       },
       destroy: function () {
-        destroyed = true; stopMic();
-        window.removeEventListener('keydown', kd); window.removeEventListener('keyup', ku);
+        destroyed = true; stopMic(); unlisten();
         if (bar.parentNode) bar.parentNode.removeChild(bar);
       },
-      hide: function () { bar.style.display = 'none'; }
+      // Hidden = done listening: the global Space handler and the mic go too, so Space can
+      // activate Read again / Close afterwards.
+      hide: function () { bar.style.display = 'none'; stopMic(); unlisten(); }
     };
     return api;
+  }
+
+  /** True when the key event's target is an interactive control other than `own`. */
+  function isOtherControl(target, own) {
+    try {
+      if (!target || target === own || target === window || target === document || target === document.body) return false;
+      var tag = (target.tagName || '').toLowerCase();
+      if (tag === 'button' || tag === 'input' || tag === 'select' || tag === 'textarea' || tag === 'a') return true;
+      var role = target.getAttribute && target.getAttribute('role');
+      return role === 'button' || role === 'link' || role === 'checkbox' || role === 'switch' || !!target.isContentEditable;
+    } catch (e) { return false; }
   }
 
   /* ---------- Choice ---------- */
@@ -378,8 +407,11 @@
       }
     } else if (style === 'golconda') {
       for (var j = 0; j < 5; j++) {
+        // little bowlers (crown, sky band and a brim) so they read as hats, not stray domes
         var hx = cx - 160 + j * 80, hy = cy - ry - 4 + (j % 2) * 5;
-        svgEl('path', { d: 'M' + (hx - 9) + ' ' + hy + 'h18v-7a9 8 0 0 0 -18 0Z', fill: PALETTE.bowler, opacity: 0.8, stroke: PALETTE.gilt, 'stroke-width': 0.5 }, deco);
+        svgEl('path', { d: 'M' + (hx - 9) + ' ' + hy + 'h18v-7a9 8 0 0 0 -18 0Z', fill: PALETTE.bowler, opacity: 0.85, stroke: PALETTE.gilt, 'stroke-width': 0.5 }, deco);
+        svgEl('rect', { x: hx - 9, y: hy - 3, width: 18, height: 2, fill: PALETTE.sky, opacity: 0.85 }, deco);
+        svgEl('ellipse', { cx: hx, cy: hy + 0.5, rx: 14, ry: 2.6, fill: PALETTE.bowler, opacity: 0.85, stroke: PALETTE.gilt, 'stroke-width': 0.5 }, deco);
       }
     }
     var text = svgEl('g', { 'text-anchor': 'middle' }, root);
@@ -418,7 +450,7 @@
     svgEl: svgEl, cubicBezier2D: cubicBezier2D, clamp01: clamp01, smoothstep: smoothstep, lerp: lerp,
     prefersReducedMotion: prefersReducedMotion, createBird: createBird, createAudio: createAudio,
     createBreathController: createBreathController, createCreditsRunner: createCreditsRunner,
-    showChoice: showChoice, clearChoice: clearChoice
+    showChoice: showChoice, clearChoice: clearChoice, ensureStyles: ensureStyles, isOtherControl: isOtherControl
   };
   if (typeof window !== 'undefined') window.BTPEndingShared = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

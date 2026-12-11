@@ -30,6 +30,7 @@ import {
   quatLookAt,
   setGlowK,
 } from "./BtpEndingShared";
+import { forgetGlow } from "./BtpPrims";
 import type { BtpEndingPlugin, EndingContext } from "./BtpEndingShared";
 
 type Phase = "flight" | "wait" | "spill" | "credits" | "choice";
@@ -234,9 +235,12 @@ export class BtpEndingWindow implements BtpEndingPlugin {
     const skyLow = this.mat(ctx, C.cloud);
     const skyTop = this.mat(ctx, C.night);
     this.skyMats = [skyMid, skyLow, skyTop];
-    makePart(this.sky, "SkyMid", "quad", skyMid, v3(0, 0, -0.8), v3(OPEN_W, OPEN_H, 1));
-    makePart(this.sky, "SkyHorizon", "quad", skyLow, v3(0, -OPEN_H * 0.33, -0.6), v3(OPEN_W, OPEN_H * 0.3, 1));
-    makePart(this.sky, "SkyZenith", "quad", skyTop, v3(0, OPEN_H * 0.38, -0.6), v3(OPEN_W, OPEN_H * 0.24, 1));
+    // unitQuad lies in local XZ facing +Y: stand it up (+pi/2 about X -> faces +Z, the reader)
+    // and scale (width, 1, height) so it fills the opening.
+    const upright = qAxis(Math.PI / 2, 1, 0, 0);
+    makePart(this.sky, "SkyMid", "quad", skyMid, v3(0, 0, -0.8), v3(OPEN_W, 1, OPEN_H), upright);
+    makePart(this.sky, "SkyHorizon", "quad", skyLow, v3(0, -OPEN_H * 0.33, -0.6), v3(OPEN_W, 1, OPEN_H * 0.3), upright);
+    makePart(this.sky, "SkyZenith", "quad", skyTop, v3(0, OPEN_H * 0.38, -0.6), v3(OPEN_W, 1, OPEN_H * 0.24), upright);
     makePart(this.sky, "PaintedCloud", "sphere", cloud, v3(-8, -4, -0.4), v3(12, 5, 1));
     makePart(this.sky, "PaintedCloud", "sphere", cloud, v3(9, 8, -0.4), v3(9, 4, 1));
     setPartEnabled(this.sky, false);
@@ -615,6 +619,7 @@ export class BtpEndingWindow implements BtpEndingPlugin {
     this.latchMat = null;
     this.seamMat = null;
     this.skyMats = [];
+    for (const m of this.mats) forgetGlow(m);
     this.mats = [];
     this.fin = null;
     this.ctxRef = null;

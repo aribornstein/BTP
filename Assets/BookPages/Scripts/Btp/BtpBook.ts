@@ -53,6 +53,7 @@ import { BtpHandoff, alongIndex, bezier1, carryPull, detentHit, gestureWords, hi
 import type { BtpCarryHandle, BtpDialHandle, BtpDragView, BtpHandle, BtpHingeHandle, BtpSlideHandle, BtpSpreadView } from "./BtpSpreadTypes";
 import { hasSpreadView, spreadView } from "./BtpSpreads";
 import { SparkField, sparkFade } from "./BtpSparks";
+import { MUSIC_LEVEL, MUSIC_LOOPS, MUSIC_SOLVE, MUSIC_STEP, glide, musicMix, solveDuck } from "./BtpMusic";
 import type { P3, SparkTint } from "./BtpSparks";
 
 const LOG_PREFIX = "[BtpBook] ";
@@ -375,6 +376,17 @@ export class BtpBook {
   private labelK = -1;
   private labelHalfW = -1;
   private sounds: { [name: string]: AudioComponent | null } = {};
+  /** Music (BtpMusic): every track by its brief ID; the current spread's loops (same length, started
+   *  together) with their gliding volume; one player each for the step sting and the solve phrase. */
+  private musicTracks: { [id: string]: AudioTrackAsset | null } = {};
+  private musicLoops: { id: string; a: AudioComponent; gain: number }[] = [];
+  private musicPool: AudioComponent[] = [];
+  private musicStep: AudioComponent | null = null;
+  private musicSolve: AudioComponent | null = null;
+  /** The level whose loops are playing (-1 none). */
+  private musicFor = -1;
+  /** When the loops were last started (a player can take a moment to report it is playing). */
+  private musicStartedAt = -1;
   private sfxVolume: number;
 
   constructor(camera: Camera | null, isEditor: boolean, glowBase: Material | null, sfxVolume: number, cb: BtpBookCallbacks) {
@@ -493,6 +505,7 @@ export class BtpBook {
     if (this.stepTag) this.stepTag.worldSpaceRect = Rect.create(-7, 7, -1.1, 1.1);
     this.setOn(this.stepTagObj, false);
     this.loadSounds();
+    this.loadMusic();
   }
 
   private glow(color: vec4): Material | null {
@@ -857,6 +870,143 @@ export class BtpBook {
     } catch (e) {
       // a busy audio channel must never break play
     }
+  }
+
+  // ------------------------------------------------------------------ music
+
+  /** Every track of the music brief, by its ID (Assets/BookPages/Music, made by tools/music). */
+  private loadMusic(): void {
+    const tracks: [string, () => Asset][] = [
+      // requireAsset needs literal paths.
+      ["I-a", () => requireAsset("../../Music/btp_i_a_two_rooms.mp3")],
+      ["I-b", () => requireAsset("../../Music/btp_i_b_eggs_cage.mp3")],
+      ["I-c", () => requireAsset("../../Music/btp_i_c_empty_perch.mp3")],
+      ["I-d", () => requireAsset("../../Music/btp_i_d_freed_bird.mp3")],
+      ["I-s", () => requireAsset("../../Music/btp_i_s_catch.mp3")],
+      ["I-z", () => requireAsset("../../Music/btp_i_z_together.mp3")],
+      ["II-a", () => requireAsset("../../Music/btp_ii_a_twin_apples.mp3")],
+      ["II-b", () => requireAsset("../../Music/btp_ii_b_bowler.mp3")],
+      ["II-c", () => requireAsset("../../Music/btp_ii_c_brass_stop.mp3")],
+      ["II-d", () => requireAsset("../../Music/btp_ii_d_bird_in_glass.mp3")],
+      ["II-e", () => requireAsset("../../Music/btp_ii_e_bird_out_of_glass.mp3")],
+      ["II-s", () => requireAsset("../../Music/btp_ii_s_glint.mp3")],
+      ["II-z", () => requireAsset("../../Music/btp_ii_z_face_revealed.mp3")],
+      ["III-a", () => requireAsset("../../Music/btp_iii_a_baluster.mp3")],
+      ["III-b", () => requireAsset("../../Music/btp_iii_b_flame.mp3")],
+      ["III-c", () => requireAsset("../../Music/btp_iii_c_frost.mp3")],
+      ["III-d", () => requireAsset("../../Music/btp_iii_d_thaw.mp3")],
+      ["III-s", () => requireAsset("../../Music/btp_iii_s_valve.mp3")],
+      ["III-z", () => requireAsset("../../Music/btp_iii_z_released.mp3")],
+      ["IV-a", () => requireAsset("../../Music/btp_iv_a_gravity_normal.mp3")],
+      ["IV-b", () => requireAsset("../../Music/btp_iv_b_weightless.mp3")],
+      ["IV-c", () => requireAsset("../../Music/btp_iv_c_upside_down.mp3")],
+      ["IV-d", () => requireAsset("../../Music/btp_iv_d_twelve_forty_three.mp3")],
+      ["IV-s", () => requireAsset("../../Music/btp_iv_s_hatch.mp3")],
+      ["IV-z", () => requireAsset("../../Music/btp_iv_z_clock_ticks_again.mp3")],
+      ["V-a", () => requireAsset("../../Music/btp_v_a_day.mp3")],
+      ["V-b", () => requireAsset("../../Music/btp_v_b_night.mp3")],
+      ["V-c", () => requireAsset("../../Music/btp_v_c_night_gate.mp3")],
+      ["V-s", () => requireAsset("../../Music/btp_v_s_wedge.mp3")],
+      ["V-d", () => requireAsset("../../Music/btp_v_d_night_under_day_sky.mp3")],
+    ];
+    let missing = 0;
+    for (const [id, thunk] of tracks) {
+      try {
+        this.musicTracks[id] = thunk() as AudioTrackAsset;
+      } catch (e) {
+        this.musicTracks[id] = null;
+        missing++;
+      }
+    }
+    if (missing) print(LOG_PREFIX + "music: " + missing + " tracks unavailable");
+    const player = (name: string): AudioComponent | null => {
+      try {
+        const obj = global.scene.createSceneObject(name);
+        obj.setParent(this.root);
+        return obj.createComponent("Component.AudioComponent") as AudioComponent;
+      } catch (e) {
+        print(LOG_PREFIX + "music player unavailable: " + e);
+        return null;
+      }
+    };
+    let most = 0;
+    for (const loops of MUSIC_LOOPS) most = Math.max(most, loops.length);
+    for (let i = 0; i < most; i++) {
+      const a = player("Music_Loop" + i);
+      if (a) this.musicPool.push(a);
+    }
+    this.musicStep = player("Music_Step");
+    this.musicSolve = player("Music_Solve");
+  }
+
+  /** The spread's loops, started together (in one frame) from silence, so they stay in sync. */
+  private startMusic(level: Level): void {
+    for (const l of this.musicLoops) this.stopQuietly(l.a);
+    this.musicLoops = [];
+    const ids = MUSIC_LOOPS[level];
+    for (let i = 0; i < ids.length && i < this.musicPool.length; i++) {
+      const track = this.musicTracks[ids[i]];
+      if (!track) continue;
+      const a = this.musicPool[i];
+      a.audioTrack = track;
+      a.volume = 0;
+      this.musicLoops.push({ id: ids[i], a, gain: 0 });
+    }
+    for (const l of this.musicLoops) {
+      try {
+        l.a.play(-1);
+      } catch (e) {
+        // a busy audio channel must never break play
+      }
+    }
+    this.musicFor = level;
+    this.musicStartedAt = this.time;
+  }
+
+  private stopQuietly(a: AudioComponent | null): void {
+    if (!a || isNull(a)) return;
+    try {
+      if (a.isPlaying()) a.stop(false);
+    } catch (e) {
+      // nothing to stop
+    }
+  }
+
+  /** One-shots (a step's sting, the solve phrase) play over the loops. */
+  private playMusicShot(a: AudioComponent | null, id: string, volume: number): void {
+    const track = this.musicTracks[id];
+    if (!a || isNull(a) || !track) return;
+    try {
+      this.stopQuietly(a);
+      a.audioTrack = track;
+      a.volume = volume;
+      a.play(1);
+    } catch (e) {
+      // a busy audio channel must never break play
+    }
+  }
+
+  /**
+   * Per frame: the spread's loops glide toward the mix its state asks for (BtpMusic.musicMix),
+   * dipped under the solve phrase; a step earned plays the spread's sting. The loops restart
+   * together if any stopped (the book hidden and found again), so they never drift apart.
+   */
+  private updateMusic(dt: number, earned: number): void {
+    if (this.musicFor !== this.level) this.startMusic(this.level);
+    if (this.musicLoops.length && this.time - this.musicStartedAt > 0.5) {
+      let stopped = false;
+      for (const l of this.musicLoops) if (isNull(l.a) || !l.a.isPlaying()) stopped = true;
+      if (stopped) this.startMusic(this.level);
+    }
+    const mix = musicMix(this.level, this.state, this.derived);
+    const duck = this.solvedAt >= 0 ? solveDuck(this.time - this.solvedAt) : 1;
+    const level = this.sfxVolume * MUSIC_LEVEL;
+    for (const l of this.musicLoops) {
+      l.gain = glide(l.gain, mix[l.id] || 0, dt);
+      l.a.volume = level * l.gain * duck;
+    }
+    // The last step is the solve: its phrase plays instead (from the solve, below).
+    if (earned >= 0 && !this.derived.solved) this.playMusicShot(this.musicStep, MUSIC_STEP[this.level], this.sfxVolume * 0.8);
   }
 
   private playEngineSound(s: BtpSound): void {
@@ -1458,6 +1608,7 @@ export class BtpBook {
       this.cueAt = -1;
       if (this.view) this.view.celebrate();
       this.play("solve");
+      this.playMusicShot(this.musicSolve, MUSIC_SOLVE[this.level], this.sfxVolume * 0.85);
       this.say(meta[this.level].finish, true);
     }
   }
@@ -1536,6 +1687,7 @@ export class BtpBook {
     this.updateEdges();
     this.updateStuds(f, dt, earned);
     this.updateMotes(f, dt, earned);
+    this.updateMusic(dt, earned);
     this.updateHandoff();
     this.updateThread(f, dt);
     this.updateTouchPoints(f);

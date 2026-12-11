@@ -105,7 +105,11 @@ export class BtpSkyPortal {
     const skyMat = this.mat(SKY);
     if (skyMat) {
       try {
-        skyMat.mainPass.blendMode = BlendMode.Normal;
+        const mp = skyMat.mainPass;
+        if (mp) {
+          mp.blendMode = BlendMode.Normal;
+          mp.depthWrite = true;
+        }
       } catch (e) {
         // keep base blend mode if unsupported
       }
@@ -116,6 +120,11 @@ export class BtpSkyPortal {
     const puffs: Puff[] = [];
     for (let i = 0; i < 3; i++) {
       const m = this.mat(new vec4(1, 1, 1, 0.9 - i * 0.2));
+      try {
+        if (m && m.mainPass) m.mainPass.depthWrite = false;
+      } catch (e) {
+        // keep material as-is
+      }
       const o = meshObject("Cloud" + i, root, unitSphere(), m);
       puffs.push({
         obj: o, baseX: (i - 1) * r * 0.5, y: 0.07 + i * 0.015, z: (i - 1) * r * 0.35,
@@ -131,7 +140,9 @@ export class BtpSkyPortal {
     this.time += dt;
     const t = this.time;
     for (const p of this.portals) {
+      if (isNull(p.root)) continue;
       for (const c of p.puffs) {
+        if (isNull(c.obj)) continue;
         const x = c.baseX + Math.sin(t * c.speed + c.phase) * c.span * 0.5;
         const sh = 1 + 0.06 * Math.sin(t * 0.9 + c.phase);
         const tr = c.obj.getTransform();
@@ -142,7 +153,7 @@ export class BtpSkyPortal {
   }
 
   clear(): void {
-    for (const p of this.portals) p.root.destroy();
+    for (const p of this.portals) if (!isNull(p.root)) p.root.destroy();
     this.portals = [];
     this.mats = [];
   }

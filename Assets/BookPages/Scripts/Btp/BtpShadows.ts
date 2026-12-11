@@ -65,6 +65,7 @@ export class BtpShadows {
 
   registerProp(obj: SceneObject, radiusCm: number): void {
     const pm = glowMaterial(this.glowBase, POOL_COLOR);
+    this.noDepthWrite(pm);
     const hm = this.holeMaterial();
     const pool = meshObject("PropPool", this.holder, unitRing(), pm);
     const hole = meshObject("PropHole", this.holder, unitQuad(), hm);
@@ -78,14 +79,26 @@ export class BtpShadows {
     const m = glowMaterial(this.glowBase, HOLE_COLOR);
     if (m) {
       try {
-        m.mainPass.blendMode = BlendMode.Normal;
-        m.mainPass.baseColor = HOLE_COLOR;
-        m.mainPass.depthWrite = false;
+        const mp = m.mainPass;
+        if (mp) {
+          mp.blendMode = BlendMode.Normal;
+          mp.baseColor = HOLE_COLOR;
+          mp.depthWrite = false;
+        }
       } catch (e) {
         // keep tinted clone
       }
     }
     return m;
+  }
+
+  /** Transparent decals must not write depth, or they z-fight the now depth-writing page art. */
+  private noDepthWrite(m: Material | null): void {
+    try {
+      if (m && m.mainPass) m.mainPass.depthWrite = false;
+    } catch (e) {
+      // keep material as-is
+    }
   }
 
   setLevel(level: Level): void {

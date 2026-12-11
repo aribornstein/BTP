@@ -1,6 +1,6 @@
 // BtpAudio — adaptive music director for the Btp book (Lens Studio TypeScript).
 // Seven looping stems crossfade by spread/danger; nine one-shots fire on events.
-import { AUDIO_MIX_DEFAULTS, MASTER_VOLUME, AudioCueKind, BtpAudioDirectorState, KeepsakeId, StemMix, deriveSpreadProgress } from "./BtpAudioState";
+import { AUDIO_MIX_DEFAULTS, MASTER_VOLUME, type AudioCueKind, BtpAudioDirectorState, type KeepsakeId, type StemMix, deriveSpreadProgress } from "./BtpAudioState";
 
 export { MASTER_VOLUME, AUDIO_MIX_DEFAULTS };
 

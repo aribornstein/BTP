@@ -283,7 +283,7 @@ export class BtpSmoke extends BtpViewBase implements BtpSpreadView {
 
     // The painting under everything, then the layered paper theatre: Magritte sunlit sky, a
     // painted wall band, gilt proscenium and a sky portal behind the hearth.
-    this.buildPageArt(() => requireAsset("../../Textures/BtpSmokeArt.png"));
+    this.buildPageArt(() => requireAsset("../../Textures/BtpSmokeArt.png"), () => requireAsset("../../Textures/BtpSmokeArt_Clean.png"));
     try {
       this.stage = new PaperTheatreStage(this.root, this.baseGlow, [
         { name: "SkyBackdrop", depthCm: 9, widthFrac: 1.15, heightFrac: 0.9, tint: PALETTE.MAGRITTE_SKY, alpha: 0.5, parallaxGain: 1, texLoader: () => this.joyTex(() => requireAsset("../../Textures/Joy/04_Empire/Repeatable materials/day-blue-sky-mirror-tile.png")) },

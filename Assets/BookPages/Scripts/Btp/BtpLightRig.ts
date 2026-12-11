@@ -93,6 +93,8 @@ export class BtpLightRig {
   private moonTr: Transform;
   private mats: (Material | null)[] = [];
   private visible = true;
+  private shown = true;
+  private lastTime = 0;
 
   constructor(parent: SceneObject, glowBase: Material | null) {
     this.glowBase = glowBase;
@@ -115,16 +117,19 @@ export class BtpLightRig {
 
   setLevel(level: Level, immediate = false): void {
     if (level === this.level && this.t >= 1) return;
+    const next = SPREAD_LIGHTS[level];
+    if (!next) return; // unknown level: keep the current light
     this.from = this.t >= 1 ? this.to : this.current();
     this.level = level;
-    this.to = SPREAD_LIGHTS[level];
+    this.to = next;
     this.t = immediate ? 1 : 0;
   }
 
   private current(): SpreadLightProfile {
-    const k = Math.min(1, this.t);
+    const k = Math.min(1, Math.max(0, this.t));
     const a = this.from;
     const b = this.to;
+    if (k >= 1) return b;
     return {
       sun: lerpV(a.sun, b.sun, k),
       moon: lerpV(a.moon, b.moon, k),
@@ -137,12 +142,23 @@ export class BtpLightRig {
 
   setVisible(on: boolean): void {
     this.visible = on;
+    this.shown = on;
     this.root.enabled = on;
   }
 
   update(dt: number, frame: BtpBookFrame | null, danger = 0, time = 0): void {
+    if (!(dt >= 0) || dt > 0.5) dt = 0;
+    if (!(time >= 0)) time = this.lastTime;
+    this.lastTime = time;
+    if (!(danger >= 0)) danger = 0;
     if (this.t < 1) this.t = Math.min(1, this.t + dt / FADE_S);
-    if (!frame || !frame.valid || !this.visible) return;
+    // No valid page: hide the rig instead of leaving it at stale positions.
+    const want = !!frame && frame.valid && this.visible;
+    if (want !== this.shown) {
+      this.shown = want;
+      this.root.enabled = want;
+    }
+    if (!frame || !want) return;
     const p = this.current();
     const pulse = 1 + 0.08 * Math.sin(time * 1.3);
     // Danger bleeds the sun toward vermilion.
@@ -152,14 +168,14 @@ export class BtpLightRig {
     const cmY = frame.cmPerUnitY;
     // Rim accents: a long soft strip along each outer edge, brighter toward the light.
     const place = (tr: Transform, bx: number, w: number, mat: Material | null, c: vec4, k: number) => {
-      tr.setWorldPosition(frame.toWorld(bx, BOOK_H * 0.5, 0.02 * frame.propScale));
+      tr.setWorldPosition(frame.toWorld(bx, BOOK_H * 0.5, 0.08 * frame.propScale));
       tr.setWorldRotation(rot);
       tr.setWorldScale(new vec3(w * cmX, 1, BOOK_H * cmY * 0.96));
       setGlow(mat, dim(c, k));
     };
     const sa = Math.cos(p.sunAngle);
-    place(this.sunTr, 14, 22, this.sunMat, sun, 0.10 * p.sunIntensity * pulse * (0.6 + 0.4 * sa));
-    place(this.moonTr, BOOK_W - 14, 22, this.moonMat, p.moon, 0.09 * p.moonIntensity);
+    place(this.sunTr, 34, 60, this.sunMat, sun, 0.22 * p.sunIntensity * pulse * (0.6 + 0.4 * sa));
+    place(this.moonTr, BOOK_W - 34, 60, this.moonMat, p.moon, 0.2 * p.moonIntensity);
 
     for (const m of this.motes) {
       const left = m.seed < 0.5;
@@ -186,8 +202,8 @@ export class BtpLightRig {
       const edge = Math.sin(Math.PI * ph);
       const twinkle = 0.6 + 0.4 * Math.sin(time * (1.5 + m.seed * 3) + m.seed * 30);
       m.tr.setWorldPosition(frame.toWorld(x, y, h * frame.propScale));
-      m.tr.setWorldScale(vec3.one().uniformScale((0.12 + 0.12 * m.seed) * frame.propScale));
-      setGlow(m.mat, dim(base, 0.5 * p.moteGain * edge * twinkle));
+      m.tr.setWorldScale(vec3.one().uniformScale((0.3 + 0.3 * m.seed) * frame.propScale));
+      setGlow(m.mat, dim(base, 1.1 * p.moteGain * edge * twinkle));
     }
   }
 

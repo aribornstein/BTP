@@ -207,7 +207,9 @@ export class BtpAffinities extends BtpViewBase implements BtpSpreadView {
     this.artMat = this.art(() => requireAsset("../../Materials/BtpPageArt.mat"));
     if (this.artMat) {
       try {
-        this.artMat.mainPass.baseTex = requireAsset("../../Textures/BtpAffinitiesArt.png") as Texture;
+        let art: Asset | null = null;
+        try { art = requireAsset("../../Textures/BtpAffinitiesArt_Clean.png"); } catch (e) { art = null; } // props painted out, if present
+        this.artMat.mainPass.baseTex = (art || requireAsset("../../Textures/BtpAffinitiesArt.png")) as Texture;
         this.artTr = meshObject("PageArt", this.root, unitQuad(), this.artMat).getTransform();
       } catch (e) {
         print("[BtpAffinities] missing painting: " + e);

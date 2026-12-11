@@ -1,19 +1,21 @@
 /**
  * BtpSkyPortal: Magritte sky-inside-objects (Decalcomania / The False Mirror). Mounts a framed
  * cerulean sky inset with 2-3 drifting soft cloud puffs on keepsakes and key props.
- * Procedural BtpPrims meshes + unlit glow materials only; no custom shaders. Units: cm.
+ * Procedural BtpPrims meshes + additive glow materials only (dark = invisible on Specs, so the
+ * sky is a pale light disc); no custom shaders. Units: cm.
  */
-import { glowMaterial, meshObject, unitCylinder, unitQuad, unitSphere } from "./BtpPrims";
+import { forgetGlow, glowMaterial, meshObject, unitCylinder, unitRing, unitSphere } from "./BtpPrims";
 import { PALETTE } from "./BtpLightRig";
 
 // Aligned with the Blue Salon sky (PALETTE.MAGRITTE_SKY, same constant BtpDiorama uses).
 const SKY = new vec4(PALETTE.MAGRITTE_SKY.r, PALETTE.MAGRITTE_SKY.g, PALETTE.MAGRITTE_SKY.b, 1);
 const PROP_INCLUDE = /bird|egg|hat|bowler|mirror|frame|shard|ember|flame|frost|ice|hearth|train|loco|chimney|smoke|lamp|house|key|pipe|keepsake|prop|figure|apple|dove|statue|cage/i;
-const PROP_EXCLUDE = /shadow|portal|opening|wow|cursor|ring|salon|backdrop|page/i;
+const PROP_EXCLUDE = /shadow|portal|opening|wow|cursor|ring|salon|backdrop|page|rig|light|beam|glow|halo|aura|trail|mote|spark|fx|juice|hand|pointer|guide|ghost|cue|hint|rail|slot|detent/i;
+/** Spread II's mirror, bird and apples (and their children) are never decorated or moved. */
+const SPREAD2_EXCLUDE = /^(?!.*shard).*(mirror|bird|apple)/i;
 const MAX_PROPS = 6;
 const MAX_DEPTH = 4;
 const FRAME = new vec4(0.95, 0.82, 0.5, 1);
-const CLOUD = new vec4(1, 1, 1, 1);
 
 export interface SkyPortalOpts {
   /** Portal radius (cm). Default 0.8. */
@@ -34,6 +36,8 @@ interface Puff {
   phase: number;
   scale: number;
   mat: Material | null;
+  pos: vec3;
+  size: vec3;
 }
 
 interface Portal {
@@ -86,74 +90,79 @@ export class BtpSkyPortal {
       const c = node.getChild(i);
       if (!c) continue;
       const name = c.name;
-      if (PROP_EXCLUDE.test(name)) continue;
-      if (PROP_INCLUDE.test(name)) out.push(c);
+      if (PROP_EXCLUDE.test(name) || SPREAD2_EXCLUDE.test(name)) continue;
+      if (PROP_INCLUDE.test(name)) {
+        out.push(c);
+        continue; // one inset per prop: do not also decorate its children
+      }
       this.scanProps(c, depth + 1, out);
     }
   }
 
   attachToProp(target: SceneObject, opts?: SkyPortalOpts): void {
-    const r = opts && opts.radius ? opts.radius : 0.8;
+    if (!target || isNull(target)) return;
+    const r = opts && opts.radius && opts.radius > 0 ? opts.radius : 0.8;
     const root = global.scene.createSceneObject("SkyPortal");
     root.setParent(target);
+    root.enabled = true;
     const tr = root.getTransform();
     tr.setLocalPosition(opts && opts.offset ? opts.offset : new vec3(0, 0.5, 0));
     tr.setLocalRotation(quat.angleAxis(opts && opts.tilt !== undefined ? opts.tilt : 0, vec3.right()));
-    // Brass frame ring, recessed sky disc, then cloud puffs layered above.
-    const frame = meshObject("Frame", root, unitCylinder(), this.mat(FRAME));
-    frame.getTransform().setLocalScale(new vec3(r * 2.2, 0.08, r * 2.2));
-    const skyMat = this.mat(SKY);
-    if (skyMat) {
-      try {
-        const mp = skyMat.mainPass;
-        if (mp) {
-          mp.blendMode = BlendMode.Normal;
-          mp.depthWrite = true;
-        }
-      } catch (e) {
-        // keep base blend mode if unsupported
-      }
+    // The target may itself be scaled (GLB props): cancel it so the inset stays r cm in the world.
+    try {
+      const ws = target.getTransform().getWorldScale();
+      const inv = (v: number): number => (Math.abs(v) > 1e-4 ? Math.min(100, 1 / Math.abs(v)) : 1);
+      tr.setLocalScale(new vec3(inv(ws.x), inv(ws.y), inv(ws.z)));
+    } catch (e) {
+      // keep unit scale
     }
-    const sky = meshObject("Sky", root, unitCylinder(), skyMat);
-    sky.getTransform().setLocalScale(new vec3(r * 2, 0.1, r * 2));
-    sky.getTransform().setLocalPosition(new vec3(0, 0.03, 0));
+    // All additive light: a brass ring, a pale sky disc inside it (no overlap, so no
+    // double-bright band and no z-fighting) and cloud puffs floating just above the disc.
+    const frame = meshObject("Frame", root, unitRing(), this.mat(FRAME));
+    frame.getTransform().setLocalScale(new vec3(r * 2.2, 1, r * 2.2));
+    frame.getTransform().setLocalPosition(new vec3(0, 0.03, 0));
+    const sky = meshObject("Sky", root, unitCylinder(), this.mat(SKY));
+    sky.getTransform().setLocalScale(new vec3(r * 1.5, 0.02, r * 1.5));
     const puffs: Puff[] = [];
     for (let i = 0; i < 3; i++) {
-      const m = this.mat(new vec4(1, 1, 1, 0.9 - i * 0.2));
-      try {
-        if (m && m.mainPass) m.mainPass.depthWrite = false;
-      } catch (e) {
-        // keep material as-is
-      }
+      // Additive: fade a cloud by scaling its colour (alpha alone may not dim an additive pass).
+      const a = 0.85 - i * 0.2;
+      const m = this.mat(new vec4(a, a, a, a));
       const o = meshObject("Cloud" + i, root, unitSphere(), m);
       puffs.push({
-        obj: o, baseX: (i - 1) * r * 0.5, y: 0.07 + i * 0.015, z: (i - 1) * r * 0.35,
-        span: r * (0.5 + i * 0.15), speed: 0.15 + i * 0.07, phase: i * 2.1, scale: r * (0.7 - i * 0.12), mat: m,
+        obj: o, baseX: (i - 1) * r * 0.22, y: 0.05 + i * 0.01, z: (i - 1) * r * 0.2,
+        span: r * 0.36, speed: 0.15 + i * 0.07, phase: i * 2.1, scale: r * (0.4 - i * 0.07), mat: m,
+        pos: new vec3(0, 0, 0), size: new vec3(1, 1, 1),
       });
     }
     this.portals.push({ root, puffs });
-    void unitQuad;
-    void CLOUD;
   }
 
   update(dt: number): void {
-    this.time += dt;
+    if (!(dt > 0)) return;
+    this.time += dt > 0.5 ? 0.5 : dt;
     const t = this.time;
     for (const p of this.portals) {
       if (isNull(p.root)) continue;
       for (const c of p.puffs) {
         if (isNull(c.obj)) continue;
-        const x = c.baseX + Math.sin(t * c.speed + c.phase) * c.span * 0.5;
         const sh = 1 + 0.06 * Math.sin(t * 0.9 + c.phase);
         const tr = c.obj.getTransform();
-        tr.setLocalPosition(new vec3(x, c.y, c.z));
-        tr.setLocalScale(new vec3(c.scale * 1.5 * sh, c.scale * 0.2, c.scale * sh));
+        c.pos.x = c.baseX + Math.sin(t * c.speed + c.phase) * c.span * 0.5;
+        c.pos.y = c.y;
+        c.pos.z = c.z;
+        c.size.x = c.scale * 1.5 * sh;
+        c.size.y = c.scale * 0.25;
+        c.size.z = c.scale * sh;
+        tr.setLocalPosition(c.pos);
+        tr.setLocalScale(c.size);
       }
     }
   }
 
   clear(): void {
     for (const p of this.portals) if (!isNull(p.root)) p.root.destroy();
+    for (const m of this.mats) forgetGlow(m);
     this.portals = [];
     this.mats = [];
   }

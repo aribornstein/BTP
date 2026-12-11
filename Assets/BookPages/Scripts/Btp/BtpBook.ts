@@ -284,7 +284,12 @@ export class BtpBook {
   private juice: BtpJuice | null = null;
   private juiceKey = "";
   private juiceObj(h: BtpHandle | null): SceneObject | null {
-    return h && this.juice ? this.juice.pick(this.root, h.grab, Math.max(1, h.radiusCm)) : null;
+    try {
+      return h && this.juice ? this.juice.pick(this.root, h.grab, Math.max(1, h.radiusCm)) : null;
+    } catch (e) {
+      print("BTP-ERR juiceObj: " + e);
+      return null;
+    }
   }
   /** Beats as of the last update: a diff against them finds the beat just earned (any order). */
   private seenBeats: boolean[] = [];
@@ -645,6 +650,13 @@ export class BtpBook {
     if (first) {
       this.opening = new BtpOpening(this.root, this.glowBase);
       this.opening.place(frame);
+      try {
+        const hs = this.view.handles(this.state, this.derived);
+        if (hs.length > 0) {
+          const bp = frame.toBook(hs[0].grab);
+          this.opening.setTarget(bp.x, bp.y);
+        }
+      } catch (e) { print("BTP-ERR opening.setTarget: " + e); }
       this.openingGrabs = this.grabs;
       this.opening.start();
       this.announceGoal();
@@ -690,6 +702,7 @@ export class BtpBook {
     // repose() (every BtpViewBase spread, I-V) follows the frame without snapping in-flight eases.
     if (this.view.repose) this.view.repose(frame);
     else this.view.place(frame);
+    try { this.opening?.place(frame); } catch (e) { print("BTP-ERR opening.place: " + e); }
     this.layoutStatic(frame);
     this.handleCacheValid = false;
     return true;
@@ -772,7 +785,14 @@ export class BtpBook {
 
   /** Switch to another spread: the old view is destroyed, the new one built on the same book. */
   setLevel(level: Level): boolean {
-    const view = this.makeView(level);
+    const prevLevel = this.level;
+    let view: BtpSpreadView | null = null;
+    try {
+      view = this.makeView(level);
+    } catch (e) {
+      print("BTP-ERR setLevel.makeView: " + e);
+      view = null;
+    }
     if (!view) return false;
     this.cancelEnding();
     this.failAt = -1;
@@ -783,16 +803,20 @@ export class BtpBook {
     // Back to I is a new reading: spread II's shard must be earned again.
     if (level === 0) { this.shardCarried = false; this.emberCarried = false; this.doveCarried = false; }
     this.level = level;
-    this.lightRig.setLevel(level);
-    this.skyPortal.attachToSpread(this.root, level);
-    this.shadows.attachSpread(this.root, level);
+    try { this.lightRig.setLevel(level); } catch (e) { print("BTP-ERR setLevel.lightRig: " + e); }
+    try { this.skyPortal.attachToSpread(this.root, level); } catch (e) { print("BTP-ERR setLevel.skyPortal: " + e); }
+    try { this.shadows.attachSpread(this.root, level); } catch (e) { print("BTP-ERR setLevel.shadows: " + e); }
+    try { this.juice?.clear(); this.juiceKey = ""; } catch (e) { print("BTP-ERR setLevel.juice: " + e); }
     this.resetProgress();
     if (this.frame) {
-      view.place(this.frame);
-      view.setVisible(this.placed);
+      try {
+        view.place(this.frame);
+        view.setVisible(this.placed);
+      } catch (e) { print("BTP-ERR setLevel.place: " + e); }
     }
-    this.announceGoal();
+    try { this.announceGoal(); } catch (e) { print("BTP-ERR setLevel.announceGoal: " + e); }
     this.logHandlesIn = 1.2;
+    print("BTP-TURN from " + prevLevel + " to " + level + " ok");
     return true;
   }
 
@@ -1159,7 +1183,7 @@ export class BtpBook {
     const H = f ? BOOK_H * f.cmPerUnitY : 1;
     this.pageLeaf.bindVisuals(this.leafSheetVis, this.leafBackVis, this.leafHinge, W, H);
     this.pageLeaf.setArtTextures(this.leafArt[from] || null, this.leafArt[to] || null);
-    this.pageLeaf.setKeepsakeVisual(LEAF_KEEPSAKES[from] || "none");
+    try { this.pageLeaf.setKeepsakeVisual(LEAF_KEEPSAKES[from] || "none"); } catch (e) { print("BTP-ERR dressLeaf.keepsake: " + e); }
     this.pageLeaf.setProgress(0);
   }
 
@@ -1335,7 +1359,7 @@ export class BtpBook {
   private startTurn(): void {
     this.turn = { phase: "drag", theta: 0.25, target: 0.25, speed: 0, t: 0 };
     this.turnCrossed = false;
-    this.dressLeaf();
+    try { this.dressLeaf(); } catch (e) { print("BTP-ERR startTurn.dressLeaf: " + e); }
     this.grabs++;
     this.idle = 0;
     this.play("tick");
@@ -1787,8 +1811,10 @@ export class BtpBook {
       if (this.level === 1) this.shardCarried = true; // II's mirror shard rides on into III
       if (this.level === 2) this.emberCarried = true; // III's ember rides on into IV
       if (this.level === 3) this.doveCarried = true; // IV's dove rides on into V
-      if (!this.wow) this.wow = new BtpWowMoments(this.root, this.glowBase);
-      if (this.frame) this.wow.trigger(this.level, this.frame);
+      try {
+        if (!this.wow) this.wow = new BtpWowMoments(this.root, this.glowBase);
+        if (this.frame) this.wow.trigger(this.level, this.frame);
+      } catch (e) { print("BTP-ERR wow.trigger: " + e); }
       if (this.level === SPREAD_COUNT - 1) this.endingPendingAt = this.time + 3.2;
       // One playtest line per spread, on device too: time to solve, grabs, text hints shown.
       print(LOG_PREFIX + "PLAYTEST " + ROMAN[this.level] + " solved in " + (this.time - this.spreadStart).toFixed(1) +
@@ -1870,9 +1896,9 @@ export class BtpBook {
       this.view.setPeril(danger, this.fail.failReason);
     }
     this.lightRig.update(dt, f, danger, this.time);
-    this.shadows.update(dt);
+    try { this.shadows.update(dt); } catch (e) { print("BTP-ERR shadows.update: " + e); }
     this.salon.update(f, this.level, dt);
-    this.skyPortal.update(dt);
+    try { this.skyPortal.update(dt); } catch (e) { print("BTP-ERR skyPortal.update: " + e); }
     // Subtle diegetic vermilion pulse around the spread while danger is high.
     const on = danger >= 0.6;
     this.setOn(this.perilRing, on);
@@ -1932,9 +1958,9 @@ export class BtpBook {
     this.time += dt;
     if (this.opening) {
       if (this.grabs !== this.openingGrabs) this.opening.dismiss();
-      this.opening.update(dt);
+      try { this.opening.update(dt); } catch (e) { print("BTP-ERR opening.update: " + e); this.opening = null; }
     }
-    this.juice?.release();
+    try { this.juice?.release(); } catch (e) { print("BTP-ERR juice.release: " + e); }
     if (this.music) {
       this.music.update(dt);
       this.music.syncState(this.level, this.derived, this.state, carried(this.level));
@@ -1981,7 +2007,7 @@ export class BtpBook {
     this.updateFlash(f, dt);
     this.updatePageTab(f);
     this.updatePageTurn(f, dt);
-    this.wow?.update(dt);
+    try { this.wow?.update(dt); } catch (e) { print("BTP-ERR wow.update: " + e); }
     this.updateFail(f, dt);
     this.updateGhost(f);
     this.updateLabel(f, dt);
@@ -2139,9 +2165,11 @@ export class BtpBook {
     const S = f.propScale;
     const cue = !this.drag && this.cueAt >= 0 && this.time >= this.cueAt ? nextCue(this.level, this.state, this.derived) : null;
     const hovered = this.hoveredHandle();
-    if (!this.juice) this.juice = new BtpJuice(this.root, this.glowBase);
-    if (hovered?.key !== this.juiceKey) { this.juiceKey = hovered ? hovered.key : ""; this.juice.setHovered(this.juiceObj(hovered)); }
-    this.juice.update(dt);
+    try {
+      if (!this.juice) this.juice = new BtpJuice(this.root, this.glowBase);
+      if (hovered?.key !== this.juiceKey) { this.juiceKey = hovered ? hovered.key : ""; this.juice.setHovered(this.juiceObj(hovered)); }
+      this.juice.update(dt);
+    } catch (e) { print("BTP-ERR juice.update: " + e); }
     const shown: { h: BtpHandle; level: number }[] = [];
     let cueHandle: BtpHandle | null = null;
     const hs = cue || this.drag || hovered ? this.handles() : [];

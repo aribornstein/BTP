@@ -24,17 +24,15 @@ body {
   font-family: var(--serif);
   overflow-x: hidden;
 }
-/* The Blue Salon behind the book: panelling blue as the fallback, the cubemap preview over it. */
+/* Behind the book: panelling blue as the fallback; storyboard/env/ layers the spread's surround over it. */
 .salon { position: fixed; inset: 0; z-index: -1; overflow: hidden;
   background: linear-gradient(180deg, #6f9fd6 0%, #7fa9dc 55%, #5d86bb 100%); }
-.salon-room { position: absolute; inset: -4%; opacity: .5; filter: blur(2.5px) saturate(.9);
-  background: url("../Assets/Background/Blue Salon/Blue Salon - cubemap preview.jpg") 50% 0 / 300% 200% no-repeat;
-  -webkit-mask-image: linear-gradient(#000 78%, transparent 92%); mask-image: linear-gradient(#000 78%, transparent 92%); }
-.salon-panel { position: absolute; inset: 0;
-  background:
-    radial-gradient(ellipse at 50% 42%, transparent 35%, #1B255080 100%),
-    linear-gradient(90deg, #FFE3B01f 0, transparent 30%, transparent 70%, #7BA7D226 100%),
-    repeating-linear-gradient(90deg, transparent 0 118px, #F3EDE114 118px 120px); }
+/* Per-spread surround (storyboard/env/): one continuous panorama per spread, cross-faded on page turn. */
+.env-layer { position: absolute; inset: -4%; opacity: 0; transition: opacity 1.2s ease; }
+.env-layer.on { opacity: 1; }
+.env-world { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.env-mood { position: absolute; inset: 0; }
+@media (prefers-reduced-motion: reduce) { .env-layer { transition: none; } }
 button, a { -webkit-tap-highlight-color: transparent; }
 button {
   background: none;

@@ -1,5 +1,5 @@
 /**
- * BtpEndingShared — shared types, math/scene helpers and rigs for the book's five endings
+ * BtpEndingShared — shared types, math/scene helpers and rigs for the book's ending
  * (plain TS, not a @component).
  *
  * Owns: the ending plugin contract, a Magritte palette (luminous tints for the additive Specs
@@ -23,8 +23,9 @@ import { applyBookFont } from "./BtpViewBase";
 // Types
 // ---------------------------------------------------------------------------------------------
 
-export type EndingId = "pipe" | "window" | "golconda" | "assembly" | "inversion";
-export const ENDING_IDS: readonly EndingId[] = ["pipe", "window", "golconda", "assembly", "inversion"];
+/** The book has one ending: the returned keepsakes, with Magritte's pipe in their ring. */
+export type EndingId = "assembly";
+export const ENDING_IDS: readonly EndingId[] = ["assembly"];
 
 export interface EndingMeta {
   id: EndingId;
@@ -34,35 +35,11 @@ export interface EndingMeta {
 }
 
 export const ENDING_META: Record<EndingId, EndingMeta> = {
-  pipe: {
-    id: "pipe",
-    title: "This Is Not a Book",
-    subtitle: "Ceci n'est pas un livre",
-    reference: "The Treachery of Images (1929)",
-  },
-  window: {
-    id: "window",
-    title: "The Human Condition",
-    subtitle: "The sky, painted over the sky",
-    reference: "La condition humaine (1933)",
-  },
-  golconda: {
-    id: "golconda",
-    title: "Golconda",
-    subtitle: "A quiet rain of small gentlemen",
-    reference: "Golconde (1953)",
-  },
   assembly: {
     id: "assembly",
-    title: "The Son of Man",
-    subtitle: "The apple that hides the face",
-    reference: "Le fils de l'homme (1964)",
-  },
-  inversion: {
-    id: "inversion",
-    title: "The Listening Room",
-    subtitle: "Everything, a little too large",
-    reference: "La chambre d'ecoute (1952)",
+    title: "The Returned Keepsakes",
+    subtitle: "Ceci n'est pas une pipe.",
+    reference: "The Treachery of Images (1929), The Key to Dreams (1930), Personal Values (1952)",
   },
 };
 
@@ -175,7 +152,7 @@ export function buildEndingSnapshot(src: EndingSnapshotSource): EndingInputSnaps
 }
 
 /** The story's real 3D keepsakes (the spreads' own textured models) an ending can ask for. */
-export type EndingModelId = "cage" | "egg" | "shard" | "ember" | "lamp" | "dove";
+export type EndingModelId = "cage" | "egg" | "shard" | "ember" | "lamp" | "dove" | "pipe";
 /**
  * Builds one of those models under `parent`, centred on it and `sizeCm` across its longest side,
  * in its own colours; null when it is unavailable (always, in Node tests). Endings fall back to
@@ -391,8 +368,9 @@ export function getEndingColors(): {
     apple: v4(0.5, 0.9, 0.3, 1),
     ember: v4(1.0, 0.5, 0.15, 1),
     smoke: v4(0.7, 0.72, 0.8, 1),
-    briar: v4(0.45, 0.62, 0.28, 1),
-    briarDark: v4(0.24, 0.36, 0.2, 1),
+    // Magritte's pipe: warm briar bowl, black (here a dim warm grey: additive) ebonite stem.
+    briar: v4(0.62, 0.36, 0.18, 1),
+    briarDark: v4(0.34, 0.28, 0.26, 1),
     cloud: v4(0.92, 0.96, 1.0, 1),
     ivory: v4(1.0, 0.96, 0.88, 1),
   };
@@ -997,6 +975,7 @@ export class BtpBreathSensor {
   targetPos: vec3 | null = null;
 
   micState: MicState = "idle";
+  private holdGate: boolean | null = null;
   micError: string | null = null;
   /** Ambient mic RMS (calibrated in the first CALIBRATION_SEC, then slowly adapted). */
   noiseFloor = 0.006;
@@ -1076,6 +1055,14 @@ export class BtpBreathSensor {
 
   setTarget(pos: vec3 | null): void {
     this.targetPos = pos;
+  }
+
+  /**
+   * When set, the ending decides the no-mic fallback itself: true counts as blowing, false never
+   * does (the pinch-near-the-face rule is off). null restores that rule.
+   */
+  setHoldGate(on: boolean | null): void {
+    this.holdGate = on;
   }
 
   /** Listen only while an ending asks for a blow: off stops the microphone. */
@@ -1363,6 +1350,7 @@ export class BtpBreathSensor {
   }
 
   private fallbackBlowing(input: EndingInputSnapshot): boolean {
+    if (this.holdGate !== null) return this.holdGate;
     if (!input.pinching || !input.pinchPoint) return false;
     const mouth = v3Sub(v3Add(input.cameraPos, v3Scale(input.cameraForward, 18)), v3Scale(input.cameraUp, 8));
     if (v3Dist(input.pinchPoint, mouth) <= BtpBreathSensor.HEAD_RADIUS) return true;
@@ -1639,7 +1627,12 @@ export class EndingChoiceRig {
     this.scale = Math.max(0.3, input.bookScale || 1);
     this.right = input.cameraRight;
     this.up = input.cameraUp;
-    const mid = v3Add(input.bookCenter, v3Scale(input.bookUp, 9 * this.scale));
+    let mid = v3Add(input.bookCenter, v3Scale(input.bookUp, 9 * this.scale));
+    // An upright book (page facing the reader): out from the page centre would cover the
+    // picture, so the plaques drop below the book, staying in the plane the Preview mouse ray
+    // meets (it faces the camera, so the camera's up runs along it).
+    const bu = v3Norm(input.bookUp);
+    if (Math.abs(bu.y) < 0.6) mid = v3Sub(mid, v3Scale(input.cameraUp, (EndingChoiceRig.HEIGHT / 2 + 8) * this.scale));
     const C = ENDING_COLORS;
     const labels = ["Read again", "Close the book"];
     const W = EndingChoiceRig.WIDTH;

@@ -151,12 +151,8 @@ export class BookPagesMain extends BaseScriptComponent {
   useMLTracking: boolean = true;
 
   @input
-  @hint("Debug: force one ending (pipe, window, golconda, assembly, inversion); empty = shuffle")
-  endingOverride: string = "";
-
-  @input
   @allowUndefined
-  @hint("Microphone for the blow in the endings (optional; pinch near the mouth works without)")
+  @hint("Microphone for the blow on the pipe in the ending (optional; pinching the bowl works without)")
   micAudioTrack: AudioTrackAsset;
 
   private camera: Camera | null = null;
@@ -251,9 +247,8 @@ export class BookPagesMain extends BaseScriptComponent {
       this.book = new BtpBook(this.camera, this.isEditor, glowBase, this.sfxVolume, {
         onStatus: (text) => this.pushStatus(text),
       });
-      if (this.endingOverride) this.book.setEndingOverride(this.endingOverride);
       if (this.micAudioTrack) this.book.setMicTrack(this.micAudioTrack);
-      else print("[BtpEnding] micAudioTrack is not assigned on BookPagesMain: the Pipe ending's blow will use the pinch-near-the-pipe fallback only (assign Assets/BookPages/BtpMicrophone.micaudio).");
+      else print("[BtpEnding] micAudioTrack is not assigned on BookPagesMain: the ending's blow on the pipe will use the pinch-the-bowl fallback only (assign Assets/BookPages/BtpMicrophone.micaudio).");
       if (this.bookFont) this.book.setFont(this.bookFont);
       // Development only: open on a later spread (index 0 = spread I). Ships at 0.
       if (DEV_START_LEVEL > 0) this.book.setLevel(DEV_START_LEVEL);
@@ -702,7 +697,8 @@ export class BookPagesMain extends BaseScriptComponent {
     }
   }
 
-  /** The won book's ending hides the Restart button; a new reading brings it back. */
+  /** The won book's ending hides the whole panel (it would sit across the ending's view and
+   *  repeat its lines); Read again, Close, a page turn or a restart bring it back. */
   private resetHiddenSent = false;
   private pushResetHidden(): void {
     const hidden = !!this.book && this.book.resetHidden;
@@ -710,8 +706,9 @@ export class BookPagesMain extends BaseScriptComponent {
     this.resetHiddenSent = hidden;
     try {
       this.uiModule.setActionHidden(hidden);
+      this.uiModule.setPanelHidden(hidden);
     } catch (e) {
-      print("[BookPagesMain] reset hide update failed: " + e);
+      print("[BookPagesMain] panel hide update failed: " + e);
     }
   }
 

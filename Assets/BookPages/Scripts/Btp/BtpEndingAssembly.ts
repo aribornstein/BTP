@@ -1,14 +1,19 @@
 /**
- * BtpEndingAssembly — "The Returned Keepsakes (The Final Canvas)", after Magritte's
- * *The Key to Dreams* (1930) and *Personal Values* (1952).
+ * BtpEndingAssembly — the book's one ending: "The Returned Keepsakes", after Magritte's
+ * *The Treachery of Images* (1929), *The Key to Dreams* (1930) and *Personal Values* (1952).
  *
  * A bird lifts out of the book trailing a gilt thread; four keepsakes from the story rise along
  * it (gilded cage & egg, sky-mirror shard, hearth ember, street-lamp flame) and settle into a slow
- * constellation. Whichever keepsake passes in front swells to 1.5x, labelled with a calm wrong
- * name. The reader places a gilt feather in the centre ring (or taps / waits 18 s); the thread
- * pulls taut and the constellation freezes into a framed tableau under a Magritte-sky wash.
- * Then credits drift round it and the shared Replay / Close choice appears.
- * Phases: flight -> callback -> orbit -> wait -> tableau -> credits -> choice.
+ * ring, each labelled with a calm wrong name. The bird then dips back into the page and brings
+ * out Magritte's pipe, which grows to full size as it is set down in the centre of the ring,
+ * side-on to the reader like the painting. The reader pinches the pipe, holds it and blows across
+ * the bowl (microphone; with no mic, or after a long hold, holding it is enough). Smoke rings
+ * rise, then the whole scene fades away and only the book is left, with the shared
+ * Read again / Close choice beside it.
+ * Phases: flight -> callback -> orbit -> deliver -> blow -> smoke -> fade -> choice.
+ *
+ * The ending's lines go through ctx.say (the book's own in-world label), because the
+ * head-following panel is hidden while the ending plays.
  * Plain TS plugin. Null-safe: runs headless in Node (scene helpers return null) and disposes
  * every SceneObject it creates.
  */
@@ -32,7 +37,7 @@ import {
   v3,
   v3Add,
   v3Cross,
-  v3Dist,
+  v3Dot,
   v3Len,
   v3Lerp,
   v3Norm,
@@ -40,9 +45,9 @@ import {
   v3Sub,
   v4,
 } from "./BtpEndingShared";
-import type { BtpEndingPlugin, EndingContext, PartShape } from "./BtpEndingShared";
+import type { BtpEndingPlugin, EndingContext, EndingInputSnapshot, PartShape } from "./BtpEndingShared";
 
-type Phase = "flight" | "callback" | "orbit" | "wait" | "tableau" | "credits" | "choice";
+type Phase = "flight" | "callback" | "orbit" | "deliver" | "blow" | "smoke" | "fade" | "choice";
 
 const FLIGHT_SEC = 2.8;
 const RISE_START = 2.8;
@@ -50,23 +55,60 @@ const RISE_GAP = 1.1;
 const RISE_DUR = 1.5;
 const CALLBACK_END = 7.6;
 const ORBIT_SEC = 2.4;
-const TABLEAU_SEC = 2.8;
-const IDLE_LOCK_SEC = 18;
-const TOUCH_RADIUS = 14;
-const ORBIT_RADIUS = 14;
+/** The bird dips into the page for the pipe (DIP_SEC), then carries it to the ring's centre. */
+const DIP_SEC = 1.3;
+const DELIVER_SEC = 4.2;
+const SMOKE_SEC = 1.5;
+/** Everything but the book fades out over this long after the smoke. */
+const FADE_SEC = 2.0;
+/** A pinch this close to the pipe (cm, from its centre line) picks it up. */
+const GRAB_RADIUS_CM = 8;
+/** With a working mic, holding the pipe this long (s) without a blow also counts. */
+const HOLD_FALLBACK_SEC = 2.5;
+/** No blow yet after this long: one line pointing at the pinch-and-hold fallback. */
+const BLOW_HINT_SEC = 20;
+/** The keepsakes circle wide enough that the pipe in the middle never touches them. */
+const ORBIT_RADIUS = 17;
 const ORBIT_PERIOD = 20;
 const TAU = Math.PI * 2;
 const THREAD_SEGS = 8;
+const MAX_RINGS = 24;
 const LABELS = ["The Dawn", "The Snow", "The Sky", "The Moon"];
-const FRAME_HW = 22;
-const FRAME_HH = 14;
-/** Tableau slots in the frame plane (cm): balanced, mirrored composition. */
-const TABLEAU: [number, number][] = [
-  [-12, 2],
-  [-4, -3],
-  [4, 3],
-  [12, -2],
-];
+
+// ---- Magritte's pipe ------------------------------------------------------------------------
+// Built in pipe space: bowl centre at the origin, rim up (+Y), shank and stem running to the
+// mouthpiece at +Z. Shown side-on: pipe +Z is the viewer's right, so the bowl sits on the left
+// and the stem runs right, rising gently, as in the painting.
+/** Pipe length in pipe space, heel of the bowl to the tip of the mouthpiece. */
+const PIPE_SPAN = 15.4;
+/** The pipe's middle along its length, in pipe space (the bowl is at 0). */
+const PIPE_MID_Z = 5.7;
+/** The bowl's rim above the bowl centre, in pipe space. */
+const RIM_UP = 3.4;
+/** Full size in the ring (cm, heel to mouthpiece). */
+export const PIPE_LEN_CM = 22;
+/** The ring never comes closer to the reader's eye than this (cm). */
+const MIN_EYE_CM = 35;
+/** Before an upright book the ring stands this far up from the page centre and out from the page (cm). */
+const UPRIGHT_LIFT_CM = 0;
+const UPRIGHT_FORWARD_CM = 6;
+const PIPE_SCALE = PIPE_LEN_CM / PIPE_SPAN;
+/** Size while it is lifted out of the page (fraction of full). */
+const PIPE_CARRY_SCALE = 0.3;
+/** Yaw for the generated pipe model (BtpPipe.glb: length along its +X, bowl at -X) about pipe +Y,
+ *  turning its mouthpiece to pipe +Z (radians). */
+const PIPE_MODEL_YAW = -Math.PI / 2;
+/** The bowl's rim as fractions of the pipe's length from its middle: along it (negative = toward
+ *  the bowl) and up. The glow pipe's from its build; the model's measured off its renders. */
+const PRIM_RIM = { along: -PIPE_MID_Z / PIPE_SPAN, up: RIM_UP / PIPE_SPAN };
+const MODEL_RIM = { along: -0.33, up: 0.17 };
+/** Held, the mouthpiece turns to the reader's mouth: this far below the eye (cm), at this rate (1/s). */
+const MOUTH_BELOW_EYE_CM = 8;
+/** The mouthpiece tip, as fractions of the length from the pipe's middle (along it, up). The
+ *  model's stem rises so its bit sits well above the middle (measured off BtpPipe.glb). */
+const PRIM_TIP = { along: (13.4 - PIPE_MID_Z) / PIPE_SPAN, up: 0.9 / PIPE_SPAN };
+const MODEL_TIP = { along: 0.5, up: 0.35 };
+const PIPE_TURN_RATE = 10;
 
 function qAxis(angle: number, ax: number, ay: number, az: number): quat | null {
   if (typeof quat !== "undefined" && typeof vec3 !== "undefined") {
@@ -87,6 +129,15 @@ function qMul(a: quat | null, b: quat | null): quat | null {
   } catch (e) {
     return a;
   }
+}
+
+const WORLD_UP = (): vec3 => v3(0, 1, 0);
+
+/** `v` with its world-up component removed, normalised; `fallback` when that vanishes. */
+function flatten(v: vec3, fallback: vec3): vec3 {
+  const up = WORLD_UP();
+  const f = v3Sub(v, v3Scale(up, v3Dot(v, up)));
+  return v3Len(f) > 1e-4 ? v3Norm(f) : v3Norm(fallback);
 }
 
 interface Glower {
@@ -110,10 +161,19 @@ interface Keepsake {
   chimed: boolean;
 }
 
+interface SmokeRing {
+  obj: SceneObject | null;
+  age: number;
+  life: number;
+  pos: vec3;
+  vel: vec3;
+  size: number;
+}
+
 export class BtpEndingAssembly implements BtpEndingPlugin {
   readonly id = "assembly" as const;
   readonly title = "The Returned Keepsakes";
-  readonly subtitle = "Ceci n'est pas une Lens.";
+  readonly subtitle = "Ceci n'est pas une pipe.";
 
   private phase: Phase = "flight";
   private t = 0;
@@ -126,10 +186,6 @@ export class BtpEndingAssembly implements BtpEndingPlugin {
   private threadGlow: Glower | null = null;
   private ring: SceneObject | null = null;
   private ringGlow: Glower | null = null;
-  private feather: SceneObject | null = null;
-  private featherGlow: Glower[] = [];
-  private frame: SceneObject | null = null;
-  private frameGlow: Glower[] = [];
   private washNight: SceneObject | null = null;
   private washSky: SceneObject | null = null;
   private nightGlow: Glower | null = null;
@@ -137,10 +193,37 @@ export class BtpEndingAssembly implements BtpEndingPlugin {
   private ctxRef: EndingContext | null = null;
   private running = false;
 
+  // the pipe, its smoke and the captions
+  private pipe: SceneObject | null = null;
+  private pipeModel: SceneObject | null = null;
+  private pipeShown = false;
+  private pipePos: vec3 = v3(0, 0, 0);
+  private pipeGrow = PIPE_CARRY_SCALE;
+  private rings: SmokeRing[] = [];
+  private emit = 0;
+  private volley = 0;
+  private volleyT = 0;
+  private wispFil: SceneObject | null = null;
+  private wispCurl: (SceneObject | null)[] = [];
+  private wispHalo: SceneObject | null = null;
+  private wispMat: Material | null = null;
+  private haloMat: Material | null = null;
+  private wispLevel = 0;
+  private micCueShown = false;
+  private blowHintShown = false;
+  /** The reader is holding the pipe (pinch), and for how long; grab offset from the pinch. */
+  private held = false;
+  private heldT = 0;
+  private grabOff: vec3 = v3(0, 0, 0);
+  /** 1 while the scene shows, easing to 0 in the fade. */
+  private fadeK = 1;
+
   // basis + anchors
   private up: vec3 = v3(0, 1, 0);
   private side: vec3 = v3(1, 0, 0);
   private front: vec3 = v3(0, 0, 1);
+  /** The keepsakes' ring stands facing the reader (upright book) instead of lying level. */
+  private ringUpright = false;
   private toCam: vec3 = v3(0, 0, 1);
   private center: vec3 = v3(0, 0, 0);
   private anchor: vec3 = v3(0, 0, 0);
@@ -149,19 +232,18 @@ export class BtpEndingAssembly implements BtpEndingPlugin {
   private birdPos: vec3 = v3(0, 0, 0);
   private birdDir: vec3 = v3(0, 0, 1);
   private faceRot: quat | null = null;
+  private pipeRot: quat | null = null;
+  /** The pipe's current axis (bowl to mouthpiece) and rim-up direction: side-on at rest, the
+   *  mouthpiece turned to the reader's mouth while it is held. */
+  private pipeAxis: vec3 = v3(1, 0, 0);
+  private pipeUp: vec3 = v3(0, 1, 0);
+  /** Where the pipe sits in the ring (its middle) and where the bird dips for it. */
+  private pipeHome: vec3 = v3(0, 0, 0);
+  private pagePick: vec3 = v3(0, 0, 0);
+  private deliverFrom: vec3 = v3(0, 0, 0);
 
   // dynamics
   private orbitAng = 0;
-  private waitT = 0;
-  private tabT = 0;
-  private taut = 0;
-  private featherPos: vec3 = v3(0, 0, 0);
-  private dragging = false;
-  private wasPinching = false;
-  private autoFly = false;
-  private autoT = 0;
-  private autoFrom: vec3 = v3(0, 0, 0);
-  private locked = false;
 
   // ------------------------------------------------------------------ build
 
@@ -173,39 +255,67 @@ export class BtpEndingAssembly implements BtpEndingPlugin {
     this.t = 0;
     this.phaseT = 0;
     this.orbitAng = 0;
-    this.waitT = 0;
-    this.tabT = 0;
-    this.taut = 0;
-    this.dragging = false;
-    this.wasPinching = false;
-    this.autoFly = false;
-    this.autoT = 0;
-    this.locked = false;
+    this.held = false;
+    this.heldT = 0;
+    this.fadeK = 1;
+    this.emit = 0;
+    this.volley = 0;
+    this.volleyT = 0;
+    this.wispLevel = 0;
+    this.micCueShown = false;
+    this.blowHintShown = false;
+    this.pipeShown = false;
+    this.pipeGrow = PIPE_CARRY_SCALE;
 
     const i = ctx.input;
-    this.up = v3Norm(i.bookUp);
-    this.anchor = v3Add(i.bookCenter, v3Scale(this.up, 0.5));
-    this.center = v3Add(i.bookCenter, v3Scale(this.up, 30));
-    const toCam = v3Sub(i.cameraPos, this.center);
-    const flat = v3Sub(toCam, v3Scale(this.up, toCam.x * this.up.x + toCam.y * this.up.y + toCam.z * this.up.z));
+    // The page normal is only "up" for a book lying flat: held upright it points at the reader,
+    // and lifting the ring along it would put the ending in the reader's face. The ending stands
+    // on gravity's up; the page normal is used only for spots on the page itself.
+    const n = v3Norm(i.bookUp);
+    this.up = v3(0, 1, 0);
+    const lying = n.y > 0.6;
+    this.anchor = v3Add(i.bookCenter, v3Scale(n, 0.5));
+    // Toward the reader, level (from the book; the centre sits above or in front of it).
+    const toCamB = v3Sub(i.cameraPos, i.bookCenter);
+    const flat = v3Sub(toCamB, v3Scale(this.up, toCamB.y));
     this.front = v3Len(flat) < 1e-3 ? v3Scale(v3Norm(i.bookForward), -1) : v3Norm(flat);
+    // Lying flat: the ring floats level above the book. Upright: it stands just in front of the
+    // page, facing the reader, so the pipe hangs against the page like the painting on its canvas.
+    this.ringUpright = !lying;
+    let center = lying
+      ? v3Add(i.bookCenter, v3Scale(this.up, 30))
+      : v3Add(v3Add(i.bookCenter, v3Scale(this.up, UPRIGHT_LIFT_CM)), v3Scale(this.front, UPRIGHT_FORWARD_CM));
+    const eye = v3Sub(center, i.cameraPos);
+    if (v3Len(eye) < MIN_EYE_CM && v3Len(eye) > 1e-3) center = v3Add(i.cameraPos, v3Scale(v3Norm(eye), MIN_EYE_CM));
+    this.center = center;
+    const toCam = v3Sub(i.cameraPos, this.center);
+    // The viewer's right (looking at the centre from the camera): up x toward-camera.
     this.side = v3Norm(v3Cross(this.up, this.front));
     this.toCam = v3Len(toCam) < 1e-3 ? this.front : v3Norm(toCam);
     this.faceRot = quatLookAt(this.toCam, this.up);
-    this.hover = v3Add(v3Add(i.bookCenter, v3Scale(i.bookRight, 16)), v3Scale(this.up, 38));
-    this.perchPos = v3Add(i.bookCenter, v3Scale(this.up, 47));
-    this.birdPos = v3Add(i.bookCenter, v3Add(v3Scale(i.bookRight, -12), v3Scale(this.up, 4)));
-    this.featherPos = this.birdPos;
+    // Pipe +Z (mouthpiece) to the viewer's right, rim up: the painting's side view.
+    this.pipeRot = quatLookAt(this.side, this.up);
+    this.pipeAxis = this.side;
+    this.pipeUp = this.up;
+    this.pipeHome = v3Add(this.center, v3Scale(this.up, 2));
+    this.pagePick = v3Add(i.bookCenter, v3Scale(n, 5));
+    this.hover = v3Add(v3Add(this.center, v3Scale(i.bookRight, 16)), v3Scale(this.up, 8));
+    this.perchPos = v3Add(this.center, v3Scale(this.up, 17));
+    this.birdPos = v3Add(i.bookCenter, v3Add(v3Scale(i.bookRight, -12), v3Scale(n, 4)));
+    this.pipePos = this.pagePick;
 
     this.root = makeNode(ctx.root, "AssemblyEnding");
     this.buildWash(ctx);
     this.buildThread(ctx);
     this.buildKeepsakes(ctx);
-    this.buildRingAndFeather(ctx);
-    this.buildFrame(ctx);
+    this.buildRing(ctx);
+    this.buildPipe(ctx);
+    this.buildWisp(ctx);
     this.updateThread(0, ctx);
 
-    ctx.say("A bird lifts a gilt thread out of the book.", false);
+    ctx.breath.reset();
+    ctx.breath.setTarget(this.rimPos());
+    this.say(ctx, "A bird lifts a gilt thread out of the book.", false);
     ctx.playSound({ type: "bird_call" });
   }
 
@@ -351,51 +461,118 @@ export class BtpEndingAssembly implements BtpEndingPlugin {
     }
   }
 
-  private buildRingAndFeather(ctx: EndingContext): void {
+
+  /** The gilt ring the pipe is set down in: lies in the book's plane, below the pipe. */
+  private buildRing(ctx: EndingContext): void {
     const C = ENDING_COLORS;
     const rm = this.mat(ctx, C.gilt);
     this.ringGlow = this.glow(rm, C.gilt, 0.35, 3.1, 0, 0.9);
-    this.ring = makePart(this.root, "CenterRing", "ring", rm, this.center, v3(10, 1, 10));
+    this.ring = makePart(this.root, "CenterRing", "ring", rm, this.ringPos(), v3(18, 1, 18), this.ringUpright ? quatLookAt(this.up, this.front) : quatLookAt(this.front, this.up));
     setPartEnabled(this.ring, false);
-    this.feather = makeNode(this.root, "GiltFeather");
-    this.part(this.feather, "Vane", "sphere", ctx, C.gilt, v3(0, 0, 0), v3(0.9, 0.15, 3.4), null, 0.2, 2.5, 0, this.featherGlow);
-    this.part(this.feather, "Quill", "box", ctx, C.ivory, v3(0, 0, -0.2), v3(0.1, 0.1, 4.4), null, 0.1, 2, 0, this.featherGlow);
-    setPartEnabled(this.feather, false);
   }
 
-  private buildFrame(ctx: EndingContext): void {
+  private ringPos(): vec3 {
+    return this.ringUpright ? v3Add(this.center, v3Scale(this.front, -1)) : v3Add(this.center, v3Scale(this.up, -5.5));
+  }
+
+  /**
+   * Magritte's pipe. The generated model when it loads; otherwise (and always in tests) glow
+   * parts in the painting's proportions: a tall warm briar bowl with a lit rim and a sheen down
+   * its front, a short shank, a gilt band and a long dark stem that curves up to a flat bit.
+   */
+  private buildPipe(ctx: EndingContext): void {
     const C = ENDING_COLORS;
-    this.frame = makeNode(this.root, "GalleryFrame");
-    setPartPose(this.frame, this.center, v3(0.7, 0.7, 0.7), this.faceRot, true);
-    const f = this.frame;
-    const hw = FRAME_HW;
-    const hh = FRAME_HH;
-    const st = this.frameGlow;
-    // outer gilt moulding
-    this.part(f, "Top", "box", ctx, C.gilt, v3(0, hh, 0), v3(hw * 2, 0.9, 0.5), null, 0.1, 1.2, 0, st);
-    this.part(f, "Bottom", "box", ctx, C.gilt, v3(0, -hh, 0), v3(hw * 2, 0.9, 0.5), null, 0.1, 1.2, 1, st);
-    this.part(f, "Left", "box", ctx, C.gilt, v3(-hw, 0, 0), v3(0.9, hh * 2, 0.5), null, 0.1, 1.2, 2, st);
-    this.part(f, "Right", "box", ctx, C.gilt, v3(hw, 0, 0), v3(0.9, hh * 2, 0.5), null, 0.1, 1.2, 3, st);
-    // inner ivory fillet
-    this.part(f, "InTop", "box", ctx, C.ivory, v3(0, hh - 1.2, 0.1), v3(hw * 2 - 2.4, 0.3, 0.3), null, 0, 1, 0, st);
-    this.part(f, "InBottom", "box", ctx, C.ivory, v3(0, -hh + 1.2, 0.1), v3(hw * 2 - 2.4, 0.3, 0.3), null, 0, 1, 0, st);
-    this.part(f, "InLeft", "box", ctx, C.ivory, v3(-hw + 1.2, 0, 0.1), v3(0.3, hh * 2 - 2.4, 0.3), null, 0, 1, 0, st);
-    this.part(f, "InRight", "box", ctx, C.ivory, v3(hw - 1.2, 0, 0.1), v3(0.3, hh * 2 - 2.4, 0.3), null, 0, 1, 0, st);
-    // ornaments: corner bosses and a crest
-    const corners: [number, number][] = [
-      [-hw, hh],
-      [hw, hh],
-      [-hw, -hh],
-      [hw, -hh],
-    ];
-    for (let c = 0; c < 4; c++) {
-      this.part(f, "Boss" + c, "sphere", ctx, C.gilt, v3(corners[c][0], corners[c][1], 0), v3(2, 2, 1.2), null, 0.2, 2, c, st);
+    const sheen = v4(0.95, 0.62, 0.36, 1);
+    this.pipe = makeNode(this.root, "MagrittePipe");
+    const prims = makeNode(this.pipe, "PipePrims");
+    setPartPose(prims, v3(0, 0, -PIPE_MID_Z), null, null, false);
+    this.part(prims, "Bowl", "cylinder", ctx, C.briar, v3(0, 0.5, 0), v3(4.0, 5.8, 4.0));
+    this.part(prims, "BowlHeel", "sphere", ctx, C.briar, v3(0, -2.3, 0), v3(4.0, 3.4, 4.0));
+    this.part(prims, "Rim", "ring", ctx, sheen, v3(0, RIM_UP, 0), v3(4.1, 1, 4.1));
+    this.part(prims, "Tobacco", "cylinder", ctx, C.ember, v3(0, RIM_UP - 0.15, 0), v3(3.2, 0.25, 3.2), null, 0.25, 3, 0);
+    // The painting's highlight: a soft vertical sheen on the side facing the reader (pipe -X).
+    this.part(prims, "Sheen", "box", ctx, sheen, v3(-1.95, 0.8, -0.6), v3(0.2, 3.6, 0.7), null, 0.08, 0.7, 0);
+    this.segment(prims, ctx, "Shank", C.briar, v3(0, -1.4, 1.6), v3(0, -1.2, 5.0), 1.7, 1.7);
+    this.segment(prims, ctx, "Band", C.gilt, v3(0, -1.2, 5.0), v3(0, -1.15, 5.4), 1.8, 1.8);
+    const stem: vec3[] = [v3(0, -1.15, 5.4), v3(0, -1.0, 7.8), v3(0, -0.5, 10.0), v3(0, 0.4, 12.0)];
+    const widths = [1.25, 1.15, 1.05];
+    for (let s = 0; s < 3; s++) {
+      this.segment(prims, ctx, "Stem" + s, C.briarDark, stem[s], stem[s + 1], widths[s], widths[s]);
+      if (s > 0) this.part(prims, "StemJoint" + s, "sphere", ctx, C.briarDark, stem[s], v3(widths[s], widths[s], widths[s]));
     }
-    this.part(f, "Crest", "sphere", ctx, C.gilt, v3(0, hh + 1.4, 0), v3(2.6, 2.2, 1), null, 0.2, 1.8, 0, st);
-    this.part(f, "CrestL", "sphere", ctx, C.ivory, v3(-4.5, hh + 0.9, 0), v3(1.2, 1.2, 0.8), null, 0, 1, 0, st);
-    this.part(f, "CrestR", "sphere", ctx, C.ivory, v3(4.5, hh + 0.9, 0), v3(1.2, 1.2, 0.8), null, 0, 1, 0, st);
-    for (const g of st) g.k = 0;
-    setPartEnabled(this.frame, false);
+    this.segment(prims, ctx, "Bit", C.briarDark, v3(0, 0.4, 12.0), v3(0, 0.9, 13.4), 1.3, 0.5);
+
+    const spot = makeNode(this.pipe, "PipeModelSpot");
+    setPartPose(spot, null, null, qAxis(PIPE_MODEL_YAW, 0, 1, 0), false);
+    this.pipeModel = endingModel(ctx.model, "pipe", spot, PIPE_SPAN);
+    if (this.pipeModel) setPartEnabled(prims, false);
+    setPartEnabled(this.pipe, false);
+  }
+
+  /** A cylinder from `a` to `b` in pipe space; `w` across (pipe X), `d` its vertical width. */
+  private segment(parent: SceneObject | null, ctx: EndingContext, name: string, color: vec4, a: vec3, b: vec3, w: number, d: number): void {
+    const axis = v3Sub(b, a);
+    const len = v3Len(axis);
+    const dir = len > 1e-4 ? v3Scale(axis, 1 / len) : v3(0, 1, 0);
+    // The unit cylinder runs along local Y: aim Y down the segment, Z perpendicular to it.
+    const across = v3Cross(v3(1, 0, 0), dir);
+    const rot = quatLookAt(v3Len(across) > 1e-4 ? across : v3(0, 0, 1), dir);
+    this.part(parent, name, "cylinder", ctx, color, v3Scale(v3Add(a, b), 0.5), v3(w, len, d), rot);
+  }
+
+  private pipeSize(): number {
+    return PIPE_SCALE * this.pipeGrow;
+  }
+
+  /** World position of the mouthpiece tip. */
+  private tipPos(): vec3 {
+    const len = PIPE_LEN_CM * this.pipeGrow;
+    const t = this.pipeModel ? MODEL_TIP : PRIM_TIP;
+    return v3Add(v3Add(this.pipePos, v3Scale(this.pipeAxis, t.along * len)), v3Scale(this.pipeUp, t.up * len));
+  }
+
+  /** World position of the bowl's rim (where the smoke comes from and the blow is aimed). */
+  private rimPos(): vec3 {
+    const len = PIPE_LEN_CM * this.pipeGrow;
+    const r = this.pipeModel ? MODEL_RIM : PRIM_RIM;
+    return v3Add(v3Add(this.pipePos, v3Scale(this.pipeAxis, r.along * len)), v3Scale(this.pipeUp, r.up * len));
+  }
+
+  private showPipe(on: boolean): void {
+    if (this.pipeShown === on) return;
+    this.pipeShown = on;
+    setPartEnabled(this.pipe, on);
+  }
+
+  private posePipe(): void {
+    if (!this.pipeShown) return;
+    const s = this.pipeSize() * this.fadeK;
+    setPartPose(this.pipe, this.pipePos, v3(s, s, s), this.pipeRot, true);
+  }
+
+  private buildWisp(ctx: EndingContext): void {
+    this.wispMat = this.mat(ctx, ENDING_COLORS.smoke);
+    this.haloMat = this.mat(ctx, ENDING_COLORS.ember);
+    const rim = this.rimPos();
+    this.wispFil = makePart(this.root, "WispFilament", "cylinder", this.wispMat, rim, v3(0.25, 1, 0.25));
+    this.wispCurl = [];
+    for (let k = 0; k < 3; k++) this.wispCurl.push(makePart(this.root, "WispCurl" + k, "sphere", this.wispMat, rim, v3(0.5, 0.5, 0.5)));
+    this.wispHalo = makePart(this.root, "WispHalo", "sphere", this.haloMat, rim, v3(2, 0.8, 2));
+    this.setWispEnabled(false);
+  }
+
+  /** Say a line through the book's own in-world label (the UI panel is hidden for the ending). */
+  private say(ctx: EndingContext, line: string, hold: boolean): void {
+    ctx.say(line, hold);
+  }
+
+  private setTextAlpha(t: Text | null, a: number): void {
+    if (!t) return;
+    try {
+      t.textFill.color = dim(ENDING_COLORS.ivory, a);
+    } catch (e) {
+      // mocked text
+    }
   }
 
   // ------------------------------------------------------------------ helpers
@@ -405,23 +582,18 @@ export class BtpEndingAssembly implements BtpEndingPlugin {
     this.phaseT = 0;
   }
 
-  private slot(idx: number): vec3 {
-    const th = this.orbitAng + this.keeps[idx].phase0;
-    return this.orbitPoint(th);
-  }
-
   private orbitPoint(th: number): vec3 {
     const c = this.center;
     return v3Add(
-      v3Add(v3Add(c, v3Scale(this.side, Math.cos(th) * ORBIT_RADIUS)), v3Scale(this.front, Math.sin(th) * ORBIT_RADIUS * 0.9)),
-      v3Scale(this.up, -Math.sin(th) * 2)
+      v3Add(v3Add(c, v3Scale(this.side, Math.cos(th) * ORBIT_RADIUS)), v3Scale(this.ringUpright ? this.up : this.front, Math.sin(th) * ORBIT_RADIUS * 0.9)),
+      v3Scale(this.ringUpright ? this.front : this.up, -Math.sin(th) * 2)
     );
   }
 
   /** A point on the (possibly slack) gilt thread, s = 0 at the book, 1 at the bird. */
   private threadPoint(s: number, t: number): vec3 {
-    const sag = 5 * (1 - this.taut);
-    const wave = Math.sin(t * 2 + s * 5) * 0.7 * (1 - this.taut);
+    const sag = 5;
+    const wave = Math.sin(t * 2 + s * 5) * 0.7;
     const base = v3Lerp(this.anchor, this.birdPos, s);
     const bow = Math.sin(Math.PI * s);
     return v3Add(
@@ -439,7 +611,8 @@ export class BtpEndingAssembly implements BtpEndingPlugin {
       if (len > 1e-4) {
         const mid = v3Lerp(prev, next, 0.5);
         const rot = qMul(quatLookAt(d, Math.abs(d.y / len) > 0.98 ? v3(0, 0, 1) : this.up), qAxis(Math.PI / 2, 1, 0, 0));
-        setPartPose(this.threadSegs[s], mid, v3(0.16, len, 0.16), rot, true);
+        const w = 0.16 * this.fadeK;
+        setPartPose(this.threadSegs[s], mid, v3(w, len, w), rot, true);
       }
       prev = next;
     }
@@ -449,12 +622,8 @@ export class BtpEndingAssembly implements BtpEndingPlugin {
     for (const g of this.glowers) {
       if (!g.mat) continue;
       const pulse = g.amp > 0 ? 1 + g.amp * Math.sin(this.t * g.freq + g.ph) : 1;
-      setGlowK(g.mat, g.base, Math.max(0, g.k * pulse));
+      setGlowK(g.mat, g.base, Math.max(0, g.k * pulse * this.fadeK));
     }
-  }
-
-  private frontness(th: number): number {
-    return Math.sin(th);
   }
 
   // ------------------------------------------------------------------ update
@@ -464,14 +633,8 @@ export class BtpEndingAssembly implements BtpEndingPlugin {
     this.t += dt;
     this.phaseT += dt;
     const inp = ctx.input;
-    const speed = this.phase === "tableau" || this.phase === "credits" || this.phase === "choice" ? 1 - smoothstep(0, 1.2, this.tabT) : 1;
-    this.orbitAng += (dt * TAU * speed) / ORBIT_PERIOD;
-    if (this.phase === "tableau" || this.phase === "credits" || this.phase === "choice") this.tabT += dt;
-    this.taut = this.phase === "tableau" || this.phase === "credits" || this.phase === "choice" ? smoothstep(0, 1.4, this.tabT) : 0;
-
-    this.updateBird(dt, ctx);
-    this.updateThread(dt, ctx);
-    this.updateKeepsakes(dt, ctx);
+    if (this.phase === "choice") return; // only the book and its choice are left
+    this.orbitAng += (dt * TAU) / ORBIT_PERIOD;
 
     if (this.phase === "flight") {
       if (this.t >= FLIGHT_SEC) this.enter("callback");
@@ -479,27 +642,42 @@ export class BtpEndingAssembly implements BtpEndingPlugin {
       if (this.t >= CALLBACK_END) this.enter("orbit");
     } else if (this.phase === "orbit") {
       this.showWash(Math.min(1, this.phaseT / 1.5), 0);
-      if (this.phaseT >= ORBIT_SEC) this.beginWait(ctx);
-    } else if (this.phase === "wait") {
-      this.waitT += dt;
+      if (this.phaseT >= ORBIT_SEC) this.beginDeliver(ctx);
+    } else if (this.phase === "deliver") {
       this.showWash(1, 0);
-      this.updateInvitation(dt, ctx, inp);
-    } else if (this.phase === "tableau") {
-      this.updateTableau(dt, ctx);
-      if (this.phaseT >= TABLEAU_SEC) {
-        this.enter("credits");
-        ctx.credits.start("orbit", inp);
-        ctx.say("Ceci n'est pas une Lens.", true);
+      this.updateDeliver(ctx);
+    } else if (this.phase === "blow") {
+      this.showWash(1, 0);
+      this.updateBlow(dt, ctx);
+    } else if (this.phase === "smoke") {
+      this.showWash(1, 0);
+      if (this.volley > 0) {
+        this.volleyT += dt;
+        if (this.volleyT > 0.22) {
+          this.volleyT = 0;
+          this.volley--;
+          this.spawnRing(ctx, 0.8);
+        }
       }
-    } else if (this.phase === "credits") {
-      this.updateTableau(dt, ctx);
-      if (ctx.credits.isDone()) {
-        this.enter("choice");
-        ctx.choice.show(inp);
+      if (this.phaseT >= SMOKE_SEC && this.volley <= 0) this.beginFade(ctx);
+    } else if (this.phase === "fade") {
+      this.fadeK = 1 - smoothstep(0, FADE_SEC, this.phaseT);
+      this.showWash(this.fadeK, 0);
+      if (this.ringGlow) this.ringGlow.k = this.fadeK;
+      setPartPose(this.ring, this.ringPos(), v3(18 * this.fadeK, 1, 18 * this.fadeK), null, true);
+      if (this.phaseT >= FADE_SEC) {
+        this.finish(ctx);
+        return;
       }
-    } else {
-      this.updateTableau(dt, ctx);
     }
+
+    this.updateBird(dt, ctx);
+    this.updateThread(dt, ctx);
+    this.updateKeepsakes(dt, ctx);
+    this.posePipe();
+    ctx.breath.setTarget(this.rimPos());
+    this.updateRings(dt);
+    this.updateWisp(dt, ctx);
     this.applyGlows();
   }
 
@@ -517,16 +695,29 @@ export class BtpEndingAssembly implements BtpEndingPlugin {
       this.birdPos = bird.getPosition();
       return;
     }
-    const wob = Math.sin(this.t * 1.4) * 1.2;
-    let pos = v3Add(this.hover, v3Scale(this.up, wob));
-    let dir = v3Scale(i.bookRight, -1);
-    if (this.taut > 0) {
-      pos = v3Lerp(pos, this.perchPos, this.taut);
-      dir = v3Lerp(dir, this.toCam, this.taut);
+    if (this.phase === "deliver") {
+      // Set by updateDeliver: the bird dips for the pipe, then carries it in.
+      bird.setPose(this.birdPos, this.birdDir, dt, 6, 0);
+      return;
     }
-    this.birdPos = pos;
+    const wob = Math.sin(this.t * 1.4) * 1.2;
+    const blowing = this.phase === "blow" || this.phase === "smoke";
+    let pos = v3Add(blowing ? this.blowPerch() : this.hover, v3Scale(this.up, wob));
+    let dir = blowing ? v3Sub(this.pipePos, pos) : v3Scale(i.bookRight, -1);
+    if (this.phase === "fade") {
+      // The bird takes its leave: up and away over the book.
+      const away = 1 - this.fadeK;
+      pos = v3Add(this.blowPerch(), v3Add(v3Scale(this.up, 30 * away), v3Scale(this.side, 25 * away)));
+      dir = v3Add(this.side, v3Scale(this.up, 0.5));
+    }
+    this.birdPos = v3Lerp(this.birdPos, pos, 1 - Math.exp(-dt * 3));
     this.birdDir = dir;
-    bird.setPose(pos, dir, dt, this.taut > 0.98 ? 1.2 : 2.6, 0);
+    bird.setPose(this.birdPos, dir, dt, this.phase === "fade" ? 5 : 2.6, 0);
+  }
+
+  /** Where the bird waits during the blow: above the mouthpiece end, out of the bowl's smoke. */
+  private blowPerch(): vec3 {
+    return v3Add(this.pipeHome, v3Add(v3Scale(this.side, 12), v3Scale(this.up, 15)));
   }
 
   private birdStart(book: vec3, right: vec3): vec3 {
@@ -534,8 +725,6 @@ export class BtpEndingAssembly implements BtpEndingPlugin {
   }
 
   private updateKeepsakes(dt: number, ctx: EndingContext): void {
-    const tabbing = this.phase === "tableau" || this.phase === "credits" || this.phase === "choice";
-    const tabK = tabbing ? smoothstep(0.3, 2.3, this.tabT) : 0;
     for (let n = 0; n < this.keeps.length; n++) {
       const k = this.keeps[n];
       const riseT = this.t - (RISE_START + n * RISE_GAP);
@@ -548,7 +737,7 @@ export class BtpEndingAssembly implements BtpEndingPlugin {
       const e = smoothstep(0, RISE_DUR, riseT);
       const th = this.orbitAng + k.phase0;
       const slot = this.orbitPoint(th);
-      k.front = this.frontness(th);
+      k.front = Math.sin(th);
       let pos = v3Lerp(k.page, slot, e);
       if (e < 1) {
         const pull = this.threadPoint(clamp01(e * 0.6), this.t);
@@ -556,29 +745,18 @@ export class BtpEndingAssembly implements BtpEndingPlugin {
         pos = v3Add(pos, v3Scale(this.up, Math.sin(Math.PI * e) * 4));
       }
       const swell = 1 + 0.5 * smoothstep(0.35, 1, k.front);
-      let sc = lerp(0.15, 1, e) * (e >= 1 ? swell : lerp(1, swell, e));
-      if (tabK > 0) {
-        const tp = v3Add(v3Add(this.center, v3Scale(this.side, TABLEAU[n][0])), v3Scale(this.up, TABLEAU[n][1]));
-        pos = v3Lerp(pos, tp, tabK);
-        sc = lerp(sc, 1.15, tabK);
-      }
+      const sc = lerp(0.15, 1, e) * (e >= 1 ? swell : lerp(1, swell, e)) * this.fadeK;
       k.pos = pos;
       k.scale = sc;
-      const yaw = qAxis(this.orbitAng * 3 + k.phase0 + (tabbing ? 0 : 0), 0, 1, 0);
+      const yaw = qAxis(this.orbitAng * 3 + k.phase0, 0, 1, 0);
       setPartPose(k.node, pos, v3(sc, sc, sc), yaw, true);
-      // label
-      const lt = smoothstep(0, 1, riseT - 1.4);
-      if (lt > 0) {
-        setPartEnabled(k.label, true);
+      // label (fades with the scene)
+      const lt = smoothstep(0, 1, riseT - 1.4) * this.fadeK;
+      setPartEnabled(k.label, lt > 0.001);
+      if (lt > 0.001) {
         const lp = v3Add(pos, v3Add(v3Scale(this.up, 5.2 * sc + 1), v3Scale(this.toCam, 1)));
         setPartPose(k.label, lp, null, this.faceRot, true);
-        if (k.text) {
-          try {
-            k.text.textFill.color = dim(ENDING_COLORS.ivory, lt * (0.55 + 0.45 * smoothstep(-0.2, 1, k.front)));
-          } catch (e2) {
-            // mocked text
-          }
-        }
+        this.setTextAlpha(k.text, lt * (0.55 + 0.45 * smoothstep(-0.2, 1, k.front)));
       }
     }
   }
@@ -591,116 +769,291 @@ export class BtpEndingAssembly implements BtpEndingPlugin {
     if (this.skyGlow) this.skyGlow.k = 0.1 * sky;
   }
 
-  private beginWait(ctx: EndingContext): void {
-    this.enter("wait");
-    this.waitT = 0;
+  // ------------------------------------------------------------------ the pipe
+
+  private beginDeliver(ctx: EndingContext): void {
+    this.enter("deliver");
+    this.deliverFrom = this.birdPos;
+    this.pipePos = this.pagePick;
+    this.pipeGrow = PIPE_CARRY_SCALE;
     setPartEnabled(this.ring, true);
-    setPartEnabled(this.feather, true);
-    this.featherPos = this.birdPos;
-    ctx.say("A gilt feather drifts down. Place it in the ring.", false);
+    this.say(ctx, "The bird brings something out of the book.", false);
     ctx.playSound({ type: "bird_call" });
   }
 
-  private featherHome(): vec3 {
-    const bob = Math.sin(this.t * 1.7) * 0.8;
-    return v3Add(v3Add(this.center, v3Add(v3Scale(this.side, 22), v3Scale(this.up, -7 + bob))), v3Scale(this.front, 4));
+  /** Dip to the page, pick the pipe out of it, carry it up into the ring, growing to full size. */
+  private updateDeliver(ctx: EndingContext): void {
+    const T = this.phaseT;
+    if (T < DIP_SEC) {
+      const k = smoothstep(0, DIP_SEC, T);
+      const over = v3Add(this.pagePick, v3Scale(this.up, 4));
+      this.birdPos = v3Add(v3Lerp(this.deliverFrom, over, k), v3Scale(this.up, Math.sin(Math.PI * k) * 6));
+      this.birdDir = v3Sub(over, this.deliverFrom);
+    } else {
+      if (!this.pipeShown) {
+        this.showPipe(true);
+        ctx.playSound({ type: "chime", worldPos: this.pagePick, intensity: 0.8 });
+      }
+      const k = smoothstep(DIP_SEC, DELIVER_SEC, T);
+      const a = 1 - k;
+      const mid = v3Add(v3Lerp(this.pagePick, this.pipeHome, 0.5), v3Scale(this.up, 12));
+      this.pipePos = v3Add(v3Add(v3Scale(this.pagePick, a * a), v3Scale(mid, 2 * a * k)), v3Scale(this.pipeHome, k * k));
+      this.pipeGrow = lerp(PIPE_CARRY_SCALE, 1, k);
+      // The bird holds the pipe from just above its middle (the shank).
+      const s = this.pipeSize();
+      this.birdPos = v3Add(this.pipePos, v3Scale(this.up, RIM_UP * s * 0.6 + 3.5));
+      this.birdDir = v3Add(v3Sub(this.pipeHome, this.pagePick), v3Scale(this.toCam, 4));
+    }
+    this.pulseRing(smoothstep(0, DELIVER_SEC, T));
+    if (T >= DELIVER_SEC) this.enterBlow(ctx);
   }
 
-  private updateInvitation(dt: number, ctx: EndingContext, inp: EndingContext["input"]): void {
-    // ring pulse
-    const rs = 10 * (1 + 0.07 * Math.sin(this.t * 3.1));
-    setPartPose(this.ring, this.center, v3(rs, 1, rs), null, true);
-    if (this.ringGlow) this.ringGlow.k = 0.5 + 0.5 * smoothstep(0, 1.2, this.waitT);
+  private pulseRing(k: number): void {
+    const rs = 18 * (1 + 0.05 * Math.sin(this.t * 3.1));
+    setPartPose(this.ring, this.ringPos(), v3(rs, 1, rs), null, true);
+    if (this.ringGlow) this.ringGlow.k = 0.4 + 0.6 * k;
+  }
 
-    const pp = inp.pinchPoint;
-    if (!this.locked && !this.autoFly) {
-      if (inp.pinching && pp) {
-        if (inp.pinchJustStarted && this.waitT > 0.8) {
-          if (v3Dist(pp, this.featherPos) < TOUCH_RADIUS) {
-            this.dragging = true;
-          } else if (v3Dist(pp, this.center) < TOUCH_RADIUS) {
-            this.beginAuto();
-          }
-        }
-        if (this.dragging) {
-          this.featherPos = v3Lerp(this.featherPos, pp, 1 - Math.exp(-dt * 14));
-          if (v3Dist(this.featherPos, this.center) < 6) this.lock(ctx);
-        }
-      } else if (this.wasPinching && this.dragging) {
-        this.dragging = false;
-        this.beginAuto(); // tap, or a drag dropped short: the feather flies in by itself
+  /** The blow phase is the only time the breath sensor (and so the microphone) listens. */
+  private enterBlow(ctx: EndingContext): void {
+    this.pipePos = this.pipeHome;
+    this.pipeGrow = 1;
+    this.showPipe(true);
+    this.enter("blow");
+    this.held = false;
+    this.heldT = 0;
+    ctx.breath.reset();
+    ctx.breath.setTarget(this.rimPos());
+    // The mic opens when the reader picks the pipe up (updateBlow), not before.
+    ctx.breath.setListening(false);
+    ctx.breath.setHoldGate(false);
+    this.say(ctx, "Pinch the pipe, hold it, and blow across its bowl.", false);
+    this.maybeMicCue(ctx);
+  }
+
+  /** Mic missing or failed: one calm line pointing at the pinch fallback (once per blow). */
+  private maybeMicCue(ctx: EndingContext): void {
+    if (this.micCueShown) return;
+    const st = ctx.breath.micState;
+    if (st === "failed" || st === "missing") {
+      this.micCueShown = true;
+      this.say(ctx, "Mic unavailable — pinch the pipe and keep holding it.", true);
+    }
+  }
+
+  private updateBlow(dt: number, ctx: EndingContext): void {
+    this.pulseRing(1);
+    this.maybeMicCue(ctx);
+    if (!this.blowHintShown && !this.micCueShown && this.phaseT >= BLOW_HINT_SEC) {
+      this.blowHintShown = true;
+      this.say(ctx, "Pinch the pipe and blow — or just keep holding it.", true);
+    }
+    this.updateGrab(dt, ctx);
+    const str = ctx.breath.strength;
+    if (ctx.breath.blowing && str > 0.12) {
+      this.emit += dt * (0.8 + str * 3.5);
+      if (this.emit >= 1) {
+        this.emit -= 1;
+        this.spawnRing(ctx, str);
+        ctx.playSound({ type: "blow", worldPos: this.rimPos(), intensity: str });
       }
     }
-    this.wasPinching = inp.pinching;
+    if (ctx.breath.completed) this.beginSmoke(ctx);
+  }
 
-    if (!this.locked) {
-      if (this.autoFly) {
-        this.autoT += dt;
-        const k = smoothstep(0, 0.9, this.autoT);
-        this.featherPos = v3Lerp(this.autoFrom, this.center, k);
-        if (this.autoT >= 0.9) this.lock(ctx);
-      } else if (!this.dragging) {
-        if (this.waitT < 0.05) this.featherPos = this.birdPos;
-        this.featherPos = v3Lerp(this.featherPos, this.featherHome(), 1 - Math.exp(-dt * 1.6));
-      }
-      if (!this.autoFly && this.waitT >= IDLE_LOCK_SEC) this.beginAuto();
+  /** True when `p` is within reach of the pipe: near its centre line, bowl to mouthpiece. */
+  private nearPipe(p: vec3): boolean {
+    const half = (PIPE_LEN_CM * this.pipeGrow) / 2;
+    const d = v3Sub(p, this.pipePos);
+    const a = Math.max(-half, Math.min(half, v3Dot(d, this.pipeAxis)));
+    return v3Len(v3Sub(d, v3Scale(this.pipeAxis, a))) <= GRAB_RADIUS_CM;
+  }
+
+  /**
+   * The pipe in the reader's hand: a pinch on it picks it up and it follows the pinch; let go
+   * and it drifts back to the middle of the ring. The mic listens only while it is held; the
+   * no-mic fallback (holding counts as blowing) applies when the mic is unavailable, or after
+   * HOLD_FALLBACK_SEC of holding with a working one.
+   */
+  private updateGrab(dt: number, ctx: EndingContext): void {
+    const i = ctx.input;
+    if (!this.held && i.pinching && i.pinchPoint && this.nearPipe(i.pinchPoint)) {
+      this.held = true;
+      this.heldT = 0;
+      this.grabOff = v3Sub(this.pipePos, i.pinchPoint);
+      ctx.playSound({ type: "chime", worldPos: this.pipePos, intensity: 0.5 });
+    } else if (this.held && (!i.pinching || !i.pinchPoint)) {
+      this.held = false;
     }
-    this.poseFeather();
+    if (this.held && i.pinchPoint) {
+      this.heldT += dt;
+      this.pipePos = v3Lerp(this.pipePos, v3Add(i.pinchPoint, this.grabOff), 1 - Math.exp(-dt * 20));
+    } else {
+      this.heldT = 0;
+      this.pipePos = v3Lerp(this.pipePos, this.pipeHome, 1 - Math.exp(-dt * 6));
+    }
+    this.turnPipe(dt, i);
+    ctx.breath.setListening(this.held);
+    const st = ctx.breath.micState;
+    const micDown = st === "failed" || st === "missing";
+    ctx.breath.setHoldGate(this.held && (micDown || this.heldT >= HOLD_FALLBACK_SEC));
   }
 
-  private poseFeather(): void {
-    const roll = qAxis(Math.sin(this.t * 1.3) * 0.5, 0, 0, 1);
-    const yaw = qAxis(0.8 + Math.sin(this.t * 0.9) * 0.3, 0, 1, 0);
-    setPartPose(this.feather, this.featherPos, v3(1, 1, 1), qMul(yaw, roll), true);
+  /**
+   * Held, the mouthpiece swings round to point at the reader's mouth (just below the eye) so it
+   * can be blown, the bowl's rim kept up; let go, it turns back side-on like the painting.
+   */
+  private turnPipe(dt: number, i: EndingInputSnapshot): void {
+    let want = this.side;
+    if (this.held) {
+      const mouth = v3Sub(i.cameraPos, v3Scale(i.cameraUp, MOUTH_BELOW_EYE_CM));
+      // Aimed from the bit itself, so the mouthpiece points at the mouth rather than past it.
+      const d = v3Sub(mouth, this.tipPos());
+      if (v3Len(d) > 1e-3) want = v3Norm(d);
+    }
+    const axis = v3Lerp(this.pipeAxis, want, 1 - Math.exp(-dt * PIPE_TURN_RATE));
+    if (v3Len(axis) < 1e-4) return;
+    this.pipeAxis = v3Norm(axis);
+    // Rim up: the ring's up with its share along the pipe taken out (the camera's up if they line up).
+    let up = v3Sub(this.up, v3Scale(this.pipeAxis, v3Dot(this.up, this.pipeAxis)));
+    if (v3Len(up) < 0.2) up = v3Sub(i.cameraUp, v3Scale(this.pipeAxis, v3Dot(i.cameraUp, this.pipeAxis)));
+    if (v3Len(up) < 1e-4) return;
+    this.pipeUp = v3Norm(up);
+    this.pipeRot = quatLookAt(this.pipeAxis, this.pipeUp);
   }
 
-  private beginAuto(): void {
-    if (this.autoFly || this.locked) return;
-    this.autoFly = true;
-    this.autoT = 0;
-    this.autoFrom = this.featherPos;
-    this.dragging = false;
-  }
-
-  private lock(ctx: EndingContext): void {
-    if (this.locked) return;
-    this.locked = true;
-    this.autoFly = false;
-    this.dragging = false;
-    this.enter("tableau");
-    this.tabT = 0;
-    setPartEnabled(this.frame, true);
+  private beginSmoke(ctx: EndingContext): void {
+    this.enter("smoke");
+    this.held = false;
+    ctx.breath.setListening(false);
+    ctx.breath.setHoldGate(null);
+    this.volley = 10;
+    this.volleyT = 0;
     ctx.playSound({ type: "chord" });
-    ctx.playSound({ type: "bird_call" });
-    ctx.say("The keepsakes hold together.", false);
+    ctx.playSound({ type: "complete" });
+    this.say(ctx, "The keepsakes hold together.", false);
   }
 
-  private updateTableau(dt: number, ctx: EndingContext): void {
-    const bloom = smoothstep(0.4, 2.4, this.tabT);
-    const fs = lerp(0.7, 1, bloom);
-    setPartPose(this.frame, this.center, v3(fs, fs, fs), this.faceRot, true);
-    for (const g of this.frameGlow) g.k = bloom;
-    // ring dissolves into the frame, feather is absorbed
-    const gone = 1 - smoothstep(0, 1.0, this.tabT);
-    if (this.ringGlow) this.ringGlow.k = gone;
-    const rs = 10 * (1 + 0.5 * (1 - gone));
-    setPartPose(this.ring, this.center, v3(rs, 1, rs), null, true);
-    if (gone <= 0.001) {
-      setPartEnabled(this.ring, false);
-      setPartEnabled(this.feather, false);
+  private spawnRing(ctx: EndingContext, strength: number): void {
+    if (this.rings.length >= MAX_RINGS) {
+      const old = this.rings.shift();
+      if (old) safeDestroy(old.obj);
     }
-    // night ultramarine -> Magritte sky
-    const sky = smoothstep(0.2, 2.6, this.tabT);
-    this.showWash(1, sky);
-    // thread glows a little brighter once taut
-    if (this.threadGlow) this.threadGlow.k = 0.9 + 0.4 * this.taut;
+    const size = 2 + strength * 2;
+    const mat = this.mat(ctx, ENDING_COLORS.smoke);
+    // Straight up (world up: smoke rises however the book is held) and a little away from the
+    // reader; the ring's face turned to its travel so it reads as a ring, not a streak.
+    const away = flatten(ctx.input.cameraForward, v3(0, 0, -1));
+    const vel = v3Add(v3Scale(WORLD_UP(), 6), v3Scale(away, 2));
+    const dir = v3Norm(vel);
+    const across = v3Cross(flatten(ctx.input.cameraRight, v3(1, 0, 0)), dir);
+    const rot = quatLookAt(v3Len(across) > 1e-4 ? across : away, dir);
+    const rim = this.rimPos();
+    const obj = makePart(this.root, "Smoke", "ring", mat, null, v3(size, size, size), null);
+    setPartPose(obj, rim, null, rot, true);
+    this.rings.push({ obj, age: 0, life: 3.2, pos: rim, vel, size });
+  }
+
+  private updateRings(dt: number): void {
+    for (let i = this.rings.length - 1; i >= 0; i--) {
+      const r = this.rings[i];
+      r.age += dt;
+      if (r.age >= r.life) {
+        safeDestroy(r.obj);
+        this.rings.splice(i, 1);
+        continue;
+      }
+      r.pos = v3Add(r.pos, v3Scale(r.vel, dt));
+      const s = r.size * (1 + r.age * 0.5) * (1 - 0.5 * smoothstep(0.6, 1, r.age / r.life)) * this.fadeK;
+      setPartPose(r.obj, r.pos, v3(s, s, s), null, true);
+    }
+  }
+
+  private setWispEnabled(on: boolean): void {
+    setPartEnabled(this.wispFil, on);
+    for (const c of this.wispCurl) setPartEnabled(c, on);
+    setPartEnabled(this.wispHalo, on);
+  }
+
+  /** A thread of smoke at the rim: height, curl and glow follow the live blow level. */
+  private updateWisp(dt: number, ctx: EndingContext): void {
+    const on = this.pipeShown && (this.phase === "blow" || this.phase === "smoke");
+    this.setWispEnabled(on);
+    if (!on) return;
+    const target = this.phase === "blow" ? clamp01(ctx.breath.liveLevel) : 0.3;
+    this.wispLevel += (target - this.wispLevel) * (1 - Math.exp(-dt * (target > this.wispLevel ? 18 : 4)));
+    const L = this.wispLevel;
+    const i = ctx.input;
+    const up = WORLD_UP();
+    const right = flatten(i.cameraRight, v3(1, 0, 0));
+    const away = flatten(i.cameraForward, v3(0, 0, -1));
+    const rim = this.rimPos();
+    const shimmer = 0.5 + 0.5 * Math.sin(this.t * 5.3) * Math.sin(this.t * 2.1 + 1);
+    const h = 1.6 + 8 * L;
+    const sway = (0.4 + 1.6 * L) * Math.sin(this.t * (1.4 + 2.2 * L));
+    const swayZ = (0.3 + 1.0 * L) * Math.cos(this.t * (1.1 + 1.7 * L));
+    const lean = v3Add(v3Scale(right, sway * 0.5), v3Scale(away, swayZ * 0.5));
+    setPartPose(this.wispFil, v3Add(v3Add(rim, v3Scale(up, h * 0.5)), lean), v3(0.22 + 0.25 * L, h, 0.22 + 0.25 * L), null, true);
+    for (let k = 0; k < this.wispCurl.length; k++) {
+      const f = (k + 1) / this.wispCurl.length;
+      const a = this.t * (1.8 + 2.5 * L) + k * 2.1;
+      const r = (0.3 + 1.2 * L) * f;
+      const p = v3Add(
+        v3Add(rim, v3Scale(up, h * (0.85 + 0.25 * f))),
+        v3Add(v3Scale(right, Math.cos(a) * r + sway * f), v3Scale(away, Math.sin(a) * r + swayZ * f))
+      );
+      const sz = (0.45 + 1.1 * L) * (1.15 - 0.35 * f);
+      setPartPose(this.wispCurl[k], p, v3(sz, sz, sz), null, true);
+    }
+    const hs = 2.2 + 2.6 * L + 0.2 * shimmer;
+    setPartPose(this.wispHalo, v3Add(rim, v3Scale(up, 0.3)), v3(hs, 0.6 + 0.8 * L, hs), null, true);
+    setGlowK(this.wispMat, ENDING_COLORS.smoke, 0.25 + 0.75 * L);
+    setGlowK(this.haloMat, ENDING_COLORS.ember, 0.18 + 0.12 * shimmer + 0.7 * L);
+  }
+
+  // ------------------------------------------------------------------ the painting
+
+  /** After the smoke: the say line, then everything but the book fades out. */
+  private beginFade(ctx: EndingContext): void {
+    if (this.phase === "fade" || this.phase === "choice") return;
+    this.enter("fade");
+    this.fadeK = 1;
+    this.held = false;
+    this.say(ctx, "Ceci n'est pas une pipe.", true);
+  }
+
+  /** Only the book is left: hide the whole scene and the bird, then offer Read again / Close. */
+  private finish(ctx: EndingContext): void {
+    this.enter("choice");
+    this.fadeK = 0;
+    for (const r of this.rings) safeDestroy(r.obj);
+    this.rings = [];
+    setPartEnabled(this.root, false);
+    ctx.bird.show(false);
+    ctx.breath.setListening(false);
+    ctx.choice.show(ctx.input);
   }
 
   getPhase(): string {
     return this.phase;
   }
 
-  /** Debug / tests: skip ahead one step (flight -> callback -> orbit -> wait -> tableau). */
+  /** Test hook: the pipe's world centre, its current length (cm), the rim, and whether it shows. */
+  getPipeState(): { pos: vec3; lengthCm: number; rim: vec3; shown: boolean; ringCenter: vec3; side: vec3; up: vec3; axis: vec3; tip: vec3 } {
+    return {
+      pos: this.pipePos,
+      lengthCm: PIPE_LEN_CM * this.pipeGrow,
+      rim: this.rimPos(),
+      shown: this.pipeShown,
+      ringCenter: this.center,
+      side: this.side,
+      up: this.up,
+      axis: this.pipeAxis,
+      tip: this.tipPos(),
+    };
+  }
+
+  /** Debug / tests: skip ahead one step (flight -> callback -> orbit -> deliver -> blow -> smoke -> fade -> choice). */
   triggerAction(): void {
     const ctx = this.ctxRef;
     if (!ctx || !this.running) return;
@@ -711,18 +1064,25 @@ export class BtpEndingAssembly implements BtpEndingPlugin {
       this.t = CALLBACK_END;
       this.enter("orbit");
     } else if (this.phase === "orbit") {
-      this.beginWait(ctx);
-    } else if (this.phase === "wait") {
-      this.lock(ctx);
+      this.beginDeliver(ctx);
+    } else if (this.phase === "deliver") {
+      this.enterBlow(ctx);
+    } else if (this.phase === "blow") {
+      this.beginSmoke(ctx);
+    } else if (this.phase === "smoke") {
+      this.volley = 0;
+      this.beginFade(ctx);
+    } else if (this.phase === "fade") {
+      this.finish(ctx);
     }
   }
 
   dispose(): void {
+    for (const r of this.rings) safeDestroy(r.obj);
+    this.rings = [];
     for (const m of this.mats) if (m) forgetGlow(m);
     this.mats = [];
     this.glowers = [];
-    this.featherGlow = [];
-    this.frameGlow = [];
     this.keeps = [];
     this.threadSegs = [];
     this.threadGlow = null;
@@ -732,10 +1092,24 @@ export class BtpEndingAssembly implements BtpEndingPlugin {
     safeDestroy(this.root);
     this.root = null;
     this.ring = null;
-    this.feather = null;
-    this.frame = null;
     this.washNight = null;
     this.washSky = null;
+    this.pipe = null;
+    this.pipeModel = null;
+    this.pipeShown = false;
+    this.wispFil = null;
+    this.wispCurl = [];
+    this.wispHalo = null;
+    this.wispMat = null;
+    this.haloMat = null;
+    if (this.ctxRef) {
+      try {
+        this.ctxRef.breath.setListening(false);
+        this.ctxRef.breath.setHoldGate(null);
+      } catch (e) {
+        // already disposed
+      }
+    }
     this.ctxRef = null;
     this.running = false;
   }

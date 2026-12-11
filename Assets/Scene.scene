@@ -10,7 +10,7 @@
     - !<own> 0a397940-5832-4b3d-8cbc-ef9537739be6
     - !<own> defc910f-b120-4cb8-b15d-07f0f680f27f
     - !<own> 22b618be-5df1-4ced-8128-ff564a55faf4
-    - !<own> e2d81032-4fb1-4776-863f-7093945ae648
+    - !<own> a3a9c7a6-8ef8-47b0-a23c-75aa53d1791d
   layers: !<Layers/267ee9a7-aff2-4f9d-9a49-f71214747d03>
     userLayers:
       []
@@ -281,7 +281,6 @@
     trackingFollowSpeed: true
     trackingDebug: true
     useMLTracking: true
-    endingOverride: true
   ScriptTypesDefault:
     {}
   ScriptInputs:
@@ -305,7 +304,6 @@
       trackingDebug: false
       bookPoseModel: !<reference.MLAsset> 0b1e1d2b-0981-40b7-b218-e537db763208
       useMLTracking: true
-      endingOverride: ""
       micAudioTrack: !<reference.AudioTrackAsset> 8f5b6ecc-6a8c-4bc5-9c16-48ef5d47bb2a
   ScriptTypes:
     "":
@@ -646,22 +644,6 @@
     []
   Components:
     - !<own> 97efa9dd-c61c-49c4-b26f-d668ec94d813
-- !<ScriptComponent/a10aafdd-6693-4ec9-bd7c-d48e7adab772>
-  PrefabRemaps:
-    []
-  Name: MessagingBridge
-  Enabled: true
-  ScriptAsset: !<reference> 9aa407db-2872-4afc-a162-cf7faf2a0f29
-  ScriptInputsDefault:
-    {}
-  ScriptTypesDefault:
-    {}
-  ScriptInputs:
-    "":
-      {}
-  ScriptTypes:
-    "":
-      {}
 - !<ScriptComponent/a32846af-a2d0-499f-bfee-f3ae757f0f1f>
   PrefabRemaps:
     []
@@ -681,6 +663,21 @@
   ScriptTypes:
     "":
       {}
+- !<SceneObject/a3a9c7a6-8ef8-47b0-a23c-75aa53d1791d>
+  PrefabRemaps:
+    []
+  Name: LEAF Plugin Bridge
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> aac31d14-b282-479a-a2d8-2205e1553011
 - !<SceneObject/a66f0168-c6cb-4e28-beac-38e7d57bcb15>
   PrefabRemaps:
     - 07f76b0a-71f1-4b0a-80e6-b19a4bfdd478: 8e635d88-9a0d-4a5d-60c9-6384382137db
@@ -715,6 +712,22 @@
     - !<own> ec63b997-172a-4b15-bd51-fd412a619b5b
   Components:
     []
+- !<ScriptComponent/aac31d14-b282-479a-a2d8-2205e1553011>
+  PrefabRemaps:
+    []
+  Name: MessagingBridge
+  Enabled: true
+  ScriptAsset: !<reference> 9aa407db-2872-4afc-a162-cf7faf2a0f29
+  ScriptInputsDefault:
+    {}
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      {}
+  ScriptTypes:
+    "":
+      {}
 - !<ScriptComponent/b1d821cf-bb52-4a04-9950-741230402b33>
   PrefabRemaps:
     []
@@ -849,21 +862,6 @@
   ScriptTypes:
     "":
       {}
-- !<SceneObject/e2d81032-4fb1-4776-863f-7093945ae648>
-  PrefabRemaps:
-    []
-  Name: LEAF Plugin Bridge
-  Enabled: true
-  Layers: 1
-  LocalTransform: !<TransformEntity>
-    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
-    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
-    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
-    HasSegmentScaleCompensation: false
-  Children:
-    []
-  Components:
-    - !<own> a10aafdd-6693-4ec9-bd7c-d48e7adab772
 - !<SceneObject/e7cebdb1-6ef7-4ad0-8f67-f1fee641a55e>
   PrefabRemaps:
     - 064356f9-1fda-4e3f-8cd9-0f06b3126737: 56ab58f1-b549-44db-5880-9750c6af79b4

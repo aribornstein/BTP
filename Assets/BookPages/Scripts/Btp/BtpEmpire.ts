@@ -6,7 +6,7 @@
  *     hinge empties; the night gate opens late in the day, the day gate only early, once bolted
  *     back by the wedge,
  *   - the sun (left arc) and the crescent (right arc): dragging either moves time, one rising
- *     as the other sets,
+ *     as the other sets; a live arc of glowing beads ties the two (BtpSkyArc),
  *   - the brass wedge, found behind the night gate at night, carried to its seat at the gate foot,
  *   - the daylight lamp on the day page, lit by the ember carried from the gutter,
  *   - a winter tree and the spine monument as quiet scenery.
@@ -22,6 +22,7 @@ import type { BtpDragView, BtpHandle, BtpSpreadView } from "./BtpSpreadTypes";
 import { PaperTheatreStage } from "./BtpDiorama";
 import { PALETTE } from "./BtpLightRig";
 import { BtpViewBase, Piece, findChild, lerp } from "./BtpViewBase";
+import { skyArcGlow, skyArcPoint } from "./BtpSkyArc";
 
 const ART_BRIGHTNESS = 0.62;
 /** Night stars (book coordinates) over the upper sky. */
@@ -42,6 +43,12 @@ const SUN_X0 = 98;
 const MOON_X0 = 803;
 const ARC_SPAN = 287;
 const ARC_Y = 200;
+/** The sun-moon arc: beads along it (the ends left clear of the two bodies) and their size (cm). */
+const SKY_ARC_BEADS = 24;
+const SKY_ARC_END = 0.07;
+const SKY_ARC_BEAD_CM = 0.28;
+/** While time is dragged a pulse runs along the arc, sun to moon, this many times a second. */
+const SKY_ARC_PULSE_HZ = 0.9;
 const LAMP = { x: 395, y: 470 };
 const WEDGE_AT = {
   hidden: { x: 649, y: 470 },
@@ -116,6 +123,10 @@ export class BtpEmpire extends BtpViewBase implements BtpSpreadView {
   private streetPoolMat: Material | null = null;
   private starTr: Transform[] = [];
   private starMat: (Material | null)[] = [];
+  private arcTr: Transform[] = [];
+  private arcMat: (Material | null)[] = [];
+  private arcColor: vec4[] = [];
+  private arcPulse = 0;
   private finale = 0;
   private danger = 0;
   private perilReason: string | null = null;
@@ -215,6 +226,18 @@ export class BtpEmpire extends BtpViewBase implements BtpSpreadView {
       const m = this.glow(dim(PALETTE.WARM_SUN, 0));
       this.starMat.push(m);
       this.starTr.push(meshObject("Star" + i, this.root, unitSphere(), m).getTransform());
+    }
+    // The arc between the sun and the crescent.
+    // Shading from the sun's gold to the crescent's cool moonlight.
+    const gold = PALETTE.WARM_SUN;
+    const moonGlow = PALETTE.COOL_MOON;
+    for (let i = 0; i < SKY_ARC_BEADS; i++) {
+      const k = i / (SKY_ARC_BEADS - 1);
+      const c = new vec4(lerp(gold.x, moonGlow.x, k), lerp(gold.y, moonGlow.y, k), lerp(gold.z, moonGlow.z, k), 1);
+      const m = this.glow(dim(c, 0));
+      this.arcColor.push(c);
+      this.arcMat.push(m);
+      this.arcTr.push(meshObject("SkyArc" + i, this.root, unitSphere(), m).getTransform());
     }
   }
 
@@ -393,6 +416,7 @@ export class BtpEmpire extends BtpViewBase implements BtpSpreadView {
     const mb = this.moonBook(t);
     this.pose(this.sun, f.toWorld(sb.x, ARC_Y, sb.h * J), stand, J * lerp(1, 0.75, t));
     this.pose(this.moon, f.toWorld(mb.x, ARC_Y, mb.h * J), stand, J * lerp(0.8, 1.05, t));
+    this.layoutSkyArc(f, sb, mb, J, this.heldId(drag) === "time", dt);
 
     // Lamp, tree, monument.
     if (this.layoutDirty) {
@@ -448,6 +472,23 @@ export class BtpEmpire extends BtpViewBase implements BtpSpreadView {
     if (hot) {
       const sh = (0.5 + 0.5 * Math.sin(this.time * 22)) * sprog;
       setGlowK(this.gateGlowMat, PALETTE.VERMILION, 0.25 * sh);
+    }
+  }
+
+  /** The beads of the sun-moon arc, from the bodies' current places; a pulse runs while time is dragged. */
+  private layoutSkyArc(f: BtpBookFrame, sb: { x: number; h: number }, mb: { x: number; h: number }, J: number, dragging: boolean, dt: number): void {
+    const rk = Math.min(1, this.reveal / 1.2);
+    const sun = { x: sb.x, y: ARC_Y, h: sb.h };
+    const moon = { x: mb.x, y: ARC_Y, h: mb.h };
+    if (dragging) this.arcPulse = (this.arcPulse + dt * SKY_ARC_PULSE_HZ) % 1;
+    else this.arcPulse = 0;
+    const size = rk > 0.01 ? SKY_ARC_BEAD_CM * J : 1e-4;
+    for (let i = 0; i < this.arcTr.length; i++) {
+      const s = SKY_ARC_END + (1 - 2 * SKY_ARC_END) * (i / (this.arcTr.length - 1));
+      const p = skyArcPoint(sun, moon, s);
+      this.arcTr[i].setWorldPosition(f.toWorld(p.x, p.y, p.h * J));
+      this.arcTr[i].setWorldScale(vec3.one().uniformScale(size));
+      setGlowK(this.arcMat[i], this.arcColor[i], rk * skyArcGlow(s, dragging ? this.arcPulse : null, this.finale));
     }
   }
 

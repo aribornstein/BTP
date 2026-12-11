@@ -1,8 +1,8 @@
 /**
- * BtpEndingDirector — picks and runs one of the book's endings (plain TS, not a @component).
+ * BtpEndingDirector — runs the book's ending (plain TS, not a @component).
  *
- * Owns: choosing the next ending (never the same twice in a row, with a debug override),
- * remembering the last one across sessions, building the shared rigs (bird, credits, choice,
+ * Owns: choosing the ending to play (there is one now; the picker still honours a debug override
+ * and never repeats while more than one is registered), remembering the last one across sessions, building the shared rigs (bird, credits, choice,
  * breath) and the EndingContext, and ticking the active plugin. Each frame it updates
  * `ctx.breath`, `ctx.credits` and `ctx.choice` itself, so plugins must not; a choice made on
  * the choice rig ends the ending and calls onReplay / onClose.
@@ -19,11 +19,7 @@ import {
   makeNode,
   safeDestroy,
 } from "./BtpEndingShared";
-import { BtpEndingPipe } from "./BtpEndingPipe";
-import { BtpEndingWindow } from "./BtpEndingWindow";
-import { BtpEndingGolconda } from "./BtpEndingGolconda";
 import { BtpEndingAssembly } from "./BtpEndingAssembly";
-import { BtpEndingInversion } from "./BtpEndingInversion";
 import type {
   BtpEndingPlugin,
   EndingContext,
@@ -100,7 +96,7 @@ export function pickNextEnding(
 ): EndingId {
   const forced = asEndingId(overrideId);
   if (forced && ids.indexOf(forced) >= 0) return forced;
-  if (ids.length === 0) return "pipe";
+  if (ids.length === 0) return "assembly";
   let pool = ids.slice();
   if (pool.length > 1 && lastId) {
     const filtered = pool.filter((i) => i !== lastId);
@@ -215,10 +211,9 @@ export class BtpEndingDirector {
       onClose: () => finish("close"),
     };
     ctx.breath.setMicTrack(this.micTrack);
-    // The mic stays closed until a plugin asks for a blow (Pipe, in its blow phase).
+    // The mic stays closed until the ending asks for a blow (in its blow phase).
     ctx.breath.setListening(false);
-    // The bird rig is built hidden; every ending opens on its flight, so show it here. Plugins
-    // that hide it for a beat (Golconda) do so themselves.
+    // The bird rig is built hidden; the ending opens on its flight, so show it here.
     ctx.bird.show(true);
     this.ctx = ctx;
     this.active = plugin;
@@ -330,17 +325,13 @@ export class BtpEndingDirector {
   }
 }
 
-/** The director with every shipped ending registered (Wave 2 adds the other four here). */
+/** The director with the book's one ending registered. */
 export function createDefaultEndingDirector(opts?: {
   persistence?: EndingPersistence;
   rng?: () => number;
   overrideId?: string | null;
 }): BtpEndingDirector {
   const d = new BtpEndingDirector(opts);
-  d.register(new BtpEndingPipe());
-  d.register(new BtpEndingWindow());
-  d.register(new BtpEndingGolconda());
   d.register(new BtpEndingAssembly());
-  d.register(new BtpEndingInversion());
   return d;
 }

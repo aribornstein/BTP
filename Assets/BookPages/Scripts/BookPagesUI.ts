@@ -14,6 +14,7 @@
  *   setActionLabel(text: string): void
  *   setDetectEnabled(enabled: boolean): void
  *   setBusy(busy: boolean): void
+ *   setPanelHidden(hidden: boolean): void   (the whole panel, e.g. while the ending plays)
  *   onDetectRequested: PublicApi<void>
  */
 import Event, {PublicApi} from "InteractionKit.lspkg/Utils/Event"
@@ -100,6 +101,10 @@ export class BookPagesUI extends BaseScriptComponent {
   private noBookActive: boolean = false
   private noBookContent: ElementContent | null = null
   private built: boolean = false
+  private panelHidden: boolean = false
+  /** What setPanelHidden(true) switched off, so showing again restores exactly that. */
+  private hiddenObjs: SceneObject[] = []
+  private hiddenComps: Component[] = []
 
   // ---- follow ----
   private camTransform: Transform | null = null
@@ -151,6 +156,55 @@ export class BookPagesUI extends BaseScriptComponent {
     this.actionHidden = hidden
     if (this.detectObj) {
       this.detectObj.enabled = !hidden
+    }
+  }
+
+  /**
+   * Hide or show the whole panel (frame, title, status and button). The host object stays
+   * enabled so this script keeps following the head and can show the panel again: only what
+   * hangs under the host (and the host's own visuals / collider) is switched off, and exactly
+   * those are switched back on.
+   */
+  public setPanelHidden(hidden: boolean): void {
+    if (hidden === this.panelHidden) {
+      return
+    }
+    this.panelHidden = hidden
+    this.applyPanelHidden()
+  }
+
+  public isPanelHidden(): boolean {
+    return this.panelHidden
+  }
+
+  private applyPanelHidden(): void {
+    const root = this.getSceneObject()
+    if (this.panelHidden) {
+      for (let i = 0; i < root.getChildrenCount(); i++) {
+        const c = root.getChild(i)
+        if (c.enabled && this.hiddenObjs.indexOf(c) < 0) {
+          c.enabled = false
+          this.hiddenObjs.push(c)
+        }
+      }
+      const types = ["Component.RenderMeshVisual", "Component.Image", "Physics.ColliderComponent"]
+      for (const ty of types) {
+        for (const comp of root.getComponents(ty as any) as any[]) {
+          if (comp.enabled && this.hiddenComps.indexOf(comp) < 0) {
+            comp.enabled = false
+            this.hiddenComps.push(comp)
+          }
+        }
+      }
+    } else {
+      for (const o of this.hiddenObjs) {
+        if (!isNull(o)) o.enabled = true
+      }
+      for (const comp of this.hiddenComps) {
+        if (!isNull(comp)) comp.enabled = true
+      }
+      this.hiddenObjs = []
+      this.hiddenComps = []
     }
   }
 
@@ -271,6 +325,9 @@ export class BookPagesUI extends BaseScriptComponent {
     this.setStatus(this.statusText)
     this.applyButtonState()
     this.setActionHidden(this.actionHidden)
+    if (this.panelHidden) {
+      this.applyPanelHidden()
+    }
     print("[BookPagesUI] panel built")
   }
 

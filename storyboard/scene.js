@@ -814,6 +814,11 @@
     }
     if (placed) art += wedgeArt(wedgeHome.placed.x, wedgeHome.placed.y);
     art += lampStage(s, d, ui);
+    // The live arc that ties the sun to the crescent (the lens's BtpSkyArc): it bows toward the
+    // top of the page by 0.18 of their span, so the control point sits twice that high.
+    const arcTop = y - 2 * .18 * Math.abs(mx - sx);
+    art += path(`M${sx} ${y}Q${(sx + mx) / 2} ${arcTop} ${mx} ${y}`, 'none', '#f8e1ae', 1.6,
+      `stroke-dasharray="2 7" opacity="${d.gatesOpen && s.lamp ? .95 : .6}"`);
     art += handle(ui, 'sun', 'time', sx, y, celestial(sx, y, true),
       { label: 'Drag the sun along its arc', span: 287, value: s.time, r: 41 }) +
       handle(ui, 'moon', 'time', mx, y, celestial(mx, y, false),

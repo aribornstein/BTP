@@ -455,6 +455,8 @@ export class BtpBook {
   private endingResumeId: EndingId | null = null;
   /** The book is won: from spread V's solve through the ending (and after Close), until a new reading. */
   private endingHidesReset = false;
+  /** True while the ending has put the spread's picture away (so the pipe reads against the room). */
+  private spreadPutAway = false;
   private prevPinchPoint: vec3 | null = null;
   private wasPinching = false;
   private bookFont: Font | null = null;
@@ -840,7 +842,7 @@ export class BtpBook {
     return true;
   }
 
-  /** Debug: force one ending ("pipe", ...) instead of the shuffle; null returns to the shuffle. */
+  /** Debug: force an ending by id (there is one, "assembly"); null clears it. */
   setEndingOverride(id: string | null): void {
     this.ending.setDebugOverride(id);
   }
@@ -911,6 +913,20 @@ export class BtpBook {
     this.play(map[cue.type] || "tick");
   }
 
+  /**
+   * Once the keepsakes have risen out of the book, the spread's picture is put away so the pipe,
+   * the ring and the smoke read against the room, not against spread V's diorama. It comes back
+   * as soon as the ending stops (Close, cancel, lift); Read again builds spread I afresh.
+   */
+  private syncSpreadUnderEnding(endingOn: boolean): void {
+    const phase = endingOn ? this.ending.getCurrentPhase() : "";
+    // Put away while the keepsakes and the pipe hold the stage; back for the closing choice.
+    const hide = endingOn && this.placed && phase !== "flight" && phase !== "callback" && phase !== "choice";
+    if (hide === this.spreadPutAway) return;
+    this.spreadPutAway = hide;
+    if (this.view && this.placed) this.view.setVisible(!hide);
+  }
+
   /** Starts the ending when due and drives it; true while it owns the book (spread play is off). */
   private updateEnding(dt: number): boolean {
     const ending = this.ending;
@@ -974,6 +990,7 @@ export class BtpBook {
         ember: load(() => requireAsset("../../3D_assets_2-4/4 - The Empire of Time/lamp-ember.glb")),
         lamp: load(() => requireAsset("../../3D_assets_2-4/4 - The Empire of Time/daylight-lamp.glb")),
         dove: load(() => requireAsset("../../../GeneratedMeshes/BtpDove.glb")),
+        pipe: load(() => requireAsset("../../../GeneratedMeshes/BtpPipe.glb")),
       };
     }
     const prefab = this.endingPrefabs[id];
@@ -1437,6 +1454,8 @@ export class BtpBook {
     this.pointer.touchStart(uv);
     // A grab on the page corner holds the page for turning.
     if (this.turn && this.turn.phase === "drag") return true;
+    // During the ending the press belongs to it (picking up the pipe, the closing choice).
+    if (this.ending.isActive()) return true;
     if (!this.drag) {
       this.pointer.cancel();
       return false;
@@ -2213,7 +2232,9 @@ export class BtpBook {
     // pose), and then the view poses with this frame's hand, so a held part is never a frame
     // behind the fingers.
     this.pointer.update(dt);
-    if (this.updateEnding(dt)) {
+    const endingOn = this.updateEnding(dt);
+    this.syncSpreadUnderEnding(endingOn);
+    if (endingOn) {
       // The ending owns the book: the spread only animates; no handles, hints or gestures.
       if (this.placed && f && this.view) this.view.update(this.state, this.derived, null, dt);
       if (this.placed && f) this.updateLabel(f, dt);

@@ -1,7 +1,8 @@
 // Run: node --test Tests/BtpEnding.test.ts   (Node 22.6+ strips the TypeScript types)
-// Endings framework: picker, director lifecycle, breath sensor, the Pipe ending end to end
-// (headless: no Lens globals, so every scene helper returns null and only the logic runs),
-// and the storyboard's pure pickNext.
+// The ending: picker, director lifecycle, breath sensor, the one ending end to end (the
+// keepsakes' ring with Magritte's pipe set down in its centre and blown on), headless (no Lens
+// globals, so every scene helper returns null and only the logic runs) and on a mock scene,
+// plus the storyboard prototype's pure pickNext.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
@@ -30,10 +31,12 @@ G.vec4 ??= function (this: any, x: number, y: number, z: number, w: number) {
 };
 const base = "../Assets/BookPages/Scripts/Btp/";
 const { BtpEndingDirector, createDefaultEndingDirector, pickNextEnding } = await import(base + "BtpEndingDirector.ts");
-const { BtpEndingPipe } = await import(base + "BtpEndingPipe.ts");
-const { BtpBreathSensor, ENDING_IDS, v3 } = await import(base + "BtpEndingShared.ts");
+const { BtpEndingAssembly, PIPE_LEN_CM } = await import(base + "BtpEndingAssembly.ts");
+const { BtpBreathSensor, ENDING_IDS, ENDING_META, v3 } = await import(base + "BtpEndingShared.ts");
 
 const require = createRequire(import.meta.url);
+const ID = "assembly";
+const FULL = ["flight", "callback", "orbit", "deliver", "blow", "smoke", "fade", "choice"];
 
 function snap(over: Partial<EndingInputSnapshot> = {}): EndingInputSnapshot {
   return {
@@ -81,41 +84,63 @@ function startParams(input: EndingInputSnapshot, log?: { say: string[]; sounds: 
   };
 }
 
-test("pickNextEnding never repeats lastId, honours the override", () => {
-  for (let i = 0; i < 100; i++) {
-    const last = ENDING_IDS[i % ENDING_IDS.length];
-    assert.notEqual(pickNextEnding(ENDING_IDS, last, Math.random), last);
+const dist = (a: any, b: any) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
+const dot3 = (a: any, b: any) => a.x * b.x + a.y * b.y + a.z * b.z;
+const sub3 = (a: any, b: any) => v3(a.x - b.x, a.y - b.y, a.z - b.z);
+const near3 = (a: any, b: any, eps = 1e-6) =>
+  Math.abs(a.x - b.x) < eps && Math.abs(a.y - b.y) < eps && Math.abs(a.z - b.z) < eps;
+
+/** Run the director to the end with an action every 15 frames (flight after 20 s). */
+function runToChoice(d: any, input: EndingInputSnapshot, seen?: string[]) {
+  for (let i = 0; i < 30 * 400 && d.getCurrentPhase() !== "choice"; i++) {
+    d.update(1 / 30, input);
+    const p = d.getCurrentPhase();
+    if (seen && p && seen[seen.length - 1] !== p) seen.push(p);
+    if (i % 15 === 14 && p !== "credits" && p !== "choice" && p !== "flight") d.triggerCurrentAction();
+    if (i % 15 === 14 && p === "flight" && i > 30 * 20) d.triggerCurrentAction();
   }
-  assert.equal(pickNextEnding(["pipe"], "pipe", Math.random), "pipe", "a single ending may repeat");
-  assert.equal(pickNextEnding(ENDING_IDS, "golconda", Math.random, "golconda"), "golconda");
-  assert.notEqual(pickNextEnding(ENDING_IDS, "pipe", Math.random, "nonsense"), "pipe", "bad override is ignored");
+}
+
+test("the book has exactly one ending: the keepsakes with Magritte's pipe", () => {
+  assert.deepEqual([...ENDING_IDS], [ID]);
+  assert.deepEqual(Object.keys(ENDING_META), [ID]);
+  const d = createDefaultEndingDirector();
+  assert.deepEqual(d.getRegisteredIds(), [ID]);
+  assert.equal(new BtpEndingAssembly().subtitle, "Ceci n'est pas une pipe.");
 });
 
-test("the director persists the pick and respects the override", () => {
+test("pickNextEnding: one ending repeats; with several it never repeats; overrides", () => {
+  assert.equal(pickNextEnding(ENDING_IDS, ID, Math.random), ID, "the single ending plays every time");
+  assert.equal(pickNextEnding([], null, Math.random), ID);
+  const many = ["a", "b", "c"] as any;
+  for (let i = 0; i < 100; i++) assert.notEqual(pickNextEnding(many, "b", Math.random), "b");
+  assert.equal(pickNextEnding(ENDING_IDS, null, Math.random, "nonsense"), ID, "bad override is ignored");
+});
+
+test("the director plays the one ending every time and persists it", () => {
   const per = new MemPersistence();
-  const d = createDefaultEndingDirector({ persistence: per, overrideId: "pipe" });
-  assert.deepEqual([...d.getRegisteredIds()].sort(), [...ENDING_IDS].sort());
-  assert.equal(d.start(startParams(snap())), "pipe");
-  assert.equal(per.last, "pipe");
-  assert.equal(per.sets, 1);
-  d.cancel();
-  d.setDebugOverride("window");
-  assert.equal(d.start(startParams(snap())), "window", "registered override is honoured");
-  d.cancel();
+  const d = createDefaultEndingDirector({ persistence: per });
+  for (let i = 0; i < 20; i++) {
+    assert.equal(d.start(startParams(snap())), ID);
+    d.cancel();
+  }
+  assert.equal(per.last, ID);
+  assert.equal(per.sets, 20);
 });
 
 test("director: start, phases, triggerCurrentAction, cancel", () => {
-  const d = new BtpEndingDirector({ persistence: new MemPersistence(), plugins: [new BtpEndingPipe()] });
+  const d = new BtpEndingDirector({ persistence: new MemPersistence(), plugins: [new BtpEndingAssembly()] });
   assert.equal(d.isActive(), false);
-  assert.equal(d.start(startParams(snap())), "pipe");
+  assert.equal(d.start(startParams(snap())), ID);
   assert.equal(d.isActive(), true);
-  assert.equal(d.getCurrentId(), "pipe");
+  assert.equal(d.getCurrentId(), ID);
   assert.equal(d.getCurrentPhase(), "flight");
   d.update(1 / 60, snap());
-  d.triggerCurrentAction();
-  assert.equal(d.getCurrentPhase(), "blow");
-  d.triggerCurrentAction();
-  assert.equal(d.getCurrentPhase(), "smoke");
+  const steps = ["callback", "orbit", "deliver", "blow", "smoke", "fade", "choice"];
+  for (const want of steps) {
+    d.triggerCurrentAction();
+    assert.equal(d.getCurrentPhase(), want);
+  }
   d.cancel();
   assert.equal(d.isActive(), false);
   assert.equal(d.getCurrentPhase(), "");
@@ -150,35 +175,210 @@ test("breath sensor: pinch near the mouth works without a mic", () => {
   assert.equal(idle.blowing, false);
 });
 
-test("Pipe ending runs flight -> blow -> smoke -> credits -> choice headless", () => {
-  const per = new MemPersistence();
-  const d = createDefaultEndingDirector({ persistence: per, overrideId: "pipe" });
+test("the ending runs every phase in order headless, finished by holding the pipe (no mic)", () => {
+  const plugin = new BtpEndingAssembly();
+  const d = new BtpEndingDirector({ persistence: new MemPersistence(), plugins: [plugin] });
   const log = { say: [] as string[], sounds: [] as string[], replay: 0, close: 0 };
   const input = snap();
-  assert.equal(d.start(startParams(input, log)), "pipe");
-  const seen: string[] = [];
-  const step = (n: number) => {
-    for (let i = 0; i < n; i++) {
-      d.update(1 / 30, input);
+  assert.equal(d.start(startParams(input, log)), ID);
+  const seen: string[] = ["flight"];
+  const step = (inp: EndingInputSnapshot, n: number, until?: string) => {
+    for (let i = 0; i < n && (!until || d.getCurrentPhase() !== until); i++) {
+      d.update(1 / 30, inp);
       const p = d.getCurrentPhase();
       if (p && seen[seen.length - 1] !== p) seen.push(p);
     }
   };
-  step(30 * 5);
+  step(input, 30 * 20, "blow");
+  assert.equal(d.getCurrentPhase(), "blow", "the pipe arrives by itself; phases: " + seen.join(","));
+  // Without a blow the ending waits (no auto-finish) and points at the pinch fallback.
+  step(input, 30 * 22);
   assert.equal(d.getCurrentPhase(), "blow");
-  // The sensor is owned by the director's context; drive it through the pinch fallback.
-  const blowInput = snap({ pinching: true, pinchPoint: v3(0, -8, -18) });
-  for (let i = 0; i < 30 * 3 && d.getCurrentPhase() === "blow"; i++) {
-    d.update(1 / 30, blowInput);
-    const p = d.getCurrentPhase();
-    if (seen[seen.length - 1] !== p) seen.push(p);
-  }
-  step(30 * 4);
-  assert.equal(d.isActive(), true);
-  step(30 * 60);
-  assert.deepEqual(seen, ["flight", "blow", "smoke", "credits", "choice"]);
-  assert.equal(d.getCurrentPhase(), "choice");
+  assert.ok(log.say.some((s) => /pinch the pipe/i.test(s)), log.say.join(" | "));
+  // A pinch near the face no longer blows: the pipe has to be in hand.
+  step(snap({ pinching: true, pinchPoint: v3(0, -8, -18) }), 30 * 6);
+  assert.equal(d.getCurrentPhase(), "blow", "a pinch away from the pipe does nothing");
+  step(input, 2);
+  // Pinch the bowl's rim and keep holding (no mic here: holding is the blow).
+  const rim = plugin.getPipeState().rim;
+  step(snap({ pinching: true, pinchPoint: rim }), 30 * 6, "smoke");
+  assert.equal(d.getCurrentPhase(), "smoke");
+  step(input, 30 * 10, "choice");
+  assert.deepEqual(seen, FULL);
   assert.ok(log.sounds.indexOf("complete") >= 0);
+  assert.ok(log.say.indexOf("Ceci n'est pas une pipe.") >= 0);
+  assert.equal(d.getContext()!.choice.isShown(), true, "Read again / Close are offered");
+  d.cancel();
+  assert.equal(d.isActive(), false);
+});
+
+test("an upright book (page facing the reader): the ending stands on gravity's up, at arm's length, not in the face", () => {
+  const plugin = new BtpEndingAssembly();
+  const d = new BtpEndingDirector({ persistence: new MemPersistence(), plugins: [plugin] });
+  const input = snap({ bookCenter: v3(0, -4, -45), bookUp: v3(0, 0.05, 1), bookForward: v3(0, -1, 0) });
+  d.start(startParams(input));
+  for (let i = 0; i < 30 * 20 && d.getCurrentPhase() !== "blow"; i++) d.update(1 / 30, input);
+  assert.equal(d.getCurrentPhase(), "blow");
+  const st = plugin.getPipeState();
+  assert.ok(Math.abs(st.up.y - 1) < 1e-6, "up is world up: " + JSON.stringify(st.up));
+  assert.ok(dist(st.ringCenter, input.cameraPos) >= 34.9, "the ring is at arm's length: " + dist(st.ringCenter, input.cameraPos));
+  assert.ok(dist(st.pos, input.cameraPos) >= 30, "the pipe is not in the reader's face: " + dist(st.pos, input.cameraPos));
+  assert.ok(dot3(sub3(st.pos, input.cameraPos), input.cameraForward) > 30, "the pipe is in front of the reader");
+  assert.ok(st.pos.y > input.bookCenter.y, "the pipe hangs at or above the page centre: " + (st.pos.y - input.bookCenter.y));
+  // Where the reader is already looking: within 12 degrees of the line to the book.
+  const toBook = Shared.v3Norm(sub3(input.bookCenter, input.cameraPos));
+  const toPipe = Shared.v3Norm(sub3(st.pos, input.cameraPos));
+  assert.ok(dot3(toBook, toPipe) > Math.cos((12 * Math.PI) / 180), "the pipe is in view, by the book");
+  assert.ok(dot3(st.side, input.cameraRight) > 0.9, "the pipe still runs across the view");
+  // The keepsakes circle in a ring facing the reader: none swings into the face.
+  let nearest = Infinity;
+  for (let i = 0; i < 30 * 21; i++) {
+    d.update(1 / 30, input);
+    for (const k of (plugin as any).keeps) nearest = Math.min(nearest, dist(k.pos, input.cameraPos));
+  }
+  assert.ok(nearest > 30, "keepsakes stay at arm's length: " + nearest);
+  d.cancel();
+});
+
+test("the pipe: out of the book, set down full size in the centre of the ring, side-on, clear of the keepsakes", () => {
+  const plugin = new BtpEndingAssembly();
+  const d = new BtpEndingDirector({ persistence: new MemPersistence(), plugins: [plugin] });
+  const input = snap();
+  d.start(startParams(input));
+  for (let i = 0; i < 30 * 9 && d.getCurrentPhase() !== "deliver"; i++) {
+    d.update(1 / 30, input);
+    assert.equal(plugin.getPipeState().shown, false, "no pipe before the bird fetches it (" + d.getCurrentPhase() + ")");
+  }
+  for (let i = 0; i < 30 * 3 && d.getCurrentPhase() !== "deliver"; i++) d.update(1 / 30, input);
+  assert.equal(d.getCurrentPhase(), "deliver");
+  // The bird dips into the page and comes out with a small pipe.
+  let first: any = null;
+  for (let i = 0; i < 30 * 6 && d.getCurrentPhase() === "deliver"; i++) {
+    d.update(1 / 30, input);
+    const st = plugin.getPipeState();
+    if (st.shown && !first) first = { pos: st.pos, len: st.lengthCm };
+  }
+  assert.ok(first, "the pipe appears during the delivery");
+  assert.ok(dist(first.pos, input.bookCenter) < 12, "it comes out of the book: " + dist(first.pos, input.bookCenter));
+  assert.ok(first.len < 10, "small as it leaves the page: " + first.len);
+  assert.equal(d.getCurrentPhase(), "blow");
+  const st = plugin.getPipeState();
+  assert.equal(st.shown, true);
+  assert.equal(st.lengthCm, PIPE_LEN_CM);
+  assert.ok(st.lengthCm >= 20 && st.lengthCm <= 28, "large: " + st.lengthCm);
+  assert.ok(dist(st.pos, st.ringCenter) < 3, "in the centre of the ring: " + dist(st.pos, st.ringCenter));
+  // Side-on to the reader, as in the painting: the bowl (and its smoke) on the viewer's left.
+  const rimOff = sub3(st.rim, st.pos);
+  assert.ok(dot3(rimOff, st.side) < -5, "bowl on the left");
+  assert.ok(dot3(rimOff, st.up) > 2, "rim on top");
+  assert.ok(dot3(st.side, input.cameraRight) > 0.9, "the pipe's length runs across the view (viewer's right)");
+  // A full orbit: no keepsake passes through the pipe.
+  const half = PIPE_LEN_CM / 2;
+  const a = v3(st.pos.x - st.side.x * half, st.pos.y - st.side.y * half, st.pos.z - st.side.z * half);
+  let closest = Infinity;
+  for (let i = 0; i < 30 * 21; i++) {
+    d.update(1 / 30, input);
+    for (const k of (plugin as any).keeps) {
+      const ap = sub3(k.pos, a);
+      const t = Math.max(0, Math.min(PIPE_LEN_CM, dot3(ap, st.side)));
+      const q = v3(a.x + st.side.x * t, a.y + st.side.y * t, a.z + st.side.z * t);
+      closest = Math.min(closest, dist(k.pos, q));
+    }
+  }
+  assert.equal(d.getCurrentPhase(), "blow");
+  assert.ok(closest > 5, "keepsakes keep clear of the pipe: " + closest.toFixed(2));
+  d.cancel();
+});
+
+test("the pipe is grabbable: a pinch on it picks it up, it follows the hand, and springs back when let go", () => {
+  const plugin = new BtpEndingAssembly();
+  const d = new BtpEndingDirector({ persistence: new MemPersistence(), plugins: [plugin] });
+  const input = snap();
+  d.start(startParams(input));
+  for (const _ of [0, 1, 2, 3]) d.triggerCurrentAction(); // -> blow
+  assert.equal(d.getCurrentPhase(), "blow");
+  const home = plugin.getPipeState().pos;
+  // A pinch well off the pipe does not take it.
+  const off = Shared.v3Add(home, v3(0, 20, 0));
+  for (let i = 0; i < 15; i++) d.update(1 / 30, snap({ pinching: true, pinchPoint: off }));
+  assert.ok(dist(plugin.getPipeState().pos, home) < 0.01, "untouched by a pinch 20 cm away");
+  d.update(1 / 30, input);
+  // Pinch on the stem, then move the hand 10 cm toward the reader and 5 cm up.
+  const grip = Shared.v3Add(home, v3(4, 0, 0));
+  d.update(1 / 30, snap({ pinching: true, pinchPoint: grip }));
+  const moved = Shared.v3Add(grip, v3(0, 5, 10));
+  for (let i = 0; i < 30; i++) d.update(1 / 30, snap({ pinching: true, pinchPoint: moved }));
+  const want = Shared.v3Add(home, v3(0, 5, 10));
+  assert.ok(dist(plugin.getPipeState().pos, want) < 0.2, "the pipe follows the pinch, keeping the grip: " + dist(plugin.getPipeState().pos, want));
+  assert.equal(d.getCurrentPhase(), "blow", "a 1 s hold is shorter than the 1.15 s blow");
+  // Held, the mouthpiece points at the reader's mouth (just below the eye), the bowl's rim above it.
+  const held = plugin.getPipeState();
+  const mouth = Shared.v3Sub(input.cameraPos, Shared.v3Scale(input.cameraUp, 8));
+  const toMouth = Shared.v3Norm(Shared.v3Sub(mouth, held.tip));
+  assert.ok(Shared.v3Dot(held.axis, toMouth) > 0.97, "mouthpiece toward the mouth: " + Shared.v3Dot(held.axis, toMouth).toFixed(3));
+  assert.ok(Shared.v3Dot(Shared.v3Sub(held.rim, held.pos), Shared.v3Norm(held.up)) > 0, "the rim stays up");
+  assert.ok(Shared.v3Dot(Shared.v3Sub(held.rim, held.pos), toMouth) < 0, "the bowl is the far end, away from the mouth");
+  // Let go: it drifts back to the middle of the ring and turns side-on again.
+  for (let i = 0; i < 60; i++) d.update(1 / 30, input);
+  assert.ok(dist(plugin.getPipeState().pos, home) < 0.5, "back home after release");
+  assert.ok(Shared.v3Dot(plugin.getPipeState().axis, plugin.getPipeState().side) > 0.99, "side-on again after release");
+  d.cancel();
+});
+
+test("the mic opens only for the blow on the pipe, closes after it, and cancel mid-blow closes it", () => {
+  const mic = fakeMic();
+  const d = createDefaultEndingDirector({ persistence: new MemPersistence() });
+  d.setMicTrack(mic);
+  const input = lensSnap();
+  d.start(startParams(input));
+  for (let i = 0; i < 30; i++) d.update(1 / 30, input);
+  for (const _ of [0, 1, 2]) d.triggerCurrentAction(); // -> callback -> orbit -> deliver
+  for (let i = 0; i < 30; i++) d.update(1 / 30, input);
+  assert.equal(d.getCurrentPhase(), "deliver");
+  assert.equal(mic.starts, 0, "closed until the pipe is set down");
+  d.triggerCurrentAction(); // -> blow
+  assert.equal(d.getCurrentPhase(), "blow");
+  for (let i = 0; i < 30; i++) d.update(1 / 30, input);
+  assert.equal(mic.starts, 0, "still closed: the pipe is not in hand");
+  const pipe = (d as any).active.getPipeState().pos;
+  const holding = lensSnap({ active: { point: pipe, rayOrigin: v3(0, 0, 0), rayDir: v3(0, 0, -1) } });
+  // Mic blowing completes well before the long-hold fallback (2.5 s + 1.15 s) could.
+  for (let i = 0; i < 100 && d.getCurrentPhase() === "blow"; i++) d.update(1 / 30, holding);
+  assert.equal(mic.starts, 1, "opened when the pipe was picked up");
+  assert.equal(d.getCurrentPhase(), "smoke", "the (mic) blow completed");
+  assert.equal(mic.stops, 1, "closed once the blow is done");
+  assert.equal(d.getContext()!.breath.isMicOpen(), false);
+  d.cancel();
+
+  const mic2 = fakeMic();
+  d.setMicTrack(mic2);
+  d.start(startParams(input));
+  for (const _ of [0, 1, 2, 3]) d.triggerCurrentAction(); // -> blow
+  const pipe2 = (d as any).active.getPipeState().pos;
+  d.update(1 / 30, lensSnap({ active: { point: pipe2, rayOrigin: v3(0, 0, 0), rayDir: v3(0, 0, -1) } }));
+  assert.equal(mic2.starts, 1);
+  d.cancel();
+  assert.equal(mic2.stops, 1, "cancel mid-blow stops the microphone");
+});
+
+test("the ending runs to the choice and cancels cleanly; cancel mid-way is restartable", () => {
+  const per = new MemPersistence();
+  const d = createDefaultEndingDirector({ persistence: per });
+  const input = snap();
+  assert.equal(d.start(startParams(input)), ID);
+  const seen: string[] = [];
+  runToChoice(d, input, seen);
+  assert.equal(d.getCurrentPhase(), "choice", "reached choice; phases: " + seen.join(","));
+  d.update(1 / 30, input);
+  d.cancel();
+  assert.equal(d.isActive(), false);
+  assert.equal(d.getCurrentPhase(), "");
+  d.start(startParams(input));
+  for (let i = 0; i < 10; i++) d.update(1 / 30, input);
+  d.cancel();
+  d.start(startParams(input));
+  for (const _ of [0, 1, 2, 3]) d.triggerCurrentAction();
+  for (let i = 0; i < 10; i++) d.update(1 / 30, input);
   d.cancel();
   assert.equal(d.isActive(), false);
 });
@@ -193,70 +393,8 @@ test("storyboard ending-director pickNext", () => {
   assert.equal(pickNext([], null, null, Math.random), null);
 });
 
-const ALL = ["pipe", "window", "golconda", "assembly", "inversion"];
-
-test("all 5 endings are registered and in ENDING_IDS", () => {
-  const d = createDefaultEndingDirector();
-  assert.deepEqual([...d.getRegisteredIds()].sort(), [...ALL].sort());
-  assert.deepEqual([...ENDING_IDS].sort(), [...ALL].sort());
-});
-
-for (const id of ALL) {
-  test(`${id}: runs flight -> action -> resolution -> credits -> choice and cancels cleanly`, () => {
-    const per = new MemPersistence();
-    const d = createDefaultEndingDirector({ persistence: per, overrideId: id });
-    const input = snap();
-    assert.equal(d.start(startParams(input)), id);
-    assert.equal(per.last, id);
-    assert.equal(d.getCurrentPhase(), "flight");
-    const seen: string[] = [];
-    for (let i = 0; i < 30 * 400 && d.getCurrentPhase() !== "choice"; i++) {
-      d.update(1 / 30, input);
-      const p = d.getCurrentPhase();
-      if (p && seen[seen.length - 1] !== p) seen.push(p);
-      if (i % 15 === 14 && p !== "credits" && p !== "choice" && p !== "flight") d.triggerCurrentAction();
-      if (i % 15 === 14 && p === "flight" && i > 30 * 20) d.triggerCurrentAction();
-    }
-    assert.equal(d.getCurrentPhase(), "choice", "reached choice; phases: " + seen.join(","));
-    assert.equal(seen[0], "flight");
-    assert.ok(seen.indexOf("credits") > 0 && seen.indexOf("credits") < seen.length - 1 + 1);
-    assert.equal(d.isActive(), true);
-    d.update(1 / 30, input);
-    d.cancel();
-    assert.equal(d.isActive(), false);
-    assert.equal(d.getCurrentPhase(), "");
-  });
-
-  test(`${id}: cancel mid-flight and mid-action is clean and restartable`, () => {
-    const d = createDefaultEndingDirector({ persistence: new MemPersistence(), overrideId: id });
-    const input = snap();
-    d.start(startParams(input));
-    for (let i = 0; i < 10; i++) d.update(1 / 30, input);
-    d.cancel();
-    assert.equal(d.isActive(), false);
-    d.start(startParams(input));
-    d.triggerCurrentAction();
-    for (let i = 0; i < 10; i++) d.update(1 / 30, input);
-    d.cancel();
-    assert.equal(d.isActive(), false);
-  });
-}
-
-test("no-immediate-repeat persisted selection across all 5 ids over 100 iterations", () => {
-  const per = new MemPersistence();
-  const d = createDefaultEndingDirector({ persistence: per });
-  const seenIds = new Set<string>();
-  let prev: string | null = null;
-  for (let i = 0; i < 100; i++) {
-    const id = d.start(startParams(snap()));
-    assert.ok(ALL.includes(id));
-    assert.notEqual(id, prev);
-    seenIds.add(id);
-    prev = id;
-    d.cancel();
-  }
-  assert.equal(seenIds.size, 5);
-});
+// The storyboard (the web prototype) still has its five sketches; the lens ships one ending.
+const SB_ALL = ["pipe", "window", "golconda", "assembly", "inversion"];
 
 test("storyboard ending-*.js all register cleanly against a mock director", () => {
   const fs = require("node:fs");
@@ -270,9 +408,9 @@ test("storyboard ending-*.js all register cleanly against a mock director", () =
   for (const f of ["ending-shared.js", "ending-pipe.js", "ending-window.js", "ending-golconda.js", "ending-assembly.js", "ending-inversion.js"]) {
     vm.runInContext(fs.readFileSync(path.join(dir, f), "utf8"), ctx, { filename: f });
   }
-  assert.deepEqual(registered.map((p) => p.id).sort(), [...ALL].sort());
+  assert.deepEqual(registered.map((p) => p.id).sort(), [...SB_ALL].sort());
   const { pickNext } = require("../storyboard/ending-director.js");
-  for (let i = 0; i < 100; i++) assert.notEqual(pickNext(ALL, ALL[i % 5], null, Math.random), ALL[i % 5]);
+  for (let i = 0; i < 100; i++) assert.notEqual(pickNext(SB_ALL, SB_ALL[i % 5], null, Math.random), SB_ALL[i % 5]);
 });
 
 // ---------------------------------------------------------------------------------------------
@@ -281,14 +419,6 @@ test("storyboard ending-*.js all register cleanly against a mock director", () =
 // ---------------------------------------------------------------------------------------------
 
 const Shared = await import(base + "BtpEndingShared.ts");
-const { BtpEndingGolconda } = await import(base + "BtpEndingGolconda.ts");
-const { BtpEndingInversion } = await import(base + "BtpEndingInversion.ts");
-const { BtpEndingWindow } = await import(base + "BtpEndingWindow.ts");
-
-const dot3 = (a: any, b: any) => a.x * b.x + a.y * b.y + a.z * b.z;
-const sub3 = (a: any, b: any) => v3(a.x - b.x, a.y - b.y, a.z - b.z);
-const near3 = (a: any, b: any, eps = 1e-6) =>
-  Math.abs(a.x - b.x) < eps && Math.abs(a.y - b.y) < eps && Math.abs(a.z - b.z) < eps;
 
 /**
  * A snapshot exactly as BtpBook builds it on Spectacles: an unrotated Lens camera at the origin
@@ -367,6 +497,19 @@ test("choice plaques sit in front of the player, Read again on the left; Preview
   rig.dispose();
 });
 
+test("choice plaques for an upright book sit below it, clear of the page; the Preview mouse still lands on them", () => {
+  const input = lensSnap({ bookCenter: v3(0, -4, -45), bookUp: v3(0, 0.05, 1), bookForward: v3(0, -1, 0) });
+  const rig = new Shared.EndingChoiceRig(null, null, null);
+  rig.show(input);
+  const c0 = rig.getPlaqueCenter(0);
+  assert.ok(c0.y < input.bookCenter.y - 8, "below the page centre: " + (c0.y - input.bookCenter.y));
+  const dir = Shared.v3Norm(sub3(c0, input.cameraPos));
+  const mouse = lensSnap({ bookCenter: input.bookCenter, bookUp: input.bookUp, bookForward: input.bookForward, active: { point: null, rayOrigin: input.cameraPos, rayDir: dir } });
+  assert.ok(mouse.pinchPoint && Shared.v3Dist(mouse.pinchPoint, c0) < 1e-6, "mouse ray lands on the plaque");
+  assert.equal(rig.update(1 / 30, mouse), "replay");
+  rig.dispose();
+});
+
 test("choice: a resting hand needs a full dwell, and a hand off the plaque plane never chooses", () => {
   const input = lensSnap();
   const rig = new Shared.EndingChoiceRig(null, null, null);
@@ -398,62 +541,27 @@ test("breath fallback: the mouth is in front of the face (Lens snapshot), not be
   assert.equal(back.blowing, false, "a pinch behind the head is not a blow");
 });
 
-test("Golconda: hero hat, apple and credits are in front of the player (Lens snapshot)", () => {
-  const plugin = new BtpEndingGolconda();
-  const d = new BtpEndingDirector({ persistence: new MemPersistence(), plugins: [plugin] });
+test("the bird is visible during its flight and stays on stage afterwards (Lens snapshot)", () => {
+  const d = createDefaultEndingDirector({ persistence: new MemPersistence() });
   const input = lensSnap();
-  d.start(startParams(input));
-  d.update(1 / 30, input);
-  d.triggerCurrentAction(); // flight -> hush
-  d.triggerCurrentAction(); // hush -> wait (builds the hero)
-  assert.equal(d.getCurrentPhase(), "wait");
-  const p = plugin as any;
-  // "In front" = toward the book the player is looking at (independent of the snapshot's basis).
-  const view = Shared.v3Norm(sub3(input.bookCenter, input.cameraPos));
-  const ahead = (q: any) => dot3(sub3(q, input.cameraPos), view);
-  assert.ok(ahead(p.heroPos) > 20, "hero hat is in front: " + ahead(p.heroPos));
-  for (let i = 0; i < 10; i++) d.update(1 / 30, input);
-  assert.ok(ahead(p.applePos) > 20, "apple is in front");
-  const ci = p.creditsInput(d.getContext());
-  assert.ok(ahead(ci.bookCenter) > 100, "credits anchor is ~150 cm ahead");
+  assert.equal(d.start(startParams(input)), ID);
+  const bird = d.getContext()!.bird;
+  assert.equal(bird.isVisible(), true, "visible as the ending starts");
+  for (let i = 0; i < 20; i++) {
+    d.update(1 / 30, input);
+    assert.equal(d.getCurrentPhase(), "flight");
+    assert.equal(bird.isVisible(), true, "visible on flight frame " + i);
+  }
+  let laterVisible = true;
+  for (let i = 0; i < 30 * 400 && d.getCurrentPhase() !== "choice"; i++) {
+    d.update(1 / 30, input);
+    const ph = d.getCurrentPhase();
+    if (ph !== "flight" && !bird.isVisible()) laterVisible = false;
+    if (i % 15 === 14 && ph !== "credits" && ph !== "choice") d.triggerCurrentAction();
+  }
+  assert.ok(laterVisible, "the bird stays on stage");
   d.cancel();
 });
-
-test("Inversion: the lamp-cord tassel hangs in front of the player (Lens snapshot)", () => {
-  const plugin = new BtpEndingInversion();
-  const d = new BtpEndingDirector({ persistence: new MemPersistence(), plugins: [plugin] });
-  const input = lensSnap();
-  d.start(startParams(input));
-  const tassel = (plugin as any).tasselPoint(d.getContext());
-  const view = Shared.v3Norm(sub3(input.bookCenter, input.cameraPos));
-  assert.ok(dot3(sub3(tassel, input.cameraPos), view) > 20, "tassel is in front of the face");
-  d.cancel();
-});
-
-for (const id of ALL) {
-  test(`${id}: the bird is visible during its flight (Lens snapshot)`, () => {
-    const d = createDefaultEndingDirector({ persistence: new MemPersistence(), overrideId: id });
-    const input = lensSnap();
-    assert.equal(d.start(startParams(input)), id);
-    const bird = d.getContext()!.bird;
-    assert.equal(bird.isVisible(), true, "visible as the ending starts");
-    for (let i = 0; i < 20; i++) {
-      d.update(1 / 30, input);
-      assert.equal(d.getCurrentPhase(), "flight");
-      assert.equal(bird.isVisible(), true, "visible on flight frame " + i);
-    }
-    // Endings that keep the bird on stage after the flight show it in later phases too.
-    let laterVisible = false;
-    for (let i = 0; i < 30 * 400 && d.getCurrentPhase() !== "choice"; i++) {
-      d.update(1 / 30, input);
-      const ph = d.getCurrentPhase();
-      if (ph !== "flight" && ph !== "hush" && bird.isVisible()) laterVisible = true;
-      if (i % 15 === 14 && ph !== "credits" && ph !== "choice") d.triggerCurrentAction();
-    }
-    assert.ok(laterVisible, "the bird comes back after the flight");
-    d.cancel();
-  });
-}
 
 // A minimal Lens scene: records objects, poses, enabled and destroy (no components).
 class MockTransform {
@@ -494,46 +602,49 @@ function withMockScene<T>(fn: (all: MockObj[], parent: MockObj) => T): T {
   }
 }
 
-for (const id of ALL) {
-  test(`${id}: (mock scene) bird node enabled in flight; cancel destroys every ending object`, () => {
-    withMockScene((all, parent) => {
-      const d = createDefaultEndingDirector({ persistence: new MemPersistence(), overrideId: id });
-      const input = lensSnap();
-      const params = { ...startParams(input), parent };
-      assert.equal(d.start(params as any), id);
-      const birdNode = all.find((o) => o.name === "EndingBird") || null;
-      assert.ok(birdNode, "bird rig was built");
-      for (let i = 0; i < 10; i++) {
-        d.update(1 / 30, input);
-        assert.ok(shown(birdNode), "bird node (and its parents) enabled on flight frame " + i);
-      }
-      for (let i = 0; i < 30 * 400 && d.getCurrentPhase() !== "choice"; i++) {
-        d.update(1 / 30, input);
-        const ph = d.getCurrentPhase();
-        if (i % 15 === 14 && ph !== "credits" && ph !== "choice") d.triggerCurrentAction();
-      }
-      assert.equal(d.getCurrentPhase(), "choice");
-      assert.ok(all.length > 20, "built a scene: " + all.length);
-      d.cancel();
-      const leaked = all.filter((o) => alive(o)).map((o) => o.name);
-      assert.deepEqual(leaked, [], "no live ending objects after cancel");
-    });
-  });
-}
-
-test("Window (mock scene): the sky backdrop quads stand up in the opening (W x 1 x H)", () => {
+test("(mock scene) bird shown in flight; the pipe shows for the blow; after the fade only the choice is left; cancel destroys everything", () => {
   withMockScene((all, parent) => {
-    const d = new BtpEndingDirector({ persistence: new MemPersistence(), plugins: [new BtpEndingWindow()] });
-    d.start({ ...startParams(lensSnap()), parent } as any);
-    const sky = all.filter((o) => o.name === "SkyMid" || o.name === "SkyHorizon" || o.name === "SkyZenith");
-    assert.equal(sky.length, 3);
-    for (const q of sky) {
-      const s = q.tr.local.scale;
-      assert.equal(s.y, 1, q.name + " is flat along its own Y (the quad normal)");
-      assert.ok(s.x === 38 && s.z > 10, q.name + " spans the opening: " + JSON.stringify(s));
-      assert.ok(q.tr.local.rot, q.name + " is rotated upright");
+    const d = createDefaultEndingDirector({ persistence: new MemPersistence() });
+    const input = lensSnap();
+    assert.equal(d.start({ ...startParams(input), parent } as any), ID);
+    const find = (n: string) => all.find((o) => o.name === n) || null;
+    const birdNode = find("EndingBird");
+    assert.ok(birdNode, "bird rig was built");
+    const pipe = find("MagrittePipe");
+    const root = find("AssemblyEnding");
+    assert.ok(pipe && root, "pipe was built");
+    assert.equal(find("GalleryFrame"), null, "no gilt frame any more");
+    assert.equal(find("PipeCaption"), null, "no caption plaque any more");
+    assert.ok(all.some((o) => o.name === "Bowl") && all.some((o) => o.name === "Stem2") && all.some((o) => o.name === "Bit"), "a bowl, a curved stem and a bit");
+    assert.equal(all.some((o) => o.name === "GiltFeather"), false, "no gilt feather any more");
+    for (let i = 0; i < 10; i++) {
+      d.update(1 / 30, input);
+      assert.ok(shown(birdNode), "bird node (and its parents) enabled on flight frame " + i);
+      assert.equal(shown(pipe), false, "no pipe during the flight");
     }
+    const seenShown: Record<string, boolean> = {};
+    let blowScale: any = null;
+    for (let i = 0; i < 30 * 400 && d.getCurrentPhase() !== "choice"; i++) {
+      d.update(1 / 30, input);
+      const ph = d.getCurrentPhase();
+      if (ph === "blow") {
+        seenShown.pipeInBlow = shown(pipe);
+        blowScale = pipe!.tr.local.scale;
+      }
+      if (ph === "fade") seenShown.pipeInFade = shown(pipe);
+      if (i % 15 === 14 && ph !== "fade" && ph !== "choice") d.triggerCurrentAction();
+    }
+    assert.equal(d.getCurrentPhase(), "choice");
+    assert.deepEqual(seenShown, { pipeInBlow: true, pipeInFade: true });
+    assert.equal(shown(root), false, "the whole scene is put away: only the book is left");
+    assert.equal(d.getContext()!.bird.isVisible(), false, "the bird has gone");
+    assert.equal(d.getContext()!.choice.isShown(), true, "Read again / Close are offered");
+    // The pipe sat at full size for the blow: 22 cm over a 15.4-unit build.
+    const sc = blowScale;
+    assert.ok(Math.abs(sc.x * 15.4 - PIPE_LEN_CM) < 1e-6, "pipe scale " + JSON.stringify(sc));
     d.cancel();
+    const leaked = all.filter((o) => alive(o)).map((o) => o.name);
+    assert.deepEqual(leaked, [], "no live ending objects after cancel");
   });
 });
 
@@ -621,61 +732,6 @@ function frameOf(gen: Gen, n = 256, off = 0) {
   for (let i = 0; i < n; i++) f[i] = gen(off + i);
   return f;
 }
-
-for (const id of ALL.filter((x) => x !== "pipe")) {
-  test(`${id}: never opens the microphone (no blow in this ending)`, () => {
-    const mic = fakeMic();
-    const d = createDefaultEndingDirector({ persistence: new MemPersistence(), overrideId: id });
-    d.setMicTrack(mic);
-    const input = lensSnap();
-    d.start(startParams(input));
-    for (let i = 0; i < 30 * 400 && d.getCurrentPhase() !== "choice"; i++) {
-      d.update(1 / 30, input);
-      const ph = d.getCurrentPhase();
-      if (i % 15 === 14 && ph !== "credits" && ph !== "choice") d.triggerCurrentAction();
-    }
-    d.cancel();
-    assert.equal(mic.starts, 0);
-  });
-}
-
-test("pipe: the mic opens only for the blow, closes after it, and cancel mid-blow closes it", () => {
-  const mic = fakeMic();
-  const d = createDefaultEndingDirector({ persistence: new MemPersistence(), overrideId: "pipe" });
-  d.setMicTrack(mic);
-  const input = lensSnap();
-  d.start(startParams(input));
-  for (let i = 0; i < 30; i++) d.update(1 / 30, input);
-  assert.equal(d.getCurrentPhase(), "flight");
-  assert.equal(mic.starts, 0, "closed during the flight");
-  d.triggerCurrentAction(); // -> blow
-  assert.equal(d.getCurrentPhase(), "blow");
-  for (let i = 0; i < 90 && d.getCurrentPhase() === "blow"; i++) d.update(1 / 30, input);
-  assert.equal(mic.starts, 1, "opened for the blow");
-  assert.equal(d.getCurrentPhase(), "smoke", "the (mic) blow completed");
-  assert.equal(mic.stops, 1, "closed once the blow is done");
-  assert.equal(d.getContext()!.breath.isMicOpen(), false);
-  d.cancel();
-
-  const mic2 = fakeMic();
-  d.setMicTrack(mic2);
-  d.start(startParams(input));
-  d.triggerCurrentAction(); // -> blow
-  d.update(1 / 30, input);
-  assert.equal(mic2.starts, 1);
-  d.cancel();
-  assert.equal(mic2.stops, 1, "cancel mid-blow stops the microphone");
-});
-
-test("director: forceId replays the ending a reframe interrupted (even though it was last)", () => {
-  const per = new MemPersistence();
-  const d = createDefaultEndingDirector({ persistence: per });
-  const first = d.start(startParams(lensSnap()));
-  d.cancel();
-  assert.equal(per.last, first);
-  assert.equal(d.start({ ...startParams(lensSnap()), forceId: first } as any), first);
-  d.cancel();
-});
 
 // ---------------------------------------------------------------------------------------------
 // Synthetic-frame DSP tests

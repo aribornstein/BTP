@@ -1,28 +1,31 @@
-/* V. The Empire of Light — storyboard surround (twin of Assets/BookPages/Scripts/Btp/env/Env5*.ts).
- * Owned by the spread 5 art pass; see docs/ENVIRONMENTS.md.
- * STUB: the current Blue Salon look as ONE continuous panorama strip (no tiled walls, no repeating panels).
- * Replace panoramaTex with storyboard/media/env/5/panorama.webp and give the spread its own wallLayout. */
+/* V. Empire of Time — storyboard surround (twin of Assets/BookPages/Scripts/Btp/env/Env5Empire.ts).
+ * "The Avenue Under Two Skies": walls dissolve into a formal garden avenue — noon sky above, night hedges and
+ * lamps below, pale daytime moon on the right. Panorama composed procedurally (seamless 360 equirect). */
 (() => {
   'use strict';
   window.BTPEnv.register(4, {
     id: 'env5-empire',
-    panoramaTex: '../Assets/Background/Blue%20Salon/Blue%20Salon%20-%20360%20panorama%202048.png',
+    panoramaTex: 'media/env/5/panorama.webp',
     panoramaMapping: 'equirect',
     panoramaYawDeg: 0,
-    horizon: 0.22,
+    horizon: 0.2,
     wallLayout: {
-      kind: 'room',
-      segments: [{ fromDeg: -126, toDeg: 126, radius: 0.9, height: 0.55, lift: -0.055, source: 'panorama' }],
+      kind: 'open-sky',
+      segments: [
+        { fromDeg: -150, toDeg: 150, radius: 2.0, height: 1.4, lift: -0.055, source: 'panorama', brightness: 1 },
+        { fromDeg: -105, toDeg: -35, radius: 0.7, height: 0.14, lift: -0.02, source: 'tint', tint: '#4D6E80', brightness: 0.55 },
+        { fromDeg: 35, toDeg: 105, radius: 0.7, height: 0.14, lift: -0.02, source: 'tint', tint: '#30497A', brightness: 0.55 },
+      ],
     },
     palette: {
-      background: 'linear-gradient(180deg, #6f9fd6 0%, #7fa9dc 55%, #5d86bb 100%)',
-      wall: '#5d86bb',
-      trim: '#7fa9dc',
-      sky: '#9CC4E6',
+      background: 'linear-gradient(180deg, #8FBCE6 0%, #A9CBEA 45%, #3E5A6E 100%)',
+      wall: '#3E5A6E',
+      trim: '#FFD58A',
+      sky: '#8FBCE6',
     },
-    fog: { color: '#9CC4E6', density: 0, start: 0.8 },
-    lightMood: { sun: '#FFE3B01f', moon: '#7BA7D226', vignette: '#1B255080', sunWeight: 0.2, strength: 0, brightness: 1 },
+    fog: { color: '#8FBCE6', density: 0.15, start: 1.2 },
+    lightMood: { sun: '#FFE3B01f', moon: '#B4D2EE26', vignette: '#2E4A7A40', sunWeight: 0.55, strength: 0.4, brightness: 0.55, breathe: 0.12 },
     props: [],
-    browser: { filter: 'blur(2.5px) saturate(.9)', opacity: 0.5 },
+    browser: { filter: 'saturate(.95)', opacity: 0.85 },
   });
 })();

@@ -1,20 +1,29 @@
 /**
  * BtpJuice: tactile micro-motion (hover lift, pinch squeeze, snap pulse, blocked rubber-band)
- * as ADDITIVE per-object deltas. World units are cm (4 mm = 0.4 cm).
+ * as ADDITIVE per-object deltas. World units are cm (5 mm = 0.5 cm).
  *
  * Never fights a spread's base pose: call release() BEFORE the spread updates (it removes exactly
  * the delta applied last frame), then update(dt) AFTER it (adds the new delta on top). Nothing
  * accumulates, so a view that rewrites its transform every frame, or never does, both stay exact.
+ * An idle object (no hover, no animation) is not touched at all, so there is no float drift.
  */
 import { glowMaterial, meshObject, overlay, setGlowK, unitRing } from "./BtpPrims";
 
-const HOVER_LIFT_CM = 0.4;
-const HOVER_BREATH = 1.03;
-const PINCH_S = 0.14;
-const SNAP_S = 0.22;
+const HOVER_LIFT_CM = 0.5;
+const HOVER_BREATH = 1.035;
+const PINCH_S = 0.18;
+const SNAP_S = 0.3;
 const SNAP_PEAK = 1.12;
-const BLOCK_S = 0.26;
+const BLOCK_S = 0.3;
 const BLOCK_AMP_CM = 0.55;
+const RING_S = 0.5;
+/** Ring diameters in cm (the unit ring has diameter 1). */
+const RING_D0_CM = 1.4;
+const RING_D1_CM = 4.2;
+/** Largest step the springs integrate (a hitch must not fling a prop). */
+const MAX_DT = 0.05;
+/** Peak of sin(2.2*pi*u) * exp(-3.2u): the snap pulse really reaches SNAP_PEAK. */
+const SNAP_NORM = 0.53;
 const RING_COLOR = new vec4(1.0, 0.76, 0.4, 1);
 
 interface Juice {
@@ -26,8 +35,12 @@ interface Juice {
   blockT: number;
   dirX: number;
   dirZ: number;
-  appliedPos: vec3 | null;
-  appliedScale: vec3 | null;
+  /** Delta applied last frame (valid only when `has`). */
+  has: boolean;
+  apX: number;
+  apY: number;
+  apZ: number;
+  apS: number;
 }
 
 interface Ring {
@@ -38,6 +51,8 @@ interface Ring {
 
 /** Spread II's mirror, bird and apple objects (and children) are never transformed. */
 const SPREAD2_EXCLUDE = /^(?!.*shard).*(mirror|bird|apple)/i;
+/** The page, the frame and every other effect module's objects are never picked or moved. */
+const FX_EXCLUDE = /snapring|shadow|portal|lightrig|opening|pivot|bowler|skybird|page|book|frame|touch|ghost|cue|smoke|guide|readout|hinge/i;
 
 export class BtpJuice {
   private items: Juice[] = [];
@@ -55,11 +70,12 @@ export class BtpJuice {
 
   /** Nearest renderable object under `root` within maxCm of a world point (null if none). */
   pick(root: SceneObject, point: vec3, maxCm: number, skip?: (o: SceneObject) => boolean): SceneObject | null {
+    if (!root || isNull(root) || !point) return null;
     let best: SceneObject | null = null;
     let bestD = maxCm;
     const walk = (o: SceneObject): void => {
       if (!o.enabled) return;
-      if (SPREAD2_EXCLUDE.test(o.name)) return; // spread II mirror / bird / apples are left alone
+      if (SPREAD2_EXCLUDE.test(o.name) || FX_EXCLUDE.test(o.name)) return; // left alone, children too
       if (skip && skip(o)) return;
       if (o.getComponent("Component.RenderMeshVisual")) {
         const d = o.getTransform().getWorldPosition().distance(point);
@@ -75,30 +91,34 @@ export class BtpJuice {
   }
 
   setHovered(target: SceneObject | null): void {
-    const next = target ? this.get(target) : null;
+    const next = target && !isNull(target) ? this.get(target) : null;
     if (next === this.hovered) return;
     if (this.hovered) this.hovered.hoverGoal = 0;
     this.hovered = next;
     if (next) next.hoverGoal = 1;
   }
 
-  /** Crisp squeeze 0.94 -> 1.04 -> 1.0 over 140 ms. */
+  /** Crisp squeeze 0.94 -> 1.04 -> 1.0 over 180 ms. */
   triggerPinch(target: SceneObject): void {
+    if (!target || isNull(target)) return;
     this.get(target).pinchT = 0;
   }
 
-  /** Elastic 1.12x pulse over 220 ms, optional glow ring, then onTick (audio tick). */
+  /** Elastic 1.12x pulse over 300 ms, glow ring, then onTick (audio tick; always called). */
   triggerSnap(target: SceneObject, onTick?: () => void): void {
-    this.get(target).snapT = 0;
-    this.spawnRing(target);
+    if (target && !isNull(target)) {
+      this.get(target).snapT = 0;
+      this.spawnRing(target);
+    }
     if (onTick) onTick();
   }
 
-  /** Rubber-band 0.55 cm damped oscillation along (dirX, dirZ) over 260 ms. */
+  /** Rubber-band 0.55 cm damped oscillation along (dirX, dirZ) over 300 ms. */
   triggerBlocked(target: SceneObject, dirX?: number, dirZ?: number): void {
+    if (!target || isNull(target)) return;
     const j = this.get(target);
-    let x = dirX === undefined ? 1 : dirX;
-    let z = dirZ === undefined ? 0 : dirZ;
+    let x = dirX === undefined || !isFinite(dirX) ? 1 : dirX;
+    let z = dirZ === undefined || !isFinite(dirZ) ? 0 : dirZ;
     const m = Math.sqrt(x * x + z * z);
     if (m < 1e-4) {
       x = 1;
@@ -115,18 +135,20 @@ export class BtpJuice {
   /** Removes last frame's applied delta. Call before the spread poses its props. */
   release(): void {
     for (const j of this.items) {
-      if (!isNull(j.obj)) {
+      if (j.has && !isNull(j.obj)) {
         const tr = j.obj.getTransform();
-        if (j.appliedPos) tr.setWorldPosition(tr.getWorldPosition().sub(j.appliedPos));
-        if (j.appliedScale) tr.setLocalScale(tr.getLocalScale().div(j.appliedScale));
+        const p = tr.getWorldPosition();
+        tr.setWorldPosition(new vec3(p.x - j.apX, p.y - j.apY, p.z - j.apZ));
+        const l = tr.getLocalScale();
+        tr.setLocalScale(new vec3(l.x / j.apS, l.y / j.apS, l.z / j.apS));
       }
-      j.appliedPos = null;
-      j.appliedScale = null;
+      j.has = false;
     }
   }
 
   /** Advances the springs and adds the new delta on top of the (already posed) base. */
   update(dt: number): void {
+    dt = isFinite(dt) ? Math.min(Math.max(dt, 0), MAX_DT) : 0;
     const k = 1 - Math.exp(-14 * dt);
     for (let i = this.items.length - 1; i >= 0; i--) {
       const j = this.items[i];
@@ -137,7 +159,7 @@ export class BtpJuice {
       }
       j.hover += (j.hoverGoal - j.hover) * k;
       let s = 1 + (HOVER_BREATH - 1) * j.hover;
-      let dy = HOVER_LIFT_CM * j.hover;
+      const dy = HOVER_LIFT_CM * j.hover;
       let ox = 0;
       let oz = 0;
       if (j.pinchT >= 0) {
@@ -150,7 +172,7 @@ export class BtpJuice {
         j.snapT += dt;
         const u = j.snapT / SNAP_S;
         if (u >= 1) j.snapT = -1;
-        else s *= 1 + (SNAP_PEAK - 1) * Math.sin(u * Math.PI * 1.5) * Math.exp(-3 * u) * 1.9;
+        else s *= 1 + ((SNAP_PEAK - 1) * Math.sin(u * Math.PI * 2.2) * Math.exp(-3.2 * u)) / SNAP_NORM;
       }
       if (j.blockT >= 0) {
         j.blockT += dt;
@@ -162,13 +184,18 @@ export class BtpJuice {
           oz = j.dirZ * a;
         }
       }
+      if (!isFinite(s) || s <= 0.05 || !isFinite(ox + oz + dy)) continue;
+      if (Math.abs(s - 1) < 1e-4 && Math.abs(dy) < 1e-4 && ox === 0 && oz === 0) continue; // idle: untouched
       const tr = j.obj.getTransform();
-      const pos = new vec3(ox, dy, oz);
-      const sc = new vec3(s, s, s);
-      tr.setWorldPosition(tr.getWorldPosition().add(pos));
-      tr.setLocalScale(tr.getLocalScale().mult(sc));
-      j.appliedPos = pos;
-      j.appliedScale = sc;
+      const p = tr.getWorldPosition();
+      tr.setWorldPosition(new vec3(p.x + ox, p.y + dy, p.z + oz));
+      const l = tr.getLocalScale();
+      tr.setLocalScale(new vec3(l.x * s, l.y * s, l.z * s));
+      j.has = true;
+      j.apX = ox;
+      j.apY = dy;
+      j.apZ = oz;
+      j.apS = s;
     }
     this.updateRings(dt);
   }
@@ -187,18 +214,22 @@ export class BtpJuice {
 
   private get(obj: SceneObject): Juice {
     for (const j of this.items) if (j.obj === obj) return j;
-    const j: Juice = { obj, hover: 0, hoverGoal: 0, pinchT: -1, snapT: -1, blockT: -1, dirX: 1, dirZ: 0, appliedPos: null, appliedScale: null };
+    const j: Juice = { obj, hover: 0, hoverGoal: 0, pinchT: -1, snapT: -1, blockT: -1, dirX: 1, dirZ: 0, has: false, apX: 0, apY: 0, apZ: 0, apS: 1 };
     this.items.push(j);
     return j;
   }
 
   private spawnRing(target: SceneObject): void {
     if (!this.root || isNull(this.root)) return;
+    if (!this.glowBase) return; // without the glow material a ring would draw opaque
     if (!this.ringMesh) this.ringMesh = unitRing();
     const mat = glowMaterial(this.glowBase, RING_COLOR);
+    if (!mat) return;
     const obj = meshObject("SnapRing", this.root, this.ringMesh, mat);
     overlay(obj);
-    obj.getTransform().setWorldPosition(target.getTransform().getWorldPosition());
+    const p = target.getTransform().getWorldPosition();
+    obj.getTransform().setWorldPosition(new vec3(p.x, p.y + 0.15, p.z));
+    obj.getTransform().setWorldScale(new vec3(RING_D0_CM, 1, RING_D0_CM));
     this.rings.push({ obj, mat, t: 0 });
   }
 
@@ -206,15 +237,16 @@ export class BtpJuice {
     for (let i = this.rings.length - 1; i >= 0; i--) {
       const r = this.rings[i];
       r.t += dt;
-      const u = r.t / SNAP_S;
+      const u = r.t / RING_S;
       if (u >= 1 || isNull(r.obj)) {
         if (!isNull(r.obj)) r.obj.destroy();
         this.rings.splice(i, 1);
         continue;
       }
-      const rr = 0.8 + 1.6 * u;
+      const e = 1 - (1 - u) * (1 - u);
+      const rr = RING_D0_CM + (RING_D1_CM - RING_D0_CM) * e;
       r.obj.getTransform().setWorldScale(new vec3(rr, 1, rr));
-      setGlowK(r.mat, RING_COLOR, 0.9 * (1 - u) * (1 - u));
+      setGlowK(r.mat, RING_COLOR, (1 - u) * (1 - u));
     }
   }
 }

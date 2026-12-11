@@ -1,0 +1,65 @@
+{
+  "source": "bookpose_256.onnx (graph expects 0-1 input; its stem was measured, /255 is NOT folded in)",
+  "soc": "sxr1230p",
+  "qairt": "2.41.0.251128",
+  "quantization": "W8A8, dlc-quant calibrate",
+  "calibration": "100 real photos (snap_yolo_real_books_100/images), RGB, stretched to 256x256 (no letterbox/crop)",
+  "preprocess": "full camera frame, Stretch to 256x256, RGB, no flip/rotation",
+  "outputs": {
+    "heatmaps": [
+      1,
+      32,
+      32,
+      6
+    ],
+    "presence": [
+      1,
+      1,
+      1,
+      7
+    ]
+  },
+  "layout_note": "Outputs are NHWC (channel-last): heatmaps[y][x][k], flat index (y*32 + x)*6 + k. The ONNX was NCHW [1,6,32,32]; check the Lens decoder's indexing",
+  "decode": "Unchanged: argmax per heatmap channel + 3x3 log-quadratic refinement (soft-argmax fallback), stride 8, u=(i+0.5)/32; presence logits -> sigmoid in Lens (ch0 book present, ch1-6 keypoint k in frame); point score = clip(peak,0,1)*sigmoid(presence[k]). Keypoints TL, TR, BR, BL, spine-top, spine-bottom in the book's own frame",
+  "variant": "B: uint8 I/O (no Quantize/Dequantize at the boundary; native/NDK)",
+  "input": {
+    "name": "input",
+    "layout": "NHWC",
+    "shape": [
+      1,
+      256,
+      256,
+      3
+    ],
+    "dtype": "uint8",
+    "range": "0-255 RGB bytes",
+    "encoding": {
+      "dtype": "uFxp_8",
+      "bitwidth": 8,
+      "min": 0.0,
+      "max": 1.0,
+      "scale": 0.003921568859,
+      "offset": 0
+    }
+  },
+  "output_dtype": "uint8",
+  "output_encodings": {
+    "heatmaps": {
+      "dtype": "uFxp_8",
+      "bitwidth": 8,
+      "min": -0.094696164131,
+      "max": 1.002918481827,
+      "scale": 0.004304371309,
+      "offset": -22
+    },
+    "presence": {
+      "dtype": "uFxp_8",
+      "bitwidth": 8,
+      "min": -5.186093330383,
+      "max": 13.706104278564,
+      "scale": 0.074087046087,
+      "offset": -70
+    }
+  },
+  "dequantize": "value = (q + offset) * scale (offset is negative for both outputs)"
+}

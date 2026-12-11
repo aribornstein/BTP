@@ -26,6 +26,7 @@ import type { BookPagesSurfaceQuad } from "../BookPagesSceneContracts";
 import { BOOK_H, BOOK_W, BtpBookFrame, SPINE_X } from "./BtpBookFrame";
 import type { BtpViewBasis } from "./BtpBookFrame";
 import { BtpAudio } from "./BtpAudio";
+import { BtpOpening } from "./BtpOpening";
 import { actionTakes, blocked, carried, derive, initial, meta, nextCue, reduce, soundFor, stepHint, dropAccepted } from "./BtpEngine";
 import type { BtpAction, BtpSound, Derived, Level, SpreadState } from "./BtpEngine";
 import { BlueSalonEnclosure } from "./BtpDiorama";
@@ -257,6 +258,8 @@ export class BtpBook {
   private lifted = false;
   private view: BtpSpreadView | null = null;
   private placed = false;
+  private opening: BtpOpening | null = null;
+  private openingGrabs = 0;
   private handleCache: BtpHandle[] = [];
   private handleCacheValid = false;
   /** Last visibility written per object (setOn): idle frames skip the native write. Every
@@ -629,6 +632,10 @@ export class BtpBook {
     // First, so announceGoal's ghost window starts when this cue appears.
     this.cueAt = this.time + CUE_AFTER_PLACE_S;
     if (first) {
+      this.opening = new BtpOpening(this.root, this.glowBase);
+      this.opening.place(frame);
+      this.openingGrabs = this.grabs;
+      this.opening.start();
       this.announceGoal();
       this.play("reveal");
     } else {
@@ -1890,6 +1897,10 @@ export class BtpBook {
 
   update(dt: number): void {
     this.time += dt;
+    if (this.opening) {
+      if (this.grabs !== this.openingGrabs) this.opening.dismiss();
+      this.opening.update(dt);
+    }
     if (this.music) {
       this.music.update(dt);
       this.music.syncState(this.level, this.derived, this.state, carried(this.level));

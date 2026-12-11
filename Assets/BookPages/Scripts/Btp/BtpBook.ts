@@ -1790,6 +1790,16 @@ export class BtpBook {
         "s, grabs " + this.grabs + ", hints " + this.hintsGiven);
       this.drag = null;
       this.pointer.cancel();
+      // Solved: no peril/fail timer or grab lock may outlive it (a pending fail rewind would
+      // un-solve the spread and block the page turn, notably III -> IV).
+      this.failAt = -1;
+      this.failReset = false;
+      this.fail = initialFailState();
+      this.handleCacheValid = false;
+      if (this.view && this.view.setPeril) {
+        this.perilSent = 0;
+        this.view.setPeril(0, this.fail.failReason);
+      }
       this.cueAt = -1;
       if (this.view) this.view.celebrate();
       if (!this.music) this.play("solve"); // the music layer owns the solve sting

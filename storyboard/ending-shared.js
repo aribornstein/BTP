@@ -240,12 +240,89 @@
     return e;
   }
 
+  /* ---------- Breath DSP ---------- */
+  var fftCache = {};
+  function fftTables(N) {
+    if (fftCache[N]) return fftCache[N];
+    var win = new Float32Array(N), cos = new Float32Array(N / 2), sin = new Float32Array(N / 2), rev = new Uint16Array(N), bits = Math.round(Math.log(N) / Math.LN2);
+    for (var i = 0; i < N; i++) {
+      win[i] = 0.5 * (1 - Math.cos(2 * Math.PI * i / (N - 1)));
+      var r = 0; for (var b = 0; b < bits; b++) if (i & (1 << b)) r |= 1 << (bits - 1 - b);
+      rev[i] = r;
+    }
+    for (var k = 0; k < N / 2; k++) { cos[k] = Math.cos(2 * Math.PI * k / N); sin[k] = -Math.sin(2 * Math.PI * k / N); }
+    return (fftCache[N] = { win: win, cos: cos, sin: sin, rev: rev, re: new Float64Array(N), im: new Float64Array(N) });
+  }
+  function fftInPlace(T, N) {
+    var re = T.re, im = T.im;
+    for (var size = 2; size <= N; size <<= 1) {
+      var half = size >> 1, step = N / size;
+      for (var s = 0; s < N; s += size) {
+        for (var j = 0, ti = 0; j < half; j++, ti += step) {
+          var a = s + j, c = a + half;
+          var tr = re[c] * T.cos[ti] - im[c] * T.sin[ti], tm = re[c] * T.sin[ti] + im[c] * T.cos[ti];
+          re[c] = re[a] - tr; im[c] = im[a] - tm; re[a] += tr; im[a] += tm;
+        }
+      }
+    }
+  }
+  /** Pure breath classifier for one audio frame (uses the newest 256/128/64 samples). */
+  function analyzeBreathFrame(samples, count, sampleRate) {
+    var out = { rms: 0, spectralFlatness: 0, lowMidRatio: 0, highRatio: 0, peakConcentration: 1, breathScore: 0, isBreathLike: false };
+    count = Math.min(count | 0, samples ? samples.length : 0);
+    var N = count >= 256 ? 256 : count >= 128 ? 128 : count >= 64 ? 64 : 0;
+    sampleRate = sampleRate > 0 ? sampleRate : 44100;
+    if (!N) return out;
+    var T = fftTables(N), off = count - N, i, mean = 0, sq = 0;
+    for (i = 0; i < N; i++) mean += samples[off + i];
+    mean /= N;
+    for (i = 0; i < N; i++) { var v = samples[off + i] - mean; sq += v * v; }
+    // DC removed + Hann window, stored in bit-reversed order for the in-place FFT
+    for (i = 0; i < N; i++) { var ri = T.rev[i]; T.re[i] = (samples[off + ri] - mean) * T.win[ri]; T.im[i] = 0; }
+    out.rms = Math.sqrt(sq / N);
+    fftInPlace(T, N);
+    var binHz = sampleRate / N, nyq = sampleRate / 2, half = N / 2;
+    var hiTop = Math.min(7500, nyq * 0.95), p = new Float64Array(half + 1);
+    var lowMid = 0, sib = 0, k, f;
+    for (k = 1; k <= half; k++) {
+      p[k] = T.re[k] * T.re[k] + T.im[k] * T.im[k];
+      f = k * binHz;
+      if (f >= 120 && f <= 1800) lowMid += p[k];
+      else if (f >= 3000 && f <= hiTop) sib += p[k];
+    }
+    var tot = lowMid + sib + 1e-12;
+    out.lowMidRatio = lowMid / tot; out.highRatio = sib / tot;
+    // spectral flatness 150-3000 Hz
+    var logSum = 0, sum = 0, n = 0;
+    for (k = 1; k <= half; k++) {
+      f = k * binHz;
+      if (f < 150 || f > 3000) continue;
+      logSum += Math.log(p[k] + 1e-14); sum += p[k]; n++;
+    }
+    out.spectralFlatness = n > 1 && sum > 1e-12 ? Math.exp(logSum / n) / (sum / n) : 0;
+    // top-3 peak concentration 150-2600 Hz
+    var t1 = 0, t2 = 0, t3 = 0, bsum = 0;
+    for (k = 1; k <= half; k++) {
+      f = k * binHz;
+      if (f < 150 || f > 2600) continue;
+      var q = p[k]; bsum += q;
+      if (q > t1) { t3 = t2; t2 = t1; t1 = q; } else if (q > t2) { t3 = t2; t2 = q; } else if (q > t3) t3 = q;
+    }
+    out.peakConcentration = bsum > 1e-12 ? (t1 + t2 + t3) / bsum : 1;
+    var sLow = smoothstep(0.45, 0.8, out.lowMidRatio), sFlat = smoothstep(0.08, 0.35, out.spectralFlatness), sPeak = 1 - smoothstep(0.5, 0.9, out.peakConcentration);
+    out.breathScore = clamp01(sLow * 0.4 + sFlat * 0.3 + sPeak * 0.3) * (sLow > 0 && sFlat > 0 && sPeak > 0 ? 1 : 0.5);
+    out.isBreathLike = out.rms > 0.003 && out.lowMidRatio > 0.55 && out.spectralFlatness > 0.12 && out.peakConcentration < 0.75 && out.breathScore > 0.5;
+    return out;
+  }
+
   /* ---------- Breath controller ---------- */
   function createBreathController(opts) {
     opts = opts || {};
     ensureStyles();
     var host = opts.uiHost, held = false, spaceHeld = false, mic = null, micLevel = 0, micPending = false;
     var strength = 0, sustained = 0, done = false, destroyed = false, listening = true;
+    var micState = 'off', micError = '', noiseFloor = 0.01, liveLevel = 0, breathScore = 0;
+    var calibT = 0, calibSum = 0, calibN = 0, active = false, onsetT = 0, offT = 0;
     var bar = h('div', 'btp-end-ui', null, host);
     var btn = h('button', 'btp-blow', null, bar);
     btn.type = 'button';
@@ -289,27 +366,51 @@
       if (!mic) return;
       try { mic.stream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {}
       try { mic.ctx.close(); } catch (e) {}
-      mic = null; micLevel = 0;
+      mic = null; micLevel = 0; active = false; onsetT = offT = 0; breathScore = 0;
+      if (micState !== 'error') micState = 'off';
       micBtn.setAttribute('aria-pressed', 'false');
     }
+    function micFail(err) {
+      micPending = false;
+      try { console.warn('[BTP Ending] Mic failed:', err); } catch (x) {}
+      var reason = (err && (err.name || err.message)) || String(err || 'unknown');
+      micState = 'error'; micError = reason;
+      var msg = 'Mic unavailable (' + reason + ') \u2014 hold Space or button';
+      setNote(msg);
+      if (opts.onMicStatus) { try { opts.onMicStatus({ state: 'error', error: reason, message: msg }); } catch (x) {} }
+    }
+    function micStatus(state, msg) {
+      micState = state; micError = '';
+      setNote(msg);
+      if (opts.onMicStatus) { try { opts.onMicStatus({ state: state, error: '', message: msg }); } catch (x) {} }
+    }
     micBtn.addEventListener('click', function () {
-      if (mic) { stopMic(); setNote(''); return; }
+      if (mic) { stopMic(); micState = 'off'; micError = ''; setNote(''); return; }
       if (micPending) return; // a second quick click must not open a second stream
       micPending = true;
       try {
-        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error('unavailable');
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error('getUserMedia missing');
         var AC = window.AudioContext || window.webkitAudioContext;
-        if (!AC) throw new Error('no audio');
+        if (!AC) throw new Error('no AudioContext');
         navigator.mediaDevices.getUserMedia({ audio: true }).then(function (stream) {
           micPending = false;
           if (destroyed || !listening || mic) { stream.getTracks().forEach(function (t) { t.stop(); }); return; }
-          var c = new AC(), src = c.createMediaStreamSource(stream), an = c.createAnalyser();
-          an.fftSize = 1024; src.connect(an);
-          mic = { stream: stream, ctx: c, an: an, buf: new Float32Array(an.fftSize) };
-          micBtn.setAttribute('aria-pressed', 'true');
-          setNote('Blow softly toward the microphone');
-        }, function () { micPending = false; setNote('Microphone unavailable \u2014 hold the button instead'); });
-      } catch (e) { micPending = false; setNote('Microphone unavailable \u2014 hold the button instead'); }
+          try {
+            var c = new AC(), src = c.createMediaStreamSource(stream), an = c.createAnalyser();
+            if (c.state === 'suspended' && c.resume) c.resume().catch(function () {});
+            an.fftSize = 512; an.smoothingTimeConstant = 0; src.connect(an);
+            var hasFloat = typeof an.getFloatTimeDomainData === 'function';
+            mic = { stream: stream, ctx: c, an: an, rate: c.sampleRate || 44100, buf: new Float32Array(an.fftSize),
+              bytes: hasFloat ? null : new Uint8Array(an.fftSize), hasFloat: hasFloat };
+            calibT = calibSum = calibN = 0; active = false; onsetT = offT = 0;
+            micBtn.setAttribute('aria-pressed', 'true');
+            micStatus('calibrating', 'Calibrating mic...');
+          } catch (e2) {
+            try { stream.getTracks().forEach(function (t) { t.stop(); }); } catch (x) {}
+            micFail(e2);
+          }
+        }, micFail);
+      } catch (e) { micFail(e); }
     });
 
     var api = {
@@ -319,16 +420,51 @@
       update: function (dt) {
         if (destroyed) return;
         var target = (held || spaceHeld) ? 0.9 : 0;
+        var holdTarget = target, micTarget = 0;
         if (mic) {
+          var frame = null;
           try {
-            mic.an.getFloatTimeDomainData(mic.buf);
-            var sum = 0;
-            for (var i = 0; i < mic.buf.length; i++) sum += mic.buf[i] * mic.buf[i];
-            var rms = Math.sqrt(sum / mic.buf.length);
-            micLevel = clamp01((rms - 0.015) / 0.12);
-          } catch (e) { micLevel = 0; }
-          target = Math.max(target, micLevel);
+            if (mic.hasFloat) mic.an.getFloatTimeDomainData(mic.buf);
+            else {
+              mic.an.getByteTimeDomainData(mic.bytes);
+              for (var bi = 0; bi < mic.bytes.length; bi++) mic.buf[bi] = (mic.bytes[bi] - 128) / 128;
+            }
+            frame = analyzeBreathFrame(mic.buf, mic.buf.length, mic.rate);
+          } catch (e) { frame = null; }
+          if (frame) {
+            var rms = frame.rms;
+            breathScore = frame.breathScore;
+            if (micState === 'calibrating') {
+              calibT += dt; calibSum += rms; calibN++;
+              if (calibT >= 1.0) {
+                noiseFloor = calibN ? calibSum / calibN : 0.01;
+                micStatus('ready', 'Mic ready \u2014 blow gently');
+              }
+            } else {
+              var onsetThresh = Math.max(0.018, noiseFloor * 2.6 + 0.008), releaseThresh = onsetThresh * 0.62;
+              if (!active) {
+                // adapt the floor slowly while quiet so room hum changes don't trigger
+                if (rms < onsetThresh) noiseFloor += (rms - noiseFloor) * Math.min(1, dt * 0.5);
+                if (rms > onsetThresh && frame.isBreathLike) {
+                  onsetT += dt;
+                  if (onsetT >= 0.06) { active = true; offT = 0; }
+                } else onsetT = Math.max(0, onsetT - dt * 2);
+                micLevel += (clamp01(frame.isBreathLike ? (rms - noiseFloor) / 0.1 * 0.25 : 0) - micLevel) * Math.min(1, dt * 12);
+              } else {
+                if (rms < releaseThresh || !frame.isBreathLike) offT += dt; else offT = 0;
+                if (offT > 0.12) { active = false; onsetT = 0; offT = 0; }
+                var lvl = clamp01((rms - releaseThresh) / 0.12 + 0.3);
+                micLevel += (lvl - micLevel) * Math.min(1, dt * 10);
+              }
+              if (!active && micLevel < 0.01) micLevel = 0;
+              micTarget = active ? micLevel : 0;
+              target = Math.max(target, micTarget);
+            }
+          }
         }
+        var liveTarget = Math.max(holdTarget, mic && micState !== 'calibrating' ? micLevel : 0);
+        liveLevel += (liveTarget - liveLevel) * (1 - Math.exp(-dt * (liveTarget > liveLevel ? 14 : 6)));
+        if (liveLevel < 0.005) liveLevel = 0;
         var k = 1 - Math.exp(-dt * (target > strength ? 9 : 5));
         strength += (target - strength) * k;
         if (strength < 0.01) strength = 0;
@@ -336,7 +472,7 @@
           if (strength > 0.3) sustained += dt; else sustained = Math.max(0, sustained - dt * 0.6);
         }
         fill.style.width = (clamp01(done ? 1 : sustained / 1.15) * 100).toFixed(1) + '%';
-        if (opts.onStrength) opts.onStrength(strength);
+        if (opts.onStrength) opts.onStrength(strength, { liveLevel: liveLevel, micState: micState, micError: micError, noiseFloor: noiseFloor, breathScore: breathScore, sustainedSec: sustained });
         if (!done && sustained >= 1.15) { done = true; if (opts.onComplete) opts.onComplete(); }
       },
       destroy: function () {
@@ -449,6 +585,7 @@
     ENDING_IDS: ENDING_IDS, ENDING_META: ENDING_META, CREDITS: CREDITS, PALETTE: PALETTE, SERIF: SERIF, SANS: SANS,
     svgEl: svgEl, cubicBezier2D: cubicBezier2D, clamp01: clamp01, smoothstep: smoothstep, lerp: lerp,
     prefersReducedMotion: prefersReducedMotion, createBird: createBird, createAudio: createAudio,
+    analyzeBreathFrame: analyzeBreathFrame,
     createBreathController: createBreathController, createCreditsRunner: createCreditsRunner,
     showChoice: showChoice, clearChoice: clearChoice, ensureStyles: ensureStyles, isOtherControl: isOtherControl
   };

@@ -447,3 +447,101 @@ test("IV. The Weight of Smoke: a train pushed past the stovepipe is cued back le
   const short = play(3, [tap("mirror"), a("train", 0.2)]);
   assert.deepEqual(E.nextCue(3, short.s, short.d), ["train", "right"]);
 });
+
+const W0 = [a("nest"), a("catch"), a("door"), place("bird")];
+const W1 = [a("apple", 0.4), a("mirror", E.mirrorAt("gutter")), a("mirror", E.mirrorAt("stop")), a("apple")];
+const W2 = [a("collar"), a("valve"), place("shard"), a("aim", 0.8), a("ice")];
+const W3 = [tap("mirror"), a("train", E.TRAIN_ALIGN), tap("hatch"), tap("mirror"), tap("mirror"), place("bird")];
+
+test("III -> IV: the page turns only once Flame and Frost is solved, and stays turnable", () => {
+  const states = E.meta.map((_, i) => E.initial(i as E.Level));
+  states[0] = play(0, W0).s;
+  states[1] = play(1, W1).s;
+  states[2] = play(2, W2.slice(0, -1)).s;
+  assert.equal(E.unlocked(states, 3), false, "cracked but unsolved: IV stays locked");
+  states[2] = play(2, W2).s;
+  assert.equal(E.unlocked(states, 3), true);
+  for (const act of [a("collar", 0), a("valve", 0), a("aim", 0), a("ice", 0)]) {
+    states[2] = E.reduce(2, states[2], act).state as any;
+    assert.equal(E.unlocked(states, 3), true, "no refreeze or relock after solving");
+  }
+});
+
+test("IV: a premature dove grab changes nothing; the dove lights the grate only once the coal is there", () => {
+  for (const early of [[], [tap("mirror")], [tap("mirror"), a("train", E.TRAIN_ALIGN), tap("hatch")]]) {
+    const r = play(3, [...early, place("bird")]);
+    assert.equal(r.s.lit, false);
+    assert.equal(r.d.solved, false);
+  }
+  assert.equal(play(3, [a("bird")]).s.lit, false);
+  const done = play(3, W3);
+  assert.equal(done.s.lit, true);
+  const states = E.meta.map((_, i) => E.initial(i as E.Level));
+  states[2] = play(2, W2).s;
+  states[3] = done.s;
+  assert.equal(E.unlocked(states, 4), true);
+  states[3] = play(3, W3.slice(0, -1)).s;
+  assert.equal(E.unlocked(states, 4), false);
+});
+
+test("II -> III: the carried mirror shard measurably boosts Flame and Frost's heat (vs II skipped)", () => {
+  const steps = [a("collar"), a("valve", 0.5), place("shard"), a("aim", 0.8)];
+  const run = (hasShard: boolean) => {
+    let s = E.initial(2, hasShard);
+    for (const act of steps) s = E.reduce(2, s, act).state;
+    return { s: s as any, d: E.derive(2, s) as any };
+  };
+  const skipped = run(false);
+  const carried = run(true);
+  assert.equal(skipped.d.shardBonus, false);
+  assert.equal(carried.d.shardBonus, true);
+  assert.ok(carried.d.heat > skipped.d.heat, "carrying the shard raises the heat");
+  assert.ok(carried.d.frost < skipped.d.frost, "and melts more frost");
+  assert.equal(skipped.d.loose, false, "half a valve is not enough without the keepsake");
+  assert.equal(carried.d.loose, true, "with the keepsake the ice lets go at half a valve");
+  // The pipe alone never frees the ice, keepsake or not: the shard must still be placed and aimed.
+  let pipeOnly = E.initial(2, true);
+  for (const act of [a("collar"), a("valve")]) pipeOnly = E.reduce(2, pipeOnly, act).state;
+  assert.equal((E.derive(2, pipeOnly) as any).loose, false);
+  // Progression wires it: the shard is carried only once spread II is solved, and parity holds.
+  const states = E.meta.map((_, i) => E.initial(i as E.Level));
+  assert.equal((E.withKeepsake(states, 2) as any).shardCarried, false);
+  states[1] = play(1, W1).s;
+  const arrived = E.withKeepsake(states, 2) as any;
+  assert.equal(arrived.shardCarried, true);
+  assert.deepEqual(arrived, R.withKeepsake(states, 2));
+  assert.deepEqual(E.derive(2, carried.s), R.derive(2, carried.s));
+  assert.equal(E.withKeepsake(states, 0), states[0]);
+});
+
+test("I-V keepsake carry-through: pipeWarmth, emberBonus and doveBonus match the reference engine", () => {
+  for (const engine of [E, R] as any[]) {
+    const warm = (has: boolean) => {
+      let s = engine.initial(2, has);
+      for (const act of [a("collar"), a("valve")]) s = engine.reduce(2, s, act).state;
+      return engine.derive(2, s);
+    };
+    assert.equal(warm(false).pipeWarmth, 0);
+    assert.ok(warm(true).pipeWarmth > 0);
+    assert.ok(warm(true).heat > warm(false).heat);
+    assert.equal(warm(true).loose, false, "pipe alone still cannot solve III");
+    assert.equal(engine.derive(3, engine.initial(3, true)).emberBonus, true);
+    assert.equal(engine.derive(3, engine.initial(3)).emberBonus, false);
+    const dove = engine.derive(4, engine.initial(4, true));
+    assert.equal(dove.doveBonus, true);
+    assert.ok(dove.zenithHalf > engine.derive(4, engine.initial(4)).zenithHalf);
+  }
+  for (const l of [2, 3, 4] as E.Level[]) {
+    for (const has of [false, true]) assert.deepEqual(E.initial(l, has), R.initial(l, has));
+  }
+  for (const k of ["ZENITH_AT", "ZENITH_HALF", "DOVE_ZENITH_BONUS"]) assert.equal((E as any)[k], R[k]);
+  const mine = E.meta.map((_, i) => E.initial(i as E.Level));
+  const theirs = E.meta.map((_, i) => R.initial(i));
+  mine[2] = theirs[2] = play(2, [a("collar"), a("valve"), place("shard"), a("aim", 0.8), a("ice")]).s;
+  assert.equal((E.withKeepsake(mine, 3) as any).emberCarried, true);
+  assert.deepEqual(E.withKeepsake(mine, 3), R.withKeepsake(theirs, 3));
+  const smoke = [tap("mirror"), a("train", E.TRAIN_ALIGN), tap("hatch"), tap("mirror"), tap("mirror"), place("bird")];
+  mine[3] = theirs[3] = play(3, smoke).s;
+  assert.equal((E.withKeepsake(mine, 4) as any).doveCarried, true);
+  assert.deepEqual(E.withKeepsake(mine, 4), R.withKeepsake(theirs, 4));
+});

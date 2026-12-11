@@ -614,7 +614,7 @@ export class BtpSmoke extends BtpViewBase implements BtpSpreadView {
     if (!s.lit && s.coal === "grate") {
       out.push({
         key: "bird", id: "bird", kind: "carry", grab: this.dove.tr.getWorldPosition().add(f.normal.uniformScale(1.4 * S)),
-        radiusCm: 2.2 * S, value: 0, target: this.grateWorld(f),
+        radiusCm: 3.2 * S, value: 0, target: this.grateWorld(f),
       });
     }
     return out;

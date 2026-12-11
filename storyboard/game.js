@@ -97,10 +97,39 @@
     turn: [[360, 0, .38, 'sine', .08, 150], [196, .1, .42, 'triangle', .06, 90, 700]]
   };
 
-  function sound(name) {
+  // Spatial prop SFX: [x -1..1 left->right page, y height, z depth]. Music stays a plain stereo bed (BTPAudio).
+  const PROP_POS = {
+    cage: [-.6, .1, .2], egg: [-.3, 0, .3], mirror: [.5, .3, -.2], valve: [-.5, -.1, .1], ember: [-.2, -.2, .3],
+    train: [.7, -.1, .4], dove: [.3, .8, -.3], sun: [.6, .9, -.5], moon: [-.6, .9, -.5], turn: [0, 0, 0]
+  };
+  const propPos = id => PROP_POS[id] || (typeof id === 'string' && PROP_POS[id.split(/[-_:]/)[0]]) || null;
+  function spatialOut(pos) {
+    if (!pos) return master;
+    const [x, y, z] = [Math.max(-1, Math.min(1, +pos[0] || 0)), +pos[1] || 0, +pos[2] || 0];
+    try {
+      if (audio.createPanner) {
+        const p = audio.createPanner();
+        p.panningModel = 'HRTF'; p.distanceModel = 'inverse';
+        p.refDistance = 1; p.rolloffFactor = 1;
+        if (p.positionX) { p.positionX.value = x * 2; p.positionY.value = y * 2; p.positionZ.value = -1 - z; }
+        else p.setPosition(x * 2, y * 2, -1 - z);
+        p.connect(master);
+        return p;
+      }
+      if (audio.createStereoPanner) {
+        const p = audio.createStereoPanner(); p.pan.value = x; p.connect(master); return p;
+      }
+    } catch (e) { /* fall back to unpanned */ }
+    return master;
+  }
+
+  function sound(name, pos) {
     // 'solved' is voiced by the adaptive score (BTPAudio.syncState); playing it here would double the chime.
     if (name === 'solved' && scoreLive()) return;
     if (muted || !audio || audio.state !== 'running' || !notes[name]) return;
+    const out = spatialOut(pos);
+    const ownsOut = out !== master;
+    if (ownsOut) setTimeout(() => { try { out.disconnect(); } catch (e) { /* noop */ } }, 2500);
     for (const [frequency, delay, duration, waveform, volume, end, cutoff] of notes[name]) {
       const t = audio.currentTime + delay;
       const voice = audio.createOscillator();
@@ -117,9 +146,9 @@
         const filter = audio.createBiquadFilter();
         filter.type = 'lowpass';
         filter.frequency.value = cutoff;
-        gain.connect(filter).connect(master);
+        gain.connect(filter).connect(out);
         chain.push(filter);
-      } else gain.connect(master);
+      } else gain.connect(out);
       voice.onended = () => chain.forEach(node => node.disconnect());
       voice.start(t);
       voice.stop(t + duration + .05);
@@ -223,6 +252,7 @@
     byId('status').textContent = bookComplete ? 'Book complete' : 'Spread complete';
     syncChapterList();
     sound('solved');
+    window.BtpWow && window.BtpWow.trigger(level);
     if (bookComplete) window.dispatchEvent(new CustomEvent('btp:book-complete', { detail: { level, states } }));
   }
 
@@ -247,12 +277,12 @@
     if (heard) {
       if (heard === 'unlock') latchAt = now;
       if (heard === 'beat') latchAt = now;
-      sound(heard === 'beat' ? 'click' : heard);
+      sound(heard === 'beat' ? 'click' : heard, propPos(action.id));
     }
     const blocked = engine.blocked(level, state, derived, action);
     if (blocked && now - nudgeAt > 320) {
       nudgeAt = now;
-      sound('blocked');
+      sound('blocked', propPos(action.id));
     }
     if (blocked && !missed) { missed = true; misses += 1; }
     if (changed && beatCount(derived) > beatCount(previous)) { misses = 0; hideWhisper(); }
@@ -338,6 +368,7 @@
 
   function load(index, reset = false, focusHeading = false) {
     window.dispatchEvent(new CustomEvent('btp:book-reset'));
+    window.BtpWow && window.BtpWow.clear();
     releaseCapture();
     book.classList.remove('grabbing');
     drag = null;
@@ -350,6 +381,8 @@
       failStates[index] = F.initialFailState();
       if (index === 2) tilt = 0;
     }
+    // Spread III arrives with spread II's mirror shard (once II is solved): its sunlight boosts the heat.
+    states[index] = engine.withKeepsake(states, index);
     byId('fail-card').hidden = !failStates[index].failed;
     state = states[index];
     derived = engine.derive(level, state);
@@ -434,7 +467,7 @@
     drag.point = point;
     if (['door', 'hatch', 'twist', 'train', 'nest', 'catch'].includes(drag.id) && performance.now() - lastCreak > 700) {
       lastCreak = performance.now();
-      sound('creak');
+      sound('creak', propPos(drag.id));
     }
     if (drag.axis === 'free') {
       queuePaint();
@@ -531,7 +564,7 @@
   });
   byId('next').addEventListener('click', () => {
     if (!derived.solved) return;
-    sound('turn');
+    sound('turn', PROP_POS.turn);
     if (level < LAST) {
       const from = level;
       load(level + 1, false, true);

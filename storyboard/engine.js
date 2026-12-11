@@ -9,6 +9,21 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, function rules() {
   'use strict';
 
+  // Spread II -> III keepsake payoff (BtpShardPayoff.ts). Resolved from shard-payoff.js: require() under
+  // node, window.BTPShardPayoff in the browser when its <script> is loaded first. If neither is
+  // available (e.g. Tests/reference/engine.cjs, a verbatim copy living elsewhere) the identical
+  // constants below are used; Tests/BtpShardPayoff.test.ts locks all of them together.
+  const payoff = (function resolvePayoff() {
+    try { if (typeof require === 'function') return require('./shard-payoff.js'); } catch (e) { /* fall through */ }
+    const g = typeof globalThis !== 'undefined' ? globalThis : {};
+    if (g.BTPShardPayoff) return g.BTPShardPayoff;
+    const bonus = (has) => has
+      ? { initialMelt: 0.12, freezeStartOffset: 0.15, heatMultiplier: 1.25, active: true }
+      : { initialMelt: 0, freezeStartOffset: 0, heatMultiplier: 1, active: false };
+    return { computeShardElementsBonus: bonus, applyShardHeat: (d, has) => d * bonus(has).heatMultiplier };
+  })();
+  const { applyShardHeat, computeShardElementsBonus } = payoff;
+
 
                                         
 
@@ -168,6 +183,14 @@
   const pipeShare = 0.55;
   const beamShare = 0.45;
   const aimTarget = 0.8;
+  /** Spread II -> III: the carried shard also warms the pipe a little (never enough to free the ice
+   *  alone: pipe + warmth tops out at 0.6, below iceLoose). */
+  const pipeWarmthShare = 0.05;
+  /** Spread V: the sun's zenith is the middle of the day; harmony holds within this half-width,
+   *  widened slightly by the carried dove (IV -> V keepsake). */
+  const ZENITH_AT = 0.5;
+  const ZENITH_HALF = 0.1;
+  const DOVE_ZENITH_BONUS = 0.04;
   /** The gilded mirror's three stops, in the order one tap each turns it. */
   const GRAVITY_NORMAL = 0;
   const GRAVITY_WEIGHTLESS = 0.5;
@@ -191,18 +214,20 @@
   /** How much of the flame the mirror shard throws onto the ice at a given angle. */
   const beamAt = (aim        )         => clamp(1 - Math.max(0, Math.abs(aim - aimTarget) - 0.1) / 0.2);
 
-  function initial(level       )              {
+  /** A spread's starting state. `hasKeepsake`: the spread arrives with the previous spread's keepsake (III: mirror shard,
+   *  IV: ember, V: dove). */
+  function initial(level       , hasKeepsake = false)              {
     switch (level) {
       case 0:
         return { nest: 0, unlocked: false, door: 0, bird: "caged" }              ;
       case 1:
         return { apple: 0, mirror: 0, stop: false, bird: "gutter" }                   ;
       case 2:
-        return { collar: 0, valve: 0, shard: "gutter", aim: 0.3, ice: false, icePull: 0 }                 ;
+        return { collar: 0, valve: 0, shard: "gutter", aim: 0.3, ice: false, icePull: 0, shardCarried: hasKeepsake }                 ;
       case 3:
-        return { gravity: GRAVITY_NORMAL, trainX: 0, hatch: false, coal: "wagon", lit: false }              ;
+        return { gravity: GRAVITY_NORMAL, trainX: 0, hatch: false, coal: "wagon", lit: false, emberCarried: hasKeepsake }              ;
       default:
-        return { time: 0.5, wedge: "hidden", lamp: false }             ;
+        return { time: 0.5, wedge: "hidden", lamp: false, doveCarried: hasKeepsake }             ;
     }
   }
 
@@ -292,7 +317,11 @@
         const pipe = exposed ? pipeShare * s.valve : 0;
         const placed = s.shard === "placed";
         const beam = placed ? beamAt(s.aim) : 0;
-        const heat = clamp(pipe + beamShare * beam);
+        // The carried shard (II's keepsake) throws warm sunlight with the fire: its beam carries more
+        // heat (applyShardHeat), so less valve or a rougher aim lets the ice go. The pipe alone never does.
+        const shardBonus = s.shardCarried === true;
+        const pipeWarmth = shardBonus && exposed ? pipeWarmthShare * s.valve : 0;
+        const heat = clamp(pipe + pipeWarmth + applyShardHeat(beamShare * beam, shardBonus));
         const loose = heat >= iceLoose;
         const d                  = {
           exposed,
@@ -300,12 +329,14 @@
           pipe,
           beam,
           heat,
-          frost: s.ice ? 0 : 1 - 0.73 * heat,
+          frost: s.ice ? 0 : Math.max(0, 1 - 0.73 * heat - computeShardElementsBonus(shardBonus).initialMelt),
           fire: s.ice ? 0 : Math.max(0.05, 1 - 0.28 * s.collar - 0.62 * heat),
           crack: clamp((heat - 0.12) / 0.68),
           loose,
           beats: [exposed, placed, beam >= 0.5, loose || s.ice],
           solved: s.ice,
+          shardBonus,
+          pipeWarmth,
         };
         return d;
       }
@@ -319,6 +350,7 @@
           trainFree: weightless && !s.hatch && s.coal === "wagon",
           mirrorLocked: s.coal === "grate",
           held: s.lit,
+          emberBonus: s.emberCarried === true,
           beats: [hatchAligned(s.trainX) || s.hatch || s.coal !== "wagon", s.hatch || s.coal !== "wagon", s.coal === "grate", s.lit],
           solved: s.lit,
         };
@@ -332,12 +364,17 @@
         const gatesOpen = nightOpen && dayOpen;
         // The Empire of Light: a lamp lit at night is ordinary; lit under a daylight sky it is impossible.
         const empire = s.lamp && s.time <= 0.5;
+        const doveBonus = s.doveCarried === true;
+        const zenithHalf = ZENITH_HALF + (doveBonus ? DOVE_ZENITH_BONUS : 0);
         const d              = {
           nightOpen,
           dayOpen,
           gatesOpen,
           empire,
           wedgeVisible: s.time >= nightHour && s.wedge === "hidden",
+          doveBonus,
+          zenithHalf,
+          zenithHarmony: Math.abs(s.time - ZENITH_AT) <= zenithHalf,
           beats: [s.wedge !== "hidden", wedged, gatesOpen, s.lamp],
           solved: gatesOpen && s.lamp,
         };
@@ -608,6 +645,19 @@
     return level === 0 || derive((level - 1)         , states[level - 1]).solved;
   }
 
+  /**
+   * Spread `level`'s state with the keepsake it arrives with applied: III carries II's mirror shard,
+   * IV carries III's ember, V carries IV's dove, each once the previous spread is solved (a skipped
+   * spread gives no bonus). Returns the same object when nothing changes.
+   */
+  function withKeepsake(states               , level       )              {
+    const s = states[level];
+    if (level < 2 || !s) return s;
+    const has = !!states[level - 1] && derive((level - 1)         , states[level - 1]).solved;
+    const k = level === 2 ? "shardCarried" : level === 3 ? "emberCarried" : "doveCarried";
+    return s[k] === has ? s : ({ ...s, [k]: has });
+  }
+
   /** The keepsake a spread arrives with (the previous spread's). */
   function carried(level       )                         {
     return level === 0 ? null : meta[level - 1].keepsake;
@@ -801,5 +851,5 @@
   }
 
 
-  return { TRAIN_SNAPS, clamp, meta, APPLE_STOP, MIRROR_SIGHTS, MIRROR_WITHIN, mirrorAt, mirrorSight, GRAVITY_NORMAL, GRAVITY_WEIGHTLESS, GRAVITY_REVERSED, nextGravity, nearestGravity, otherSide, gravityName, TRAIN_ALIGN, ALIGN_HALF, hatchAligned, beamAt, initial, derive, reduce, solvedAll, unlocked, carried, dropAccepted, actionTakes, blocked, soundFor, stepHint, nextCue };
+  return { TRAIN_SNAPS, clamp, meta, APPLE_STOP, MIRROR_SIGHTS, MIRROR_WITHIN, mirrorAt, mirrorSight, GRAVITY_NORMAL, GRAVITY_WEIGHTLESS, GRAVITY_REVERSED, nextGravity, nearestGravity, otherSide, gravityName, TRAIN_ALIGN, ALIGN_HALF, ZENITH_AT, ZENITH_HALF, DOVE_ZENITH_BONUS, hatchAligned, beamAt, initial, derive, reduce, solvedAll, unlocked, withKeepsake, carried, dropAccepted, actionTakes, blocked, soundFor, stepHint, nextCue };
 });

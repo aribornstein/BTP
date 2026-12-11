@@ -32,6 +32,8 @@ interface Piece {
   spec: DioramaLayerSpec;
   /** Fades with reveal rather than staying lit. */
   mask: boolean;
+  /** Mask shows an inpainted clean-plate texture (white-tinted) rather than a flat tint. */
+  plate?: boolean;
 }
 
 /** Load the shared textured additive page material (a clone), optionally with a texture. */
@@ -44,6 +46,32 @@ function texturedMaterial(tex: (() => Asset | null) | undefined): Material | nul
       if (t) m.mainPass.baseTex = t as Texture;
     }
     return m;
+  } catch (e) {
+    return null;
+  }
+}
+
+/** Unit quad (same orientation as unitQuad) whose UVs cover the given fractions of the page art. */
+function cropQuad(u0: number, u1: number, v0: number, v1: number): RenderMesh | null {
+  try {
+    const b = new MeshBuilder([
+      { name: "position", components: 3 },
+      { name: "normal", components: 3, normalized: true },
+      { name: "texture0", components: 2 },
+    ]);
+    b.topology = MeshTopology.Triangles;
+    b.indexType = MeshIndexType.UInt16;
+    const tv0 = 1 - v0;
+    const tv1 = 1 - v1;
+    b.appendVerticesInterleaved([
+      -0.5, 0, -0.5, 0, 1, 0, u0, tv0,
+      0.5, 0, -0.5, 0, 1, 0, u1, tv0,
+      0.5, 0, 0.5, 0, 1, 0, u1, tv1,
+      -0.5, 0, 0.5, 0, 1, 0, u0, tv1,
+    ]);
+    b.appendIndices([0, 2, 1, 0, 3, 2]);
+    b.updateMesh();
+    return b.getMesh();
   } catch (e) {
     return null;
   }
@@ -87,14 +115,27 @@ export class PaperTheatreStage {
     this.layers.push({ tr: obj.getTransform(), mat: mat, spec: spec, mask: false });
   }
 
-  /** Paper cut to the page's tone, laid over a painted figure; fades out as its 3D version rises. */
-  addCutoutMask(name: string, bookX: number, bookY: number, widthFrac: number, heightFrac: number, tint: vec4 = PALETTE.GESSO): void {
-    const mat = this.track(glowMaterial(this.glowBase, dim(tint, 0.6)));
-    const obj = meshObject(name, this.root, unitQuad(), mat);
+  /**
+   * Paper cut to the page's tone, laid over a painted figure; fades out as its 3D version rises.
+   * Optional `cleanPlateTex`: an inpainted full-page plate (see Tools/inpaint-cutouts.py); when it
+   * loads, the mask shows that plate's matching region instead of a flat tint. Omit for old behaviour.
+   */
+  addCutoutMask(name: string, bookX: number, bookY: number, widthFrac: number, heightFrac: number, tint: vec4 = PALETTE.GESSO, cleanPlateTex?: () => Asset | null): void {
+    let plate: Material | null = null;
+    if (cleanPlateTex) plate = texturedMaterial(cleanPlateTex);
+    if (plate && !plate.mainPass.baseTex) plate = null;
+    const mat = this.track(plate ? plate : glowMaterial(this.glowBase, dim(tint, 0.6)));
+    let mesh = unitQuad();
+    if (plate) {
+      const m = cropQuad(bookX / BOOK_W - widthFrac / 2, bookX / BOOK_W + widthFrac / 2, bookY / BOOK_H - heightFrac / 2, bookY / BOOK_H + heightFrac / 2);
+      if (m) mesh = m;
+    }
+    const obj = meshObject(name, this.root, mesh, mat);
     this.layers.push({
       tr: obj.getTransform(),
       mat: mat,
       mask: true,
+      plate: !!plate,
       spec: { name: name, depthCm: -0.05, widthFrac: widthFrac, heightFrac: heightFrac, offsetX: bookX / BOOK_W - 0.5, offsetY: bookY / BOOK_H - 0.5, tint: tint, parallaxGain: 0 },
     });
   }
@@ -167,7 +208,8 @@ export class PaperTheatreStage {
         p.tr.setWorldPosition(at);
         p.tr.setWorldRotation(frame.flatRot);
         p.tr.setWorldScale(new vec3(frame.across.length * s.widthFrac, 1, frame.down.length * s.heightFrac));
-        setGlow(p.mat, dim(s.tint, 0.6 * k));
+        const mk = 0.6 * k;
+        setGlow(p.mat, p.plate ? new vec4(mk, mk, mk, 1) : dim(s.tint, mk));
         continue;
       }
       this.pose(frame, p, tiltX, tiltY, rot, 1);

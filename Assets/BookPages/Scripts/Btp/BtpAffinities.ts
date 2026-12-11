@@ -243,7 +243,7 @@ export class BtpAffinities extends BtpViewBase implements BtpSpreadView {
     ]);
     // Daylight inside the cage, and paper over the painted cage so the 3D one is not doubled.
     this.stage.addSkyPortal("CagePortal", LEFT_CAGE_X / 900 - 0.5, 0.03, 0.16, 0.34, 1.5);
-    this.stage.addCutoutMask("CageCutout", LEFT_CAGE_X, ROW_Y, 0.2, 0.42);
+    this.stage.addCutoutMask("CageCutout", LEFT_CAGE_X, ROW_Y, 0.2, 0.42, undefined, () => { try { return requireAsset("../../Textures/Cutouts/BtpAffinitiesClean.png") as Asset; } catch (e) { return null; } });
     // Without it, the rooms are drawn in lines of light.
     const ivoryMat = this.glow(dim(IVORY, 0.34));
     for (let page = 0; page < 2 && !this.artTr; page++) {

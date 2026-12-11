@@ -65,6 +65,14 @@
     s.sparks = [];
     for (var i = 0; i < 7; i++) s.sparks.push(el('circle', { cx: -88 + i * 6, cy: -50 + (i % 3 - 1) * 1.4, r: 1.4, fill: '#ffe3a0' }, pipe));
 
+    // diegetic breath wisp: layered smoke curling from the bowl rim, driven by liveLevel
+    s.wispGlow = el('ellipse', { cx: -70, cy: -52, rx: 34, ry: 9, fill: P.ember, opacity: 0, filter: 'url(#pp-blur)' }, pipe);
+    s.wisps = [];
+    [{ c: '#c9d6e4', w: 5.5 }, { c: P.smoke, w: 3.6 }, { c: '#ffffff', w: 2 }].forEach(function (cfg, i) {
+      s.wisps.push({ p: el('path', { d: '', fill: 'none', stroke: cfg.c, 'stroke-width': cfg.w, 'stroke-linecap': 'round', 'stroke-opacity': 0, filter: i === 0 ? 'url(#pp-blur)' : null }, pipe), ph: i * 2.1, off: (i - 1) * 9 });
+    });
+    s.live = 0;
+
     s.caption = el('text', { x: PX - 10, y: PY + 112, 'text-anchor': 'middle', 'font-family': 'Snell Roundhand, "Apple Chancery", "Lucida Calligraphy", "URW Chancery L", cursive, ' + S.SERIF,
       'font-style': 'italic', 'font-size': 34, fill: P.bowler, opacity: 0 }, root);
     s.caption.textContent = 'Ceci n\u2019est pas une pipe.';
@@ -166,7 +174,7 @@
         s.phase = 1;
         s.breath = S.createBreathController({
           uiHost: ctx.uiHost,
-          onStrength: function (v) { s.strength = v; },
+          onStrength: function (v, info) { s.strength = v; s.liveTarget = info && info.liveLevel != null ? info.liveLevel : v; },
           onComplete: function () { finish(ctx); }
         });
         ctx.setStatus('Hold the button or Space, or use the microphone, and blow across the bowl.');
@@ -184,6 +192,24 @@
       s.sparks.forEach(function (c, i) {
         c.setAttribute('opacity', S.clamp01(s.ember * (0.5 + 0.5 * Math.sin(t * 7 + i * 1.9))).toFixed(2));
       });
+
+      // bowl wisp: instant visual feedback from the live breath level
+      var liveT = s.phase === 1 ? (s.liveTarget != null ? s.liveTarget : str) : (s.phase === 2 ? 0.3 : 0);
+      s.live += (liveT - s.live) * (1 - Math.exp(-dt * 10));
+      var idleOn = arrived && s.phase < 2 ? 1 : (s.phase === 2 ? 1 : 0);
+      var shimmer = red ? 0.5 : 0.5 + 0.5 * Math.sin(t * 1.7);
+      var lv = S.clamp01(s.live), amb = 0.1 + 0.07 * shimmer;
+      var wl = Math.max(lv, amb * idleOn);
+      var hgt = 14 + wl * 78, amp = red ? 2 + lv * 4 : 3 + wl * 15;
+      s.wisps.forEach(function (w, i) {
+        var sw = red ? 0 : Math.sin(t * (1.5 + i * 0.4) + w.ph) * amp, sw2 = red ? 0 : Math.cos(t * (1.1 + i * 0.3) + w.ph) * amp;
+        var x0 = -70 + w.off * 0.5, y0 = -52, hh = hgt * (1 - i * 0.15);
+        w.p.setAttribute('d', 'M' + x0.toFixed(1) + ' ' + y0 + ' C' + (x0 + sw).toFixed(1) + ' ' + (y0 - hh * 0.35).toFixed(1) + ' ' + (x0 - sw2).toFixed(1) + ' ' + (y0 - hh * 0.65).toFixed(1) + ' ' + (x0 + sw * 0.8 + w.off * 0.4).toFixed(1) + ' ' + (y0 - hh).toFixed(1));
+        w.p.setAttribute('stroke-opacity', (idleOn * S.clamp01((0.12 + wl * 0.75) * (1 - i * 0.18))).toFixed(3));
+      });
+      s.wispGlow.setAttribute('opacity', (idleOn * S.clamp01(0.1 + lv * 0.7 + (red ? 0 : shimmer * 0.06))).toFixed(3));
+      s.wispGlow.setAttribute('rx', (30 + lv * 14).toFixed(1));
+      s.bed.setAttribute('opacity', S.clamp01(0.45 + s.ember * 0.55 + fl + lv * 0.25).toFixed(3));
 
       // emission
       if (s.phase === 1 && str > 0.12) {

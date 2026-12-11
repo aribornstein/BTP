@@ -19,6 +19,8 @@ import type { BtpDragView, BtpHandle, BtpSpreadView } from "./BtpSpreadTypes";
 import { BtpViewBase, Piece, findChild, lerp } from "./BtpViewBase";
 import { PaperTheatreStage } from "./BtpDiorama";
 import { PALETTE } from "./BtpLightRig";
+import { attachFlameFrostAssets, loadMovingProps } from "./BtpElementsAssets";
+import type { MovingPropDef } from "./BtpElementsAssets";
 import { FRAME_H, FRAME_W, FlameFrost3D, makeLayout } from "../FlameFrost/FlameFrost3D";
 
 /** After the frame or the state changes, the props' height is re-measured every TOP_EVERY_S for TOP_SETTLE_S. */
@@ -80,6 +82,13 @@ export class BtpElements extends BtpViewBase implements BtpSpreadView {
   private atlas: Texture | null = null;
   private shardPrefab: ObjectPrefab | null = null;
   private shard!: Piece;
+  /** GLB props that follow the baluster, valve and ice (empty if their GLBs are missing). */
+  private movers: { key: MovingPropDef["key"]; piece: Piece; scale: number }[] = [];
+  private moverDefs: MovingPropDef[] = [];
+  private glintMat: Material | null = null;
+  private glintTr!: Transform;
+  private sunBeamMat: Material | null = null;
+  private sunBeamTr!: Transform;
   private inBeamTr!: Transform;
   private outBeamTr!: Transform;
   private inBeamMat: Material | null = null;
@@ -117,6 +126,7 @@ export class BtpElements extends BtpViewBase implements BtpSpreadView {
     super(parent, glowBase, "BtpElements");
     this.glowSrc = glowBase;
     this.shardPrefab = this.loadPrefab(() => requireAsset("../../3D_assets_2-4/3 - Flame and Frost/refracting-shard.glb"));
+    this.moverDefs = loadMovingProps();
   }
 
   // ------------------------------------------------------------------ build
@@ -154,8 +164,19 @@ export class BtpElements extends BtpViewBase implements BtpSpreadView {
     this.wireTr = meshObject("CollarWire", this.root, unitCylinder(), this.wireMat).getTransform();
     this.emberMat = this.glow(dim(WARM, 0));
     this.emberTr = meshObject("EmberInShard", this.root, unitSphere(), this.emberMat).getTransform();
+    // Keepsake payoff (II -> III): a glint on the carried shard and a soft sunlit beam toward the ice ridge.
+    this.glintMat = this.glow(dim(WARM, 0));
+    this.glintTr = meshObject("ShardKeepsakeGlint", this.root, unitSphere(), this.glintMat).getTransform();
+    this.sunBeamMat = this.glow(dim(WARM, 0));
+    this.sunBeamTr = meshObject("ShardKeepsakeSunbeam", this.root, unitBox(), this.sunBeamMat).getTransform();
     this.shard = this.piece("MirrorShard", this.root, 0.5);
     this.joProp(this.shardPrefab, this.shard.obj, 0.8);
+    for (const def of this.moverDefs) {
+      if (!def.prefab) continue;
+      const piece = this.piece(def.name, this.root, 0.4);
+      if (this.joProp(def.prefab, piece.obj, def.floor)) this.movers.push({ key: def.key, piece, scale: def.scale });
+      else piece.obj.destroy();
+    }
   }
 
   /** Paper-theatre staging: sea/sky horizon, balustrade, fire/ice wings, cutouts over the painted women. */
@@ -175,8 +196,8 @@ export class BtpElements extends BtpViewBase implements BtpSpreadView {
     st.addLayer({ name: "WingFrost", depthCm: 1.5, widthFrac: 0.12, heightFrac: 0.7, offsetX: -0.43, offsetY: 0.1, tint: FROST_TINT, alpha: A, texLoader: frost });
     st.addLayer({ name: "WingFlame", depthCm: 1.5, widthFrac: 0.12, heightFrac: 0.7, offsetX: 0.43, offsetY: 0.1, tint: WARM, alpha: A, texLoader: flame });
     // Paper laid over the painted women; fades out as the 3D pair rises (no double figures).
-    st.addCutoutMask("CutFrostWoman", 285, 330, 0.2, 0.62);
-    st.addCutoutMask("CutFlameWoman", 640, 330, 0.2, 0.62);
+    st.addCutoutMask("CutFrostWoman", 285, 330, 0.2, 0.62, undefined, () => { try { return requireAsset("../../Textures/Cutouts/BtpFlameFrostClean.png") as Asset; } catch (e) { return null; } });
+    st.addCutoutMask("CutFlameWoman", 640, 330, 0.2, 0.62, undefined, () => { try { return requireAsset("../../Textures/Cutouts/BtpFlameFrostClean.png") as Asset; } catch (e) { return null; } });
     this.stage = st;
   }
 
@@ -208,6 +229,7 @@ export class BtpElements extends BtpViewBase implements BtpSpreadView {
     this.wheelT = tr("ValveWheel");
     this.iceT = tr("Ice3D");
     this.iceRest = this.iceT ? this.iceT.getLocalPosition() : vec3.zero();
+    attachFlameFrostAssets(this.pose3d); // optional GLB dressing; procedural stays if any fails
   }
 
   reset(): void {
@@ -482,7 +504,9 @@ export class BtpElements extends BtpViewBase implements BtpSpreadView {
     }
     this.layoutSwap(f, s, d, J, dt);
     this.layoutShard(f, s, d, drag, J, snap ? 1 : k);
+    this.layoutMovers(f, s, J);
     this.layoutBeams(f, s, d, J);
+    this.layoutKeepsakeGlint(f, s, d, J);
 
     if (this.ff) this.ff.update(this.ffState(s), this.ffDerived(s, d), dt);
     // Transform ownership: this view owns the wheel's final rotation. Baluster3D also eases
@@ -585,6 +609,23 @@ export class BtpElements extends BtpViewBase implements BtpSpreadView {
     // Its seat on the column top is drawn by the book (one seat ring for every carry).
   }
 
+  /** GLB props ride the baluster, valve and ice; a failed load leaves no entry (primitives remain). */
+  private layoutMovers(f: BtpBookFrame, s: ElementsState, J: number): void {
+    if (this.movers.length === 0) return;
+    const stand = this.standing(f);
+    for (const m of this.movers) {
+      let at: vec3;
+      let hide = false;
+      if (m.key === "baluster") at = this.columnAt(0);
+      else if (m.key === "valve") at = this.columnAt(this.valveZ());
+      else {
+        at = this.iceWorld(s.icePull);
+        hide = s.ice;
+      }
+      this.pose(m.piece, at, stand, hide ? 1e-4 : J * m.scale);
+    }
+  }
+
   /** Firelight: fire -> shard, and shard -> wherever it is aimed (onto the ice when right). */
   private layoutBeams(f: BtpBookFrame, s: ElementsState, d: ElementsDerived, J: number): void {
     const lit = d.placed && !s.ice ? Math.max(0.75, d.fire) : 0;
@@ -634,6 +675,17 @@ export class BtpElements extends BtpViewBase implements BtpSpreadView {
     this.wireTr.setWorldScale(show ? new vec3(0.14 * c, len, 0.14 * c) : vec3.one().uniformScale(1e-4));
     const live = drag && drag.id === "collar" ? 0.6 : 0.29 * s.collar;
     setGlowK(this.wireMat, WARM, live);
+  }
+
+  /** Spread II's shard keepsake: while it rests at the gutter it glints and reflects a faint warm beam at the ice. */
+  private layoutKeepsakeGlint(f: BtpBookFrame, s: ElementsState, d: ElementsDerived, J: number): void {
+    const carried = d.shardBonus && s.shard === "gutter" && !d.placed && !s.ice;
+    const pulse = 0.8 + 0.2 * Math.sin(this.time * 5);
+    const at = this.shard.tr.getWorldPosition().add(f.normal.uniformScale(0.6 * J));
+    this.glintTr.setWorldPosition(at);
+    this.glintTr.setWorldScale(vec3.one().uniformScale(Math.max(1e-4, carried ? 0.35 * J * pulse : 0)));
+    setGlowK(this.glintMat, WARM, carried ? 0.8 * pulse : 0);
+    this.layoutBeam(f, this.sunBeamTr, this.sunBeamMat, at, this.iceWorld(0), carried ? 0.18 : 0, 0.1);
   }
 
   /** The keepsake: "one ember stays lit inside the shard" once the ice lets go. */

@@ -126,7 +126,7 @@
       data-sign="${sign}" data-span="${span}" data-value="${value}" ${pivotData}>
       <g pointer-events="none">${art}</g>
       ${path(ring, 'none', '#1F2A33', 4.5, 'class="focus-ring" pointer-events="none"')}
-      ${path(ring, 'none', '#D9B27A', 2, 'class="focus-ring" pointer-events="none"')}
+      ${path(ring, 'none', '#D8B165', 2, 'class="focus-ring" pointer-events="none"')}
       ${mark ? `<circle class="touch-point" cx="${x + r * .56}" cy="${y - r * .56}" r="3.3" pointer-events="none"/>` : ''}
       ${hit}<circle class="target" cx="${x}" cy="${y}" r="${reach}" fill="transparent"/>
       ${guide(ui, key, x, y, r)}
@@ -502,7 +502,7 @@
       return path(`M${x-width*.58} 571Q${x+sweep*.48} ${top+h*.49} ${tx} ${top}
         Q${tx+sweep*.31} ${top+h*.37} ${x+width*.6} 571Z`, 'url(#ice)', 'none', 0,
         `opacity="${.2 + .22 * strength}"`) +
-        path(arc, 'none', '#9CC4E6', .7 + strength, `opacity="${strength * .72}"`) + needles;
+        path(arc, 'none', '#7BA7D2', .7 + strength, `opacity="${strength * .72}"`) + needles;
     }).join('');
   }
 
@@ -589,7 +589,7 @@
   function meltwater(s, d) {
     if (s.ice || !(d.melt > .02)) return '';
     const reach = 1 - .75 * d.refreeze;
-    let art = signal(waterPath, Math.min(1, .25 + d.water), false, '#9CC4E6');
+    let art = signal(waterPath, Math.min(1, .25 + d.water), false, '#7BA7D2');
     for (let k = 0; k < 4; k++) {
       const p = waterAt(reach * (k + .5) / 4);
       art += ellipse(p.x, p.y, 2.6 + 2 * d.melt, 3.4 + 2.4 * d.melt, '#F3EDE1',
@@ -603,7 +603,7 @@
         art += path(`M${x - 3} ${y}L${x + 3} ${y}L${x} ${y + length}Z`, 'url(#ice)', '#6a8fa3', .8);
       }
     }
-    if (d.water > .05) art += ellipse(598, 150, 34 * d.water, 22 * d.water, '#9CC4E6', `opacity="${.35 * d.water}"`);
+    if (d.water > .05) art += ellipse(598, 150, 34 * d.water, 22 * d.water, '#7BA7D2', `opacity="${.35 * d.water}"`);
     return art;
   }
 
@@ -827,8 +827,8 @@
       ticks += line(Math.sin(a) * 38, -Math.cos(a) * 38, Math.sin(a) * 44, -Math.cos(a) * 44, '#1F2A33', i % 3 ? 1.2 : 2.4);
     }
     const hour = 12 * 30 + 43 * .5, minute = 43 * 6;
-    const second = lit ? group(line(0, 6, 0, -38, '#C8452F', 1.2), 0, 0, `rotate(${(Math.floor((ui.now || 0) / 1000) % 60) * 6})`) : '';
-    return group(circle(0, 0, 47, '#F3EDE1', '#D9B27A', 3) + ticks +
+    const second = lit ? group(line(0, 6, 0, -38, '#C84630', 1.2), 0, 0, `rotate(${(Math.floor((ui.now || 0) / 1000) % 60) * 6})`) : '';
+    return group(circle(0, 0, 47, '#F3EDE1', '#D8B165', 3) + ticks +
       group(line(0, 0, 0, -22, '#1F2A33', 3.4), 0, 0, `rotate(${hour})`) +
       group(line(0, 0, 0, -36, '#1F2A33', 2.2), 0, 0, `rotate(${minute})`) +
       second + circle(0, 0, 3, '#1F2A33') +
@@ -838,13 +838,13 @@
   function trainArt(lit) {
     // Local origin: the rails under the wheels. Locomotive left, coal wagon right (lid on top at x=130).
     let art = ellipse(85, 3, 92, 7, '#1F2A33', 'opacity=".25"');
-    art += path('M0-10h70v-34h-48l-16 14Z', '#1B2550', '#D9B27A', 1.8) +
-      path('M44-44v-14h12v14', '#1F2A33', '#D9B27A', 1.2) +
-      path('M70-10h12v-22h-12Z', '#C8452F', '#1F2A33', 1.2);
-    art += path('M92-10h86v-30h-86Z', '#1F2A33', '#D9B27A', 1.8) +
+    art += path('M0-10h70v-34h-48l-16 14Z', '#1B2550', '#D8B165', 1.8) +
+      path('M44-44v-14h12v14', '#1F2A33', '#D8B165', 1.2) +
+      path('M70-10h12v-22h-12Z', '#C84630', '#1F2A33', 1.2);
+    art += path('M92-10h86v-30h-86Z', '#1F2A33', '#D8B165', 1.8) +
       path('M96-40q20-16 38-8q22-8 40 8Z', '#1F2A33', 'none', 0, 'opacity=".9"');
     for (const wx of [18, 52, 108, 160]) art += circle(wx, -5, 7.5, '#F3EDE1', '#1F2A33', 2.2) + circle(wx, -5, 2, '#1F2A33');
-    art += line(0, -1, 180, -1, '#D9B27A', 1.2);
+    art += line(0, -1, 180, -1, '#D8B165', 1.2);
     return art;
   }
 
@@ -857,36 +857,36 @@
     const hatchY = ty - flip * 40;
     let art = '';
     // Mantelpiece: a brass lip along the ledge, and the hearth grate in the dark opening.
-    art += path('M42 372H858', 'none', '#D9B27A', 3, 'opacity=".7"');
-    art += path('M326 372V330h60v42Z', '#1F2A33', '#D9B27A', 1.6, 'fill-opacity=".8"') +
-      line(332, 366, 380, 366, '#1B2550', 3) + line(336, 352, 336, 366, '#D9B27A', 1.8) + line(350, 352, 350, 366, '#D9B27A', 1.8) +
-      line(364, 352, 364, 366, '#D9B27A', 1.8) + line(376, 352, 376, 366, '#D9B27A', 1.8);
+    art += path('M42 372H858', 'none', '#D8B165', 3, 'opacity=".7"');
+    art += path('M326 372V330h60v42Z', '#1F2A33', '#D8B165', 1.6, 'fill-opacity=".8"') +
+      line(332, 366, 380, 366, '#1B2550', 3) + line(336, 352, 336, 366, '#D8B165', 1.8) + line(350, 352, 350, 366, '#D8B165', 1.8) +
+      line(364, 352, 364, 366, '#D8B165', 1.8) + line(376, 352, 376, 366, '#D8B165', 1.8);
     // Stovepipe mouth, and the dashed line it throws to the wagon's hatch.
-    art += path(`M${pipeX - 14} 36V110l-8 10h44l-8-10V36Z`, '#1B2550', '#D9B27A', 2, 'fill-opacity=".92"') +
-      path(`M${pipeX - 22} 120h44`, 'none', '#D9B27A', 3);
+    art += path(`M${pipeX - 14} 36V110l-8 10h44l-8-10V36Z`, '#1B2550', '#D8B165', 2, 'fill-opacity=".92"') +
+      path(`M${pipeX - 22} 120h44`, 'none', '#D8B165', 3);
     const aligned = d.aligned;
-    art += path(`M${pipeX} 126V${Math.max(150, Math.min(hatchY, 360))}`, 'none', aligned ? '#D9B27A' : '#F3EDE1', aligned ? 2.4 : 1.4,
+    art += path(`M${pipeX} 126V${Math.max(150, Math.min(hatchY, 360))}`, 'none', aligned ? '#D8B165' : '#F3EDE1', aligned ? 2.4 : 1.4,
       `stroke-dasharray="3 7" opacity="${aligned ? .95 : .5}"`);
     // The clock, stuck at 12:43 until the ember lights the coal.
     art += clockFace(s.lit, ui);
     // Gravity arrows: the left room's pull, and the opposite across the wall.
     const pull = gg => gg === 0 ? 1 : gg === 1 ? -1 : 0;
     const arrow = (x, y, dir) => dir === 0
-      ? group(circle(0, 0, 3, '#D9B27A') + circle(-9, -5, 2, '#D9B27A') + circle(8, 6, 2, '#D9B27A'), x, y)
-      : group(path('M0-16V14m0 0-7-9m7 9 7-9', 'none', '#D9B27A', 2.4), x, y, `scale(1 ${dir})`);
+      ? group(circle(0, 0, 3, '#D8B165') + circle(-9, -5, 2, '#D8B165') + circle(8, 6, 2, '#D8B165'), x, y)
+      : group(path('M0-16V14m0 0-7-9m7 9 7-9', 'none', '#D8B165', 2.4), x, y, `scale(1 ${dir})`);
     art += arrow(86, 300, pull(g)) + arrow(814, 300, pull(otherSide(g)));
     // Coal cloud: loose in the open wagon; rising up the stovepipe and the chimney once it falls upward.
     if (s.hatch && s.coal === 'wagon') {
       for (let i = 0; i < 9; i++) {
         const cx = hatchX - 18 + (i * 13) % 40, cy = hatchY - flip * (g === .5 ? 8 + (i % 4) * 7 : 3 + (i % 3) * 2);
-        art += circle(cx, cy, 3 + (i % 3), '#1F2A33', '#D9B27A', .6);
+        art += circle(cx, cy, 3 + (i % 3), '#1F2A33', '#D8B165', .6);
       }
     }
     if (s.coal === 'grate') {
       let cloud = '';
-      for (let i = 0; i < 8; i++) cloud += `<circle class="coal-puff" style="animation-delay:${(-i * .45).toFixed(2)}s" cx="${340 + (i % 4) * 9}" cy="338" r="${3 + (i % 3)}" fill="#1F2A33" stroke="#D9B27A" stroke-width=".6"/>`;
+      for (let i = 0; i < 8; i++) cloud += `<circle class="coal-puff" style="animation-delay:${(-i * .45).toFixed(2)}s" cx="${340 + (i % 4) * 9}" cy="338" r="${3 + (i % 3)}" fill="#1F2A33" stroke="#D8B165" stroke-width=".6"/>`;
       art += cloud + `<g class="coal-puff-up">${path('M346 330Q340 250 372 200T352 100', 'none', '#1F2A33', 10, 'opacity=".16"')}</g>`;
-      art += circle(352, 346, 9, s.lit ? '#FFE3B0' : '#1F2A33', '#C8452F', 2) + (s.lit ? ellipse(352, 346, 38, 30, 'url(#aureole)') : '');
+      art += circle(352, 346, 9, s.lit ? '#FFE3B0' : '#1F2A33', '#C84630', 2) + (s.lit ? ellipse(352, 346, 38, 30, 'url(#aureole)') : '');
     }
     // Train: rests on the hearth, floats, or hangs from the ceiling. Draggable only while weightless.
     const train = group(trainArt(s.lit), x0, ty, `scale(1 ${flip})`);
@@ -898,17 +898,17 @@
     } else art += `<g>${train}</g>`;
     // Hatch lid on the wagon: lift it, once the train floats under the pipe.
     if (!s.hatch) {
-      const lid = path('M-20 0h40v6h-40Z', '#D9B27A', '#1F2A33', 1.4);
+      const lid = path('M-20 0h40v6h-40Z', '#D8B165', '#1F2A33', 1.4);
       art += handle(ui, 'hatch', 'hatch', hatchX, hatchY - flip * 4, group(lid, hatchX, hatchY - flip * 4, `scale(1 ${flip})`),
         { label: 'Lift the wagon lid', axis: 'y', sign: -flip, span: 46, value: 0, r: 30, blocked: !(d.weightless && d.aligned) });
     } else {
-      art += group(path('M0 0l-18-14', 'none', '#D9B27A', 4), hatchX + 20, hatchY, `scale(1 ${flip})`);
+      art += group(path('M0 0l-18-14', 'none', '#D8B165', 4), hatchX + 20, hatchY, `scale(1 ${flip})`);
     }
     // The gilded mirror: a diamond frame that turns the room's weight. Tap, or twist at the corner.
     const mx = 150, my = 150;
     const frame = group(path('M0-52L36 0 0 52-36 0Z', '#1B2550', 'url(#brass)', 5, 'fill-opacity=".45"') +
-      path('M0-38L26 0 0 38-26 0Z', '#9CC4E6', '#F3EDE1', 1, 'fill-opacity=".4"') +
-      path('M-9-8L2-22', 'none', '#F3EDE1', 2, 'opacity=".8"') + fitting(0, -52, .6, g !== 0) + circle(0, 52, 5, '#D9B27A'),
+      path('M0-38L26 0 0 38-26 0Z', '#7BA7D2', '#F3EDE1', 1, 'fill-opacity=".4"') +
+      path('M-9-8L2-22', 'none', '#F3EDE1', 2, 'opacity=".8"') + fitting(0, -52, .6, g !== 0) + circle(0, 52, 5, '#D8B165'),
       mx, my, `rotate(${(g * 180).toFixed(1)})`);
     if (d.mirrorLocked || s.lit) art += frame;
     else art += handle(ui, 'mirror', 'twist', mx, my, frame,
@@ -960,7 +960,7 @@
     return `<g pointer-events="none" opacity="${(1 - ease).toFixed(3)}">${birdArt(x, y, t, -12, false).replace('scale(', `scale(${(.6 + 3.2 * ease).toFixed(3)}) scale(`)}</g>`;
   }
 
-  const colophon = `<g pointer-events="none">${path('M250 506H650V548H250Z', '#F3EDE1', '#D9B27A', 2, 'fill-opacity=".94"')}
+  const colophon = `<g pointer-events="none">${path('M250 506H650V548H250Z', '#F3EDE1', '#D8B165', 2, 'fill-opacity=".94"')}
     <text x="450" y="534" text-anchor="middle" font-family="Baskerville, Georgia, serif" font-style="italic" font-size="22" fill="#1F2A33">Ceci n'est pas une Lens.</text></g>`;
 
   function render(level, state, derived, ui) {

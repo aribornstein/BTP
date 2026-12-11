@@ -19,9 +19,14 @@ import type { BtpBookFrame } from "./BtpBookFrame";
 import type { BtpActionId, Derived, SpreadState, TimeDerived, TimeState } from "./BtpEngine";
 import { BRASS, CUE, WARM, dim, meshObject, setGlow, setGlowK, unitBox, unitSphere } from "./BtpPrims";
 import type { BtpDragView, BtpHandle, BtpSpreadView } from "./BtpSpreadTypes";
+import { PaperTheatreStage } from "./BtpDiorama";
+import { PALETTE } from "./BtpLightRig";
 import { BtpViewBase, Piece, findChild, lerp } from "./BtpViewBase";
 
-const ART_BRIGHTNESS = 0.45;
+const ART_BRIGHTNESS = 0.62;
+/** Night stars (book coordinates) over the upper sky, and the dove's colophon. */
+const STARS: [number, number][] = [[80, 70], [150, 40], [230, 95], [310, 50], [380, 110], [470, 45], [540, 100], [610, 60], [690, 105], [760, 45], [830, 90], [420, 160], [250, 150], [640, 150]];
+const COLOPHON = "Ceci n'est pas une Lens.";
 /** The day gate's bolt (storyboard): it slides along its rail, and the set wedge draws it back. */
 const BOLT = { x: 266, y: 414, travel: 69, len: 44 };
 const BOLT_RAIL = { x0: 245, x1: 327 };
@@ -65,6 +70,7 @@ interface Gate {
 const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
 
 export class BtpEmpire extends BtpViewBase implements BtpSpreadView {
+  private glowBaseRef: Material | null = null;
   private dayGatePrefab: ObjectPrefab | null = null;
   private nightGatePrefab: ObjectPrefab | null = null;
   private sunPrefab: ObjectPrefab | null = null;
@@ -105,6 +111,21 @@ export class BtpEmpire extends BtpViewBase implements BtpSpreadView {
   private pulseMat: Material | null = null;
   private boltVis = 0;
   private placedAt = -1;
+  private dayStage: PaperTheatreStage | null = null;
+  private nightStage: PaperTheatreStage | null = null;
+  private streetPoolTr: Transform | null = null;
+  private streetPoolMat: Material | null = null;
+  private starTr: Transform[] = [];
+  private starMat: (Material | null)[] = [];
+  private plateTr: Transform | null = null;
+  private plateMat: Material | null = null;
+  private rimTr: Transform | null = null;
+  private rimMat: Material | null = null;
+  private colophon: Text | null = null;
+  private colophonTr: Transform | null = null;
+  private finale = 0;
+  private danger = 0;
+  private perilReason: string | null = null;
 
   private timeVis = 0;
   private wedgePos: vec3 | null = null;
@@ -113,6 +134,7 @@ export class BtpEmpire extends BtpViewBase implements BtpSpreadView {
 
   constructor(parent: SceneObject, glowBase: Material | null) {
     super(parent, glowBase, "BtpEmpire");
+    this.glowBaseRef = glowBase;
     this.dayGatePrefab = this.loadPrefab(() => requireAsset("../../3D_assets_2-4/4 - The Empire of Time/day-garden-gate.glb"));
     this.nightGatePrefab = this.loadPrefab(() => requireAsset("../../3D_assets_2-4/4 - The Empire of Time/night-garden-gate.glb"));
     this.sunPrefab = this.loadPrefab(() => requireAsset("../../3D_assets_2-4/4 - The Empire of Time/gold-sun.glb"));
@@ -129,6 +151,7 @@ export class BtpEmpire extends BtpViewBase implements BtpSpreadView {
 
   protected build(): void {
     this.buildPageArt(() => requireAsset("../../Textures/BtpEmpireArt.png"));
+    this.buildDiorama();
     // The hour over each page (storyboard): night washes the left page as time grows, daylight
     // the right one as it shrinks. Additive light can only add, so the washes are tints.
     this.nightWashMat = this.glow(dim(SLATE, 0));
@@ -171,6 +194,67 @@ export class BtpEmpire extends BtpViewBase implements BtpSpreadView {
     this.joProp(this.dovePrefab, this.bird.obj, 0.45);
   }
 
+  /** Layered paper theatre: luminous day sky above, night street below, in separate depth planes. */
+  private buildDiorama(): void {
+    const day = new PaperTheatreStage(this.root, this.glowBaseMat());
+    day.addLayer({ name: "DaySkyUpper", depthCm: 7, widthFrac: 0.92, heightFrac: 0.5, offsetY: 0.2, tint: PALETTE.MAGRITTE_SKY, alpha: ART_BRIGHTNESS, parallaxGain: 1.2,
+      texLoader: () => requireAsset("../../Textures/Joy/04_Empire/Repeatable materials/day-blue-sky-mirror-tile.png") as Asset });
+    day.addLayer({ name: "DayHedgeAccent", depthCm: 2.5, widthFrac: 0.3, heightFrac: 0.16, offsetX: 0.3, offsetY: -0.02, tint: PALETTE.GESSO, alpha: ART_BRIGHTNESS * 0.8, parallaxGain: 0.6,
+      texLoader: () => requireAsset("../../Textures/Joy/04_Empire/Repeatable materials/day-hedge-leaves-mirror-tile.png") as Asset });
+    day.addSkyPortal("EmpireSkyPortal", -0.28, 0.12, 0.2, 0.2, 3);
+    this.dayStage = day;
+    const night = new PaperTheatreStage(this.root, this.glowBaseMat());
+    night.addLayer({ name: "NightStreet", depthCm: 3.5, widthFrac: 0.9, heightFrac: 0.3, offsetY: -0.02, tint: PALETTE.NIGHT_ULTRAMARINE, alpha: ART_BRIGHTNESS * 0.9, parallaxGain: 0.8,
+      texLoader: () => requireAsset("../../Textures/Joy/04_Empire/Repeatable materials/prussian-blue-night-sky-mirror-tile.png") as Asset });
+    night.addLayer({ name: "NightMasonry", depthCm: 2, widthFrac: 0.9, heightFrac: 0.1, offsetY: -0.05, tint: PALETTE.INK, alpha: ART_BRIGHTNESS * 0.7, parallaxGain: 0.5,
+      texLoader: () => requireAsset("../../Textures/Joy/04_Empire/Repeatable materials/night-gravel-path-mirror-tile.png") as Asset });
+    night.addLayer({ name: "NightHedge", depthCm: 2.8, widthFrac: 0.25, heightFrac: 0.14, offsetX: -0.3, offsetY: 0, tint: PALETTE.INK, alpha: ART_BRIGHTNESS * 0.7, parallaxGain: 0.6,
+      texLoader: () => requireAsset("../../Textures/Joy/04_Empire/Repeatable materials/night-hedge-leaves-mirror-tile.png") as Asset });
+    const win = new vec4(1.0, 0.8, 0.45, 1);
+    night.addLayer({ name: "WindowA", depthCm: 3, widthFrac: 0.03, heightFrac: 0.05, offsetX: -0.12, offsetY: 0.04, tint: win, alpha: 0.8, parallaxGain: 0.8 });
+    night.addLayer({ name: "WindowB", depthCm: 3, widthFrac: 0.03, heightFrac: 0.05, offsetX: 0.08, offsetY: 0.07, tint: win, alpha: 0.7, parallaxGain: 0.8 });
+    night.addLayer({ name: "WindowC", depthCm: 3, widthFrac: 0.03, heightFrac: 0.05, offsetX: 0.2, offsetY: 0.03, tint: win, alpha: 0.8, parallaxGain: 0.8 });
+    this.nightStage = night;
+    // The streetlamp's pool: the one warm light left when night recedes at the end.
+    this.streetPoolMat = this.glow(dim(WARM, 0));
+    this.streetPoolTr = meshObject("StreetLampPool", this.root, unitSphere(), this.streetPoolMat).getTransform();
+    for (let i = 0; i < STARS.length; i++) {
+      const m = this.glow(dim(PALETTE.WARM_SUN, 0));
+      this.starMat.push(m);
+      this.starTr.push(meshObject("Star" + i, this.root, unitSphere(), m).getTransform());
+    }
+    // Colophon: gesso plate with a gilt rim, lettered in gilt.
+    this.rimMat = this.glow(dim(PALETTE.GILT, 0));
+    this.rimTr = meshObject("ColophonRim", this.root, unitBox(), this.rimMat).getTransform();
+    this.plateMat = this.glow(dim(PALETTE.GESSO, 0));
+    this.plateTr = meshObject("ColophonPlate", this.root, unitBox(), this.plateMat).getTransform();
+    try {
+      const o = global.scene.createSceneObject("Colophon");
+      o.setParent(this.root);
+      const t = o.createComponent("Component.Text") as Text;
+      t.text = "";
+      t.size = 32;
+      t.horizontalAlignment = HorizontalAlignment.Center;
+      t.verticalAlignment = VerticalAlignment.Center;
+      t.twoSided = true;
+      t.italic = true;
+      t.textFill.color = new vec4(PALETTE.GILT.x * 0.6, PALETTE.GILT.y * 0.5, PALETTE.GILT.z * 0.4, 0);
+      this.colophon = t;
+      this.colophonTr = o.getTransform();
+    } catch (e) {
+      print("BtpEmpire: colophon text unavailable: " + e);
+    }
+  }
+
+  private glowBaseMat(): Material | null {
+    return this.glowBaseRef;
+  }
+
+  setPeril(danger: number, failReason: string | null): void {
+    this.danger = danger;
+    this.perilReason = failReason;
+  }
+
   private makeGate(name: string, prefab: ObjectPrefab | null, leftName: string, rightName: string, delay: number): Gate {
     const piece = this.piece(name, this.root, delay);
     const obj = this.joProp(prefab, piece.obj, 0.4);
@@ -192,6 +276,9 @@ export class BtpEmpire extends BtpViewBase implements BtpSpreadView {
     this.wedgePos = null;
     this.lit = 0;
     this.celebrateT = -1;
+    this.finale = 0;
+    this.danger = 0;
+    this.perilReason = null;
     this.boltVis = 0;
     this.placedAt = -1;
     if (this.built) {
@@ -239,10 +326,12 @@ export class BtpEmpire extends BtpViewBase implements BtpSpreadView {
     out.push({
       key: "sun", id: "time", kind: "slide", grab: this.sun.tr.getWorldPosition().add(f.normal.uniformScale(1.6 * J)),
       radiusCm: 2.4 * J, value: s.time, axis: "x", span: ARC_SPAN, sign: 1,
+      snaps: [{ to: 0, within: 0.06 }, { to: 1, within: 0.06 }],
     });
     out.push({
       key: "moon", id: "time", kind: "slide", grab: this.moon.tr.getWorldPosition().add(f.normal.uniformScale(1.5 * J)),
       radiusCm: 2.4 * J, value: s.time, axis: "x", span: ARC_SPAN, sign: -1,
+      snaps: [{ to: 0, within: 0.06 }, { to: 1, within: 0.06 }],
     });
     if (s.wedge !== "placed" && (d.wedgeVisible || s.wedge === "held")) {
       const seat = WEDGE_AT.placed;
@@ -316,6 +405,7 @@ export class BtpEmpire extends BtpViewBase implements BtpSpreadView {
     // Static: posed only while it fades in or after a re-frame.
     if (this.layoutDirty) this.layoutPageArt(f, ART_BRIGHTNESS);
     this.layoutHours(f, t, J);
+    this.layoutDiorama(f, t, J, ease(2));
 
     // Gates: the storyboard's openness (the day gate strains against its bolt in the morning).
     const dayIntent = clamp01((0.45 - s.time) / 0.25);
@@ -346,6 +436,73 @@ export class BtpEmpire extends BtpViewBase implements BtpSpreadView {
     this.layoutLight(f, s, d, J);
     this.layoutBird(f, J, stand);
     this.tock();
+  }
+
+  private layoutDiorama(f: BtpBookFrame, t: number, J: number, k: number): void {
+    this.finale = lerp(this.finale, this.celebrateT >= 0 ? 1 : 0, k);
+    const fin = this.finale;
+    // Day sky dims as night rises; at the finale the sky is daylight again and night recedes.
+    if (this.dayStage) {
+      this.dayStage.layout(f, this.reveal * (1 - 0.7 * t * (1 - fin)));
+      this.dayStage.setPeril(this.danger, this.time);
+    }
+    if (this.nightStage) {
+      this.nightStage.layout(f, this.reveal * (0.25 + 0.75 * t) * (1 - 0.9 * fin));
+      this.nightStage.setPeril(this.danger, this.time);
+    }
+    const rot = this.flat(f);
+    const rk = Math.min(1, this.reveal / 1.2);
+    const lit = Math.max(this.lit, fin);
+    if (this.streetPoolTr) {
+      this.streetPoolTr.setWorldPosition(f.toWorld(LAMP.x, LAMP.y + 20, 0.07 * f.propScale));
+      this.streetPoolTr.setWorldRotation(rot);
+      this.streetPoolTr.setWorldScale(lit > 0.01 || t > 0.5
+        ? new vec3(180 * f.cmPerUnitX, 0.1, 110 * f.cmPerUnitY) : vec3.one().uniformScale(1e-4));
+      setGlowK(this.streetPoolMat, WARM, rk * (0.1 * t + 0.3 * lit));
+    }
+    // Stars wink out one by one in peril (paradox collapse), and by daylight.
+    const hot = this.danger >= 0.6 && (this.perilReason === null || this.perilReason === "paradox_collapse");
+    const sprog = hot ? clamp01((this.danger - 0.6) / 0.4) : 0;
+    for (let i = 0; i < this.starTr.length; i++) {
+      const st = STARS[i];
+      const out = clamp01(sprog * 1.6 - (i / this.starTr.length) * 0.6);
+      const twinkle = 0.7 + 0.3 * Math.sin(this.time * 2 + i * 1.7);
+      const a = clamp01((t - 0.45) / 0.4) * (1 - fin) * (1 - out) * twinkle * rk;
+      this.starTr[i].setWorldPosition(f.toWorld(st[0], st[1], 0.06 * f.propScale));
+      this.starTr[i].setWorldScale(vec3.one().uniformScale(Math.max(1e-4, (0.35 + 0.15 * (i % 3)) * J * (a > 0.01 ? 1 : 0))));
+      setGlowK(this.starMat[i], PALETTE.WARM_SUN, 0.9 * a);
+    }
+    // Vermilion paradox shiver across the night wash.
+    if (hot) {
+      const sh = (0.5 + 0.5 * Math.sin(this.time * 22)) * sprog;
+      setGlowK(this.gateGlowMat, PALETTE.VERMILION, 0.25 * sh);
+    }
+    // The colophon, once the dove has gone up into the daylight.
+    const show = clamp01((this.celebrateT - 2.2) / 1.5) * fin;
+    if (this.plateTr && this.rimTr && this.colophonTr) {
+      const stand = this.standing(f);
+      const at = f.toWorld(450, 500, 3 * J);
+      const w = 300 * f.cmPerUnitX;
+      const h = 44 * f.cmPerUnitY;
+      const on = show > 0.01;
+      const sc = (tr: Transform, ww: number, hh: number, d: number) => {
+        tr.setWorldPosition(at);
+        tr.setWorldRotation(stand);
+        tr.setWorldScale(on ? new vec3(ww, hh, d) : vec3.one().uniformScale(1e-4));
+      };
+      sc(this.rimTr, w * 1.04, h * 1.12, 0.05 * J);
+      sc(this.plateTr, w, h, 0.08 * J);
+      this.plateTr.setWorldPosition(at.add(f.towardReader.uniformScale(0.05 * J)));
+      setGlowK(this.rimMat, PALETTE.GILT, 0.8 * show);
+      setGlowK(this.plateMat, PALETTE.GESSO, 0.55 * show);
+      this.colophonTr.setWorldPosition(at.add(f.towardReader.uniformScale(0.2 * J)));
+      this.colophonTr.setWorldRotation(stand);
+      this.colophonTr.setWorldScale(vec3.one().uniformScale(on ? 2.2 * f.propScale : 1e-4));
+      if (this.colophon) {
+        this.colophon.text = on ? COLOPHON : "";
+        this.colophon.textFill.color = new vec4(0.55, 0.38, 0.12, show);
+      }
+    }
   }
 
   private layoutGate(f: BtpBookFrame, g: Gate, at: { x: number; y: number }, stand: quat, J: number, nudge: number): void {
@@ -490,14 +647,23 @@ export class BtpEmpire extends BtpViewBase implements BtpSpreadView {
     const r = 4 * J * t;
     // Storyboard: the bird circles up off the lamp, then comes out of the book toward the
     // reader, growing 0.6 -> 3.8x as it nears and fading as it passes.
+    // Finale: it spirals up off the lamp and exits straight upward into the daylight sky.
     const out = t * t;
     const offset = f.right.uniformScale(Math.cos(angle) * r * (1 - out))
-      .add(f.towardReader.uniformScale(-Math.sin(angle) * r * (1 - out) + 26 * J * out))
-      .add(f.normal.uniformScale(2 * J + 14 * J * out));
+      .add(f.towardReader.uniformScale(-Math.sin(angle) * r * (1 - out)))
+      .add(f.normal.uniformScale(2 * J + 45 * J * out));
     const fade = t < 0.85 ? 1 : 1 - (t - 0.85) / 0.15;
     const facing = quat.angleAxis(-angle - Math.PI / 2, f.normal).multiply(stand);
     this.bird.tr.setWorldPosition(head.add(offset));
     this.bird.tr.setWorldRotation(facing);
-    this.bird.tr.setWorldScale(vec3.one().uniformScale(Math.max(1e-4, J * (0.6 + 3.2 * out) * Math.min(1, t * 6) * fade)));
+    this.bird.tr.setWorldScale(vec3.one().uniformScale(Math.max(1e-4, J * (0.6 + 1.2 * out) * Math.min(1, t * 6) * fade)));
+  }
+
+  destroy(): void {
+    this.dayStage?.destroy();
+    this.nightStage?.destroy();
+    this.dayStage = null;
+    this.nightStage = null;
+    super.destroy();
   }
 }

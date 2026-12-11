@@ -5,10 +5,20 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light">
   <title>Between Two Pages — Le Livre des paradoxes</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%231B2550'/%3E%3Cpath d='M16 9C12 6 8 6 4 7v17c4-1 8-1 12 2 4-3 8-3 12-2V7c-4-1-8-1-12 2Zm0 0v17' fill='%23F3EDE1' stroke='%23D9B27A' stroke-width='1.4'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="style.css">
   <script defer src="engine.js"></script>
+  <script defer src="fail-rules.js"></script>
   <script defer src="scene.js"></script>
+  <script defer src="audio.js"></script>
   <script defer src="game.js"></script>
+  <script defer src="ending-shared.js"></script>
+  <script defer src="ending-director.js"></script>
+  <script defer src="ending-pipe.js"></script>
+  <script defer src="ending-window.js"></script>
+  <script defer src="ending-golconda.js"></script>
+  <script defer src="ending-assembly.js"></script>
+  <script defer src="ending-inversion.js"></script>
 </head>
 <body>
   <header class="masthead">
@@ -16,11 +26,12 @@
       <svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><path d="M16 8C12 5 7 5 2 6v18c5-1 10-1 14 2 4-3 9-3 14-2V6c-5-1-10-1-14 2Zm0 0v18M6 11c2-.2 4.5 .2 6 1M20 12c1.5-.8 4-1.2 6-1" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round"/><path d="M16 11v9m-4.5-4.5h9" stroke="currentColor" stroke-width="1" opacity=".6"/></svg>
       <span>Between Two Pages <i lang="fr">Le Livre des paradoxes</i></span>
     </div>
-    <button class="sound" id="sound" type="button" aria-pressed="false">
+    <button class="sound" id="sound" type="button" aria-pressed="false" aria-label="Mute sound">
       <svg width="16" height="16" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M3 8h3l4-3v10l-4-3H3V8Zm10-.5a4 4 0 0 1 0 5m2-7a7 7 0 0 1 0 9" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-      <span>Sound off</span>
+      <span>Mute</span>
     </button>
   </header>
+  <div class="salon" aria-hidden="true"><div class="salon-room"></div><div class="salon-panel"></div></div>
   <main>
     <section class="spread" aria-labelledby="title">
       <div class="caption">
@@ -28,24 +39,36 @@
         <p id="goal"></p>
         <nav id="chapters" aria-label="Choose a spread"></nav>
       </div>
+      <div class="diorama">
+       <svg class="depth-layers" viewBox="0 0 900 600" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
+        <g data-depth="-14"><path d="M0 0h130q-30 300 0 600H0Z" fill="#1B2550" opacity=".1"/><path d="M900 0H770q30 300 0 600h130Z" fill="#1B2550" opacity=".1"/></g>
+        <g data-depth="-8"><ellipse cx="90" cy="120" rx="150" ry="110" fill="#FFE3B0" opacity=".07"/><ellipse cx="820" cy="120" rx="150" ry="110" fill="#9CC4E6" opacity=".07"/></g>
+        <g data-depth="-4"><path d="M30 520q140-40 280 0t280 0 280 0v80H30Z" fill="#1F2A33" opacity=".12"/></g>
+        <g data-depth="9"><path d="M-10 590q60-70 130-40t60 40Z" fill="#1F2A33" opacity=".5"/><path d="M910 590q-60-70-130-40t-60 40Z" fill="#1F2A33" opacity=".5"/></g>
+       </svg>
+       <div class="pool pool-left"></div><div class="pool pool-right"></div><div class="pool pool-spine"></div>
+       <div class="motes" id="motes" aria-hidden="true"></div>
       <div class="stage">
         <svg id="book" viewBox="0 0 900 600" role="group" aria-labelledby="title" aria-describedby="instruction">
           <g id="surface" aria-hidden="true"></g>
           <g id="figures"></g>
+          <g id="ending-layer" aria-hidden="true"></g>
         </svg>
+        <div class="light light-sun"></div><div class="light light-moon"></div>
+        <div id="ending-ui" class="ending-ui" aria-live="polite"></div>
+      </div>
       </div>
       <div class="below">
         <div class="help">
-          <button type="button" class="quiet" id="hint" aria-controls="hint-card" aria-expanded="false">Hint</button>
           <button type="button" class="quiet" id="reset">Reset</button>
         </div>
-        <div class="response"><p id="instruction">Drag an object and watch the facing page.</p><p id="status" role="status" aria-atomic="true"></p><p id="keyboard-help">Arrow keys move · Enter activates</p></div>
+        <div class="response"><p id="instruction">Drag an object and watch the facing page.</p><p id="status" role="status" aria-atomic="true"></p><p id="whisper" class="whisper" aria-live="polite"></p><p id="tilt-note" class="tilt-note" hidden><kbd>Q</kbd> / <kbd>E</kbd> tip the book</p><p id="keyboard-help">Arrow keys move · Enter activates</p>
+          <div class="danger" id="danger" role="meter" aria-label="Danger" aria-valuemin="0" aria-valuemax="1" aria-valuenow="0" hidden><i></i></div></div>
         <button type="button" class="turn" id="next" disabled>Turn page <span aria-hidden="true">→</span></button>
       </div>
-      <div id="hint-card" class="hint-card" hidden>
-        <span id="hint-index"></span>
-        <p id="hint-text"></p>
-        <button type="button" class="quiet" id="hint-next">Next hint</button>
+      <div id="fail-card" class="fail-card" role="alertdialog" aria-labelledby="fail-text" hidden>
+        <p id="fail-text"></p>
+        <button type="button" class="turn" id="fail-retry">Try spread again</button>
       </div>
     </section>
   </main>

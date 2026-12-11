@@ -31,13 +31,18 @@
  */
 
 import type { BtpBookFrame } from "./BtpBookFrame";
-import { type BtpActionId, type Derived, GRAVITY_NORMAL, GRAVITY_REVERSED, GRAVITY_WEIGHTLESS, type SmokeDerived, type SmokeState, type SpreadState, TRAIN_ALIGN, gravityName, otherSide } from "./BtpEngine";
-import { BRASS, IVORY, LEFT_TINT, RIGHT_TINT, WARM, dim, meshObject, setGlow, setGlowK, unitBox, unitCylinder, unitRing, unitSphere } from "./BtpPrims";
+import { ALIGN_HALF, type BtpActionId, type Derived, GRAVITY_NORMAL, GRAVITY_REVERSED, GRAVITY_WEIGHTLESS, type SmokeDerived, type SmokeState, type SpreadState, TRAIN_ALIGN, gravityName, otherSide } from "./BtpEngine";
+import { PaperTheatreStage } from "./BtpDiorama";
+import { ART_BRIGHTNESS, PALETTE } from "./BtpLightRig";
+import { BRASS, IVORY, LEFT_TINT, RIGHT_TINT, WARM, dim, meshObject, setGlow, setGlowK, unitBox, unitCylinder, unitQuad, unitRing, unitSphere } from "./BtpPrims";
 import type { BtpDragView, BtpHandle, BtpSpreadView } from "./BtpSpreadTypes";
 import { BtpViewBase, Piece, applyBookFont, lerp } from "./BtpViewBase";
 
 /** The shard ember's pale tint. */
 const SHARD_TINT = new vec4(0.8, 0.9, 1, 1);
+
+/** The train stops with its hatch under the stovepipe (the drag ends there). */
+const TRAIN_SNAPS = [{ to: TRAIN_ALIGN, within: ALIGN_HALF }];
 
 // ---- layout (book units) ----
 const FIRE_X = 190;
@@ -132,6 +137,19 @@ const TEX = {
   apple: new vec3(0.5, 0.59, 0.11),
 };
 const COAL = new vec4(0.55, 0.6, 0.75, 1);
+/** Showpiece: the smoke's cumulus (lobes: right, up, radius in reference cm) and its upward ember rain. */
+const CLOUD_LOBES = [
+  [0, 0, 1.5], [1.4, -0.2, 1.2], [-1.4, -0.2, 1.2], [0.7, 0.9, 1.3], [-0.7, 0.9, 1.2],
+  [0, 1.7, 1.1], [2.3, -0.4, 0.8], [-2.3, -0.4, 0.8], [0.1, 0.6, 1.6],
+];
+const EMBER_RAIN = 14;
+const CLOUD_BLOOM_S = 2.2;
+/** A textured diorama quad: where it stands, in book units / cm. */
+interface TexQuad {
+  tr: Transform;
+  mat: Material | null;
+  bright: number;
+}
 
 interface Room {
   plumbX: number;
@@ -197,6 +215,21 @@ export class BtpSmoke extends BtpViewBase implements BtpSpreadView {
   private haloMat: Material | null = null;
   private shard: Piece;
   private shardMat: Material | null = null;
+  private baseGlow: Material | null;
+  private stage: PaperTheatreStage | null = null;
+  private hearth: TexQuad | null = null;
+  private firebox: TexQuad | null = null;
+  private mantel: TexQuad | null = null;
+  private pool: TexQuad | null = null;
+  private railTr: Transform[] = [];
+  private railMat: Material | null = null;
+  private cloud: Transform[] = [];
+  private cloudMat: Material | null = null;
+  private rain: Transform[] = [];
+  private rainMat: Material | null = null;
+  private litT = 0;
+  private danger = 0;
+  private failReason: string | null = null;
 
   // smoothed / animated pose
   private trainPos: vec3 | null = null;
@@ -228,6 +261,7 @@ export class BtpSmoke extends BtpViewBase implements BtpSpreadView {
 
   constructor(parent: SceneObject, glowBase: Material | null) {
     super(parent, glowBase, "BtpSpread_WeightOfSmoke");
+    this.baseGlow = glowBase;
     // requireAsset needs literal paths.
     this.firePrefab = this.loadPrefab(() => requireAsset("../../../GeneratedMeshes/BtpFireplace.glb"));
     this.trainPrefab = this.loadPrefab(() => requireAsset("../../../GeneratedMeshes/BtpTrain.glb"));
@@ -246,6 +280,28 @@ export class BtpSmoke extends BtpViewBase implements BtpSpreadView {
     const ring = unitRing();
     const cyl = unitCylinder();
     const gilt = new vec4(1.0, 0.85, 0.5, 1);
+
+    // The painting under everything, then the layered paper theatre: Magritte sunlit sky, a
+    // painted wall band, gilt proscenium and a sky portal behind the hearth.
+    this.buildPageArt(() => requireAsset("../../Textures/BtpSmokeArt.png"));
+    try {
+      this.stage = new PaperTheatreStage(this.root, this.baseGlow, [
+        { name: "SkyBackdrop", depthCm: 9, widthFrac: 1.15, heightFrac: 0.9, tint: PALETTE.MAGRITTE_SKY, alpha: 0.5, parallaxGain: 1, texLoader: () => this.joyTex(() => requireAsset("../../Textures/Joy/04_Empire/Repeatable materials/day-blue-sky-mirror-tile.png")) },
+        { name: "WallBand", depthCm: 5, widthFrac: 1.0, heightFrac: 0.5, tint: PALETTE.GILT, alpha: 0.3, parallaxGain: 0.7, texLoader: () => this.joyTex(() => requireAsset("../../Textures/Joy/01_Affinities/Repeatable materials/terracotta-painted-wall-mirror-tile.png")) },
+      ]);
+      this.stage.addSkyPortal("HearthSky", (FIRE_X - 450) / 900, 0.1, 0.16, 0.22, 1.5);
+    } catch (e) {
+      print("[BtpSpread_WeightOfSmoke] paper theatre unavailable: " + e);
+      this.stage = null;
+    }
+    this.hearth = this.texQuad("HearthMarble", () => requireAsset("../../Textures/Joy/03_FlameFrost/Repeatable materials/baluster-polished-stone-mirror-tile.png"), 0.55);
+    this.firebox = this.texQuad("Firebox", () => requireAsset("../../Textures/Joy/04_Empire/Repeatable materials/night-gravel-path-mirror-tile.png"), 0.3);
+    this.mantel = this.texQuad("Mantelpiece", () => requireAsset("../../Textures/Joy/01_Affinities/Repeatable materials/left-limestone-ledge-mirror-tile.png"), 0.6);
+    // Negative shadow pool: the darkest, coolest patch under the train's path.
+    this.pool = this.texQuad("ShadowPool", () => requireAsset("../../Textures/Joy/04_Empire/Repeatable materials/prussian-blue-night-sky-mirror-tile.png"), 0.1);
+    // Foreground brass rail: a bar and two posts.
+    this.railMat = this.glow(dim(BRASS, 0.7));
+    for (let i = 0; i < 3; i++) this.railTr.push(meshObject("BrassRail", this.root, cyl, this.railMat).getTransform());
 
     for (let page = 0; page < 2; page++) {
       const mat = this.glow(dim(page === 0 ? LEFT_TINT : RIGHT_TINT, 0.26));
@@ -385,6 +441,49 @@ export class BtpSmoke extends BtpViewBase implements BtpSpreadView {
       sh.getTransform().setLocalScale(new vec3(0.5, 1.2, 0.08));
     }
 
+    // Showpiece: a Magritte cumulus from the smoke, and glowing coal embers raining upward.
+    this.cloudMat = this.glow(dim(SMOKE, 0.4));
+    for (let i = 0; i < CLOUD_LOBES.length; i++) {
+      const tr = meshObject("CumulusLobe", this.root, sphere, this.cloudMat).getTransform();
+      tr.getSceneObject().enabled = false;
+      this.cloud.push(tr);
+    }
+    this.rainMat = this.glow(EMBER);
+    for (let i = 0; i < EMBER_RAIN; i++) {
+      const tr = meshObject("RisingEmber", this.root, sphere, this.rainMat).getTransform();
+      tr.getSceneObject().enabled = false;
+      this.rain.push(tr);
+    }
+  }
+
+  /** A texture loaded by literal-path thunk; null (logged) when missing. */
+  private joyTex(load: () => Asset): Asset | null {
+    try {
+      return load();
+    } catch (e) {
+      print("[BtpSpread_WeightOfSmoke] missing texture: " + e);
+      return null;
+    }
+  }
+
+  /** A quad textured with a Joy repeatable material; a plain glow if it is missing. */
+  private texQuad(name: string, load: () => Asset, bright: number): TexQuad {
+    let mat: Material | null = this.art(() => requireAsset("../../Materials/BtpPageArt.mat"));
+    const tex = mat ? this.joyTex(load) : null;
+    if (mat && tex) mat.mainPass.baseTex = tex as Texture;
+    else mat = this.glow(dim(IVORY, bright * 0.4));
+    return { tr: meshObject(name, this.root, unitQuad(), mat).getTransform(), mat: mat, bright: bright };
+  }
+
+  /** Lay a texQuad on the page (flat) or standing (upright) at a book point; sizes in cm. */
+  private layQuad(q: TexQuad | null, f: BtpBookFrame, bx: number, by: number, h: number, wCm: number, dCm: number, upright: boolean, k: number): void {
+    if (!q) return;
+    const rot = upright ? quat.angleAxis(Math.PI / 2, f.right).multiply(f.flatRot) : f.flatRot;
+    q.tr.setWorldPosition(f.toWorld(bx, by, h));
+    q.tr.setWorldRotation(rot);
+    q.tr.setWorldScale(new vec3(Math.max(0.001, wCm * k), 1, Math.max(0.001, dCm * k)));
+    const l = q.bright * k;
+    setGlow(q.mat, new vec4(l, l, l, 1));
   }
 
   /** A room's gravity readout: a small line of text under its plumb line. */
@@ -456,6 +555,9 @@ export class BtpSmoke extends BtpViewBase implements BtpSpreadView {
     this.coalT = 0;
     this.clockMin = STOPPED_MIN;
     this.celebrateT = -1;
+    this.litT = 0;
+    this.danger = 0;
+    this.failReason = null;
     if (this.built) this.halo.obj.enabled = false;
     this.haloShown = this.built ? false : null;
     this.clockShownMin = NaN;
@@ -486,16 +588,17 @@ export class BtpSmoke extends BtpViewBase implements BtpSpreadView {
       });
     }
     if (d.trainFree) {
+      // A detent under the stovepipe: the guide's path ends there, and a push past it stops there.
       out.push({
         key: "train", id: "train", kind: "slide", grab: this.locoGrab(), radiusCm: 1.8 * S, value: s.trainX,
-        axis: "x", span: LOCO_SPAN, sign: 1,
+        axis: "x", span: LOCO_SPAN, sign: 1, snaps: TRAIN_SNAPS,
       });
       // The wagon: a big target, since a pinch near it must not land on the locomotive instead.
       // Once it is under the stovepipe a pinch there is for the lid, not the train.
       if (!lidNext) {
         out.push({
           key: "wagon", id: "train", kind: "slide", grab: this.hatchWorld(), radiusCm: 2.8 * S, value: s.trainX,
-          axis: "x", span: LOCO_SPAN, sign: 1,
+          axis: "x", span: LOCO_SPAN, sign: 1, snaps: TRAIN_SNAPS,
         });
       }
     }
@@ -506,7 +609,9 @@ export class BtpSmoke extends BtpViewBase implements BtpSpreadView {
         axis: "z", span: HATCH_LIFT_CM * S, sign: 1, verb: "lift", snaps: [{ to: 1, within: 0.5 }],
       });
     }
-    if (!s.lit) {
+    // The dove is only grabbable once the coal has reached the grate (not before the coal /
+    // firebox / train sequence allows it), and never after the fire is lit.
+    if (!s.lit && s.coal === "grate") {
       out.push({
         key: "bird", id: "bird", kind: "carry", grab: this.dove.tr.getWorldPosition().add(f.normal.uniformScale(1.4 * S)),
         radiusCm: 2.2 * S, value: 0, target: this.grateWorld(f),
@@ -675,6 +780,33 @@ export class BtpSmoke extends BtpViewBase implements BtpSpreadView {
       }
     }
 
+    // ---- the paper theatre: sky, proscenium, hearth, firebox, mantelpiece, rail ----
+    if (this.layoutDirty) {
+      this.layoutPageArt(f, ART_BRIGHTNESS);
+      if (this.stage) this.stage.layout(f, this.reveal);
+      const dk = this.revealK({ delay: 0.15 });
+      this.layQuad(this.hearth, f, FIRE_X, FIRE_Y + 75, 0.04 * S, 7.6 * S, 120 * f.cmPerUnitY, false, dk);
+      this.layQuad(this.pool, f, (LOCO_X0 + LOCO_SPAN / 2), TRAIN_Y + 20, 0.02 * S, 560 * f.cmPerUnitX, 120 * f.cmPerUnitY, false, dk);
+      this.layQuad(this.firebox, f, FIRE_X, FIRE_Y - 6, 1.7 * S, 3.2 * S, 2.8 * S, true, dk);
+      this.layQuad(this.mantel, f, FIRE_X, FIRE_Y + 4, (FIRE_H + 0.2) * S, 6.8 * S, 0.45 * S, true, dk);
+      const rk = this.revealK({ delay: 0.4 });
+      const railY = 590;
+      const a = f.toWorld(40, railY, 0.9 * S);
+      const b = f.toWorld(860, railY, 0.9 * S);
+      const bar = this.railTr[0];
+      bar.setWorldPosition(a.add(b).uniformScale(0.5));
+      bar.setWorldRotation(quat.lookAt(f.towardReader, f.right));
+      bar.setWorldScale(new vec3(0.16 * S, Math.max(0.01, a.distance(b) * rk), 0.16 * S));
+      for (let i = 1; i < 3; i++) {
+        const post = this.railTr[i];
+        post.setWorldPosition(f.toWorld(i === 1 ? 40 : 860, railY, 0.45 * S));
+        post.setWorldRotation(quat.lookAt(f.towardReader, f.normal));
+        post.setWorldScale(new vec3(0.2 * S, Math.max(0.01, 0.9 * S * rk), 0.2 * S));
+      }
+    }
+    if (this.stage) this.stage.setPeril(this.perilHot ? this.danger : 0, this.time);
+    setGlow(this.railMat, dim(this.perilHot ? PALETTE.VERMILION : BRASS, 0.7));
+
     // ---- the mirror over the mantel: a quarter turn per gravity stop ----
     // While twisted it follows the hand; let go, it settles on its stop.
     const twisting = !!drag && drag.key === "mirror" && drag.moved;
@@ -684,7 +816,7 @@ export class BtpSmoke extends BtpViewBase implements BtpSpreadView {
     // It breathes while tapping it is the next step.
     const mirrorNext = !this.arriving && !d.solved && !d.mirrorLocked && (!d.weightless || s.hatch);
     const pulse = mirrorNext ? 1 + 0.04 * this.breathe : 1;
-    this.pose(this.mirror, mirrorCentre, quat.angleAxis(this.mirrorAngle + this.shake("mirror", 0.08), facing).multiply(f.standingRotation(facing)), S * pulse);
+    this.pose(this.mirror, mirrorCentre, quat.angleAxis(this.mirrorAngle + this.shake("mirror", 0.08) + (this.perilHot ? Math.sin(this.time * 18) * 0.05 : 0), facing).multiply(f.standingRotation(facing)), S * pulse);
 
     // ---- each room's plumb line, apple and readout, under that room's gravity ----
     for (let i = 0; i < this.rooms.length; i++) {
@@ -734,6 +866,7 @@ export class BtpSmoke extends BtpViewBase implements BtpSpreadView {
 
     this.updateDove(f, s, drag, dt, snap);
     this.updateSmoke(f, s);
+    this.updateShowpiece(f, s, dt);
     this.updateClock(f, d, dt, ct);
     if (this.layoutDirty) this.pose(this.shard, f.toWorld(450, SHARD_Y), f.standingRotation(facing), S);
     if (this.shardMat) setGlowK(this.shardMat, SHARD_TINT, ct >= 3 ? 0.9 : 0.6);
@@ -1010,18 +1143,78 @@ export class BtpSmoke extends BtpViewBase implements BtpSpreadView {
       tr.setWorldPosition(p);
       tr.setWorldScale(vec3.one().uniformScale(Math.max(MIN_DOT_CM, size)));
     }
-    setGlowK(this.smokeMat, SMOKE, 0.34);
+    setGlowK(this.smokeMat, this.perilHot ? PALETTE.VERMILION : SMOKE, 0.34);
+  }
+
+  private get perilHot(): boolean {
+    return this.danger >= 0.6;
+  }
+
+  /** Peril: at danger >= 0.6 the proscenium, rail, smoke and mirror shiver vermilion; for
+   *  smoke_extinguished the cloud tears off up the chimney (gravity flips, the smoke departs). */
+  setPeril(danger: number, failReason: string | null): void {
+    this.danger = Math.max(0, Math.min(1, danger));
+    this.failReason = failReason;
+  }
+
+  /** Solved / steaming: the locomotive's smoke blooms into a Magritte cumulus that rains
+   *  glowing coal embers upward. */
+  private updateShowpiece(f: BtpBookFrame, s: SmokeState, dt: number): void {
+    const S = f.propScale;
+    const on = s.lit;
+    if (on) this.litT += dt;
+    else this.litT = 0;
+    const bloom = on ? Math.min(1, this.litT / CLOUD_BLOOM_S) : 0;
+    const showNow = bloom > 0;
+    if (this.cloud.length && this.cloud[0].getSceneObject().enabled !== showNow) {
+      for (const tr of this.cloud) tr.getSceneObject().enabled = showNow;
+      for (const tr of this.rain) tr.getSceneObject().enabled = showNow;
+    }
+    if (!showNow) return;
+    const ease = 1 - Math.pow(1 - bloom, 3);
+    const hot = this.perilHot;
+    const departing = hot && this.failReason === "smoke_extinguished";
+    const shiver = hot ? Math.sin(this.time * 18) * 0.12 * S : 0;
+    // The cloud sits above the train; departing, it is pulled up toward the chimney top.
+    const trainAt = this.train.tr.getWorldPosition();
+    const lift = departing ? Math.min(1, (this.danger - 0.6) / 0.4) : 0;
+    const base = trainAt.add(f.normal.uniformScale((4.2 + 3 * lift) * S));
+    for (let i = 0; i < this.cloud.length; i++) {
+      const [dx, dy, r] = CLOUD_LOBES[i];
+      const puff = 1 + 0.05 * Math.sin(this.time * 1.4 + i);
+      const p = base.add(f.right.uniformScale(dx * S * ease + shiver)).add(f.normal.uniformScale(dy * S * ease));
+      this.cloud[i].setWorldPosition(p);
+      this.cloud[i].setWorldScale(vec3.one().uniformScale(Math.max(0.001, r * 1.5 * S * ease * puff * (1 - 0.35 * lift))));
+    }
+    setGlowK(this.cloudMat, hot ? PALETTE.VERMILION : SMOKE, 0.5 * ease);
+    // Embers fall upward from the cloud: born under it, rising and thinning away.
+    const emberBase = base.sub(f.normal.uniformScale(0.6 * S));
+    for (let i = 0; i < this.rain.length; i++) {
+      const u = (i / this.rain.length + this.time * 0.22) % 1;
+      const dx = ((i * 37) % 9 - 4) * 0.5 * S;
+      const p = emberBase.add(f.right.uniformScale(dx + Math.sin(this.time * 2 + i) * 0.15 * S)).add(f.normal.uniformScale(u * 6 * S));
+      this.rain[i].setWorldPosition(p);
+      this.rain[i].setWorldScale(vec3.one().uniformScale(Math.max(0.001, 0.32 * S * (1 - u * 0.7) * ease)));
+    }
+    setGlowK(this.rainMat, EMBER, 0.85 * ease);
+  }
+
+  destroy(): void {
+    if (this.stage) this.stage.destroy();
+    this.stage = null;
+    super.destroy();
   }
 
   private updateClock(f: BtpBookFrame, d: SmokeDerived, dt: number, ct: number): void {
     const S = f.propScale;
     const facing = f.towardReader;
     const up = f.normal;
-    if (d.solved) this.clockMin += dt;
+    void dt;
     const face = f.toWorld(CLOCK_X, CLOCK_Y, CLOCK_FACE_H * S).add(facing.uniformScale(CLOCK_FACE_OUT * S));
     const faceRot = f.flatRot;
     // Whole minutes once it ticks: the minute hand jumps, as a mantel clock's does.
-    const minutes = d.solved ? STOPPED_MIN + Math.floor(this.clockMin - STOPPED_MIN) : STOPPED_MIN;
+    // The clock holds a crisp 12:43, solved or not.
+    const minutes = STOPPED_MIN;
     // The face and hands are still between minute ticks: posed on a re-frame, the reveal, or a tick.
     if (this.layoutDirty || minutes !== this.clockShownMin) {
       this.clockShownMin = minutes;
@@ -1032,7 +1225,7 @@ export class BtpSmoke extends BtpViewBase implements BtpSpreadView {
       this.poseHand(this.minuteHand, f, face, (minutes / 60) * Math.PI * 2, 0.68 * CLOCK_FACE_R * S, 0.07 * S);
       this.poseHand(this.hourHand, f, face, (minutes / 60 / 12) * Math.PI * 2, 0.45 * CLOCK_FACE_R * S, 0.1 * S);
     }
-    setGlowK(this.faceMat, IVORY, d.solved ? 0.7 : 0.4);
+    setGlowK(this.faceMat, IVORY, d.solved ? 0.85 : 0.4);
 
     const haloOn = ct >= 0 && ct < 3;
     const haloShow = haloOn || d.solved;

@@ -19,11 +19,13 @@
 import type { BtpBookFrame } from "./BtpBookFrame";
 import { APPLE_STOP, mirrorAt } from "./BtpEngine";
 import type { BtpActionId, Derived, ReflectionDerived, ReflectionState, SpreadState } from "./BtpEngine";
+import { PaperTheatreStage } from "./BtpDiorama";
+import { PALETTE } from "./BtpLightRig";
 import { BRASS, CUE, IVORY, WARM, dim, meshObject, setGlow, setGlowK, unitBox, unitSphere } from "./BtpPrims";
 import type { BtpDragView, BtpHandle, BtpSpreadView } from "./BtpSpreadTypes";
 import { BtpViewBase, Piece, findChild, lerp } from "./BtpViewBase";
 
-const ART_BRIGHTNESS = 0.45;
+const ART_BRIGHTNESS = 0.62;
 const APPLE_Y = 279;
 const LEFT_APPLE_X = 239;
 const LEFT_APPLE_SPAN = 148;
@@ -98,9 +100,21 @@ export class BtpReflection extends BtpViewBase implements BtpSpreadView {
   private stopVis = 0;
   private ghostVis = 0;
   private celebrateT = -1;
+  private glowBaseRef: Material | null = null;
+  private stage: PaperTheatreStage | null = null;
+  private danger = 0;
+  private failReason: string | null = null;
+  private silverMat: Material | null = null;
+  private silverTr!: Transform;
+  private holeMat: Material | null = null;
+  private holeTr!: Transform;
+  private headMat: Material | null = null;
+  private headTr!: Transform;
+  private solvedVis = 0;
 
   constructor(parent: SceneObject, glowBase: Material | null) {
     super(parent, glowBase, "BtpReflection");
+    this.glowBaseRef = glowBase;
     this.applePrefab = this.loadPrefab(() => requireAsset("../../3D_assets_2-4/2 - The Treachery of Reflection/green-apple.glb"));
     this.latchPrefab = this.loadPrefab(() => requireAsset("../../3D_assets_2-4/2 - The Treachery of Reflection/brass-rail-latch.glb"));
     this.mirrorPrefab = this.loadPrefab(() => requireAsset("../../3D_assets_2-4/2 - The Treachery of Reflection/silver-hinge-mirror.glb"));
@@ -113,6 +127,7 @@ export class BtpReflection extends BtpViewBase implements BtpSpreadView {
 
   protected build(): void {
     this.buildPageArt(() => requireAsset("../../Textures/BtpReflectionArt.png"));
+    this.buildStage();
     this.leftApple = this.piece("LeftApple", this.root, 0.15);
     this.rightApple = this.piece("RightApple", this.root, 0.2);
     this.joProp(this.applePrefab, this.leftApple.obj, 0.45);
@@ -153,6 +168,47 @@ export class BtpReflection extends BtpViewBase implements BtpSpreadView {
     this.linkTr = meshObject("ReflectionLink", this.root, unitBox(), this.linkMat).getTransform();
     this.haloMat = this.glow(dim(CUE, 0));
     this.haloTr = meshObject("SeatHalo", this.root, unitSphere(), this.haloMat).getTransform();
+    this.holeMat = this.glow(dim(PALETTE.MAGRITTE_SKY, 0));
+    this.holeTr = meshObject("SkyHole", this.root, unitSphere(), this.holeMat).getTransform();
+    this.headMat = this.glow(dim(PALETTE.GILT, 0));
+    this.headTr = meshObject("BackOfHead", this.root, unitSphere(), this.headMat).getTransform();
+    this.silverMat = this.glow(dim(IVORY, 0));
+    this.silverTr = meshObject("GlassSilver", this.root, unitSphere(), this.silverMat).getTransform();
+  }
+
+  /** Layered paper-theatre salon: wall, mirror backdrop, gilt oval plane + sky portal, mantle, shadow. */
+  private buildStage(): void {
+    try {
+      const st = new PaperTheatreStage(this.root, this.glowBaseRef);
+      const joy = (load: () => Asset): (() => Asset | null) => () => {
+        try {
+          return load();
+        } catch (e) {
+          return null;
+        }
+      };
+      const lay = (name: string, depthCm: number, w: number, h: number, ox: number, oy: number, tint: vec4, tex: () => Asset | null) =>
+        st.addLayer({ name, depthCm, widthFrac: w, heightFrac: h, offsetX: ox, offsetY: oy, tint, alpha: ART_BRIGHTNESS, texLoader: tex, parallaxGain: 1 });
+      lay("SalonWall", 7, 1.0, 0.95, 0, 0, PALETTE.GESSO, joy(() => requireAsset("../../Textures/Joy/02_Reflection/Paintings/open-spread.png") as Asset));
+      lay("MirrorBackdrop", 4, 0.42, 0.8, 0.17, 0, PALETTE.GILT, joy(() => requireAsset("../../Textures/Joy/02_Reflection/Paintings/right-page.png") as Asset));
+      lay("GiltOvalMirror", 2.2, 0.26, 0.5, 0.17, 0, PALETTE.GILT, joy(() => requireAsset("../../Textures/Joy/02_Reflection/Elements/silver-mirror-open.png") as Asset));
+      st.addSkyPortal("MagritteSkyHole", 0.17, 0, 0.17, 0.34, 2.0);
+      lay("MantleApple", 0.9, 0.46, 0.3, -0.25, -0.3, PALETTE.GILT, joy(() => requireAsset("../../Textures/Joy/02_Reflection/Paintings/left-page.png") as Asset));
+      // Negative shadow pool, offset right of the apples (warm sun from the left), and the cutout
+      // mask over the painted apples that fades as the 3D ones rise.
+      st.addCutoutMask("ApplePoolShadow", RIGHT_APPLE_X + 40, APPLE_Y + 50, 0.2, 0.08, new vec4(0.12, 0.1, 0.16, 1));
+      st.addCutoutMask("PaintedAppleMask", LEFT_APPLE_X, APPLE_Y, 0.14, 0.2);
+      this.stage = st;
+    } catch (e) {
+      print("[BtpReflection] stage unavailable: " + e);
+      this.stage = null;
+    }
+  }
+
+  /** Danger 0..1 from the controller; >= 0.6 silvers the glass and shivers the rim (mirror_shattered). */
+  setPeril(danger: number, failReason: string | null): void {
+    this.danger = danger;
+    this.failReason = failReason;
   }
 
   reset(): void {
@@ -166,6 +222,20 @@ export class BtpReflection extends BtpViewBase implements BtpSpreadView {
     this.appleLinkVis = 0;
     this.handPts = [];
     this.celebrateT = -1;
+    this.solvedVis = 0;
+    this.danger = 0;
+    this.failReason = null;
+  }
+
+  setVisible(on: boolean): void {
+    super.setVisible(on);
+    if (this.stage) this.stage.setVisible(on);
+  }
+
+  destroy(): void {
+    if (this.stage) this.stage.destroy();
+    this.stage = null;
+    super.destroy();
   }
 
   /** Hands near the book this frame (the controller's hover points): one near the glass meets
@@ -226,7 +296,8 @@ export class BtpReflection extends BtpViewBase implements BtpSpreadView {
       key: "right-apple", id: "apple", kind: "slide", grab: this.rightApple.tr.getWorldPosition().add(up),
       radiusCm: 2.2 * J, value: s.apple, axis: "x", span: RIGHT_APPLE_SPAN, sign: -1, snaps: appleSnaps,
     });
-    if (s.stop) return out;
+    // Solved: everything locks, the glass stays open.
+    if (s.stop || d.solved) return [];
     // The mirror is aimed. One detent: the angle the step wants (the bird at the spine, then the
     // stop once the bird is in the glass); the other sights just come and go as it turns.
     const mirror = {
@@ -238,10 +309,10 @@ export class BtpReflection extends BtpViewBase implements BtpSpreadView {
       // The reflected stop: the hand meets glass (the engine says so). The mirror still turns,
       // from its frame's foot, clear of the glass.
       out.push({
-        key: "latch", id: "latch", kind: "slide", grab: this.ovalWorld().add(f.towardReader.uniformScale(0.8 * J)), radiusCm: 2 * J, value: 0,
-        axis: "y", span: LATCH_SPAN, sign: 1, pickWeight: 1.6,
+        key: "latch", id: "latch", kind: "slide", grab: this.ovalWorld().add(f.towardReader.uniformScale(0.8 * J)).add(f.normal.uniformScale(1.6 * J)), radiusCm: 1.1 * J, value: 0,
+        axis: "y", span: LATCH_SPAN, sign: 1,
       });
-      out.push({ ...mirror, grab: this.mirror.tr.getWorldPosition().add(f.normal.uniformScale(0.6 * J)), radiusCm: 2.6 * J });
+      out.push({ ...mirror, grab: this.mirror.tr.getWorldPosition().add(f.normal.uniformScale(0.6 * J)), radiusCm: 3 * J, pickWeight: 1.6 });
     } else {
       out.push({ ...mirror, grab: this.ovalWorld().add(f.towardReader.uniformScale(0.8 * J)), radiusCm: 3 * J });
     }
@@ -290,7 +361,9 @@ export class BtpReflection extends BtpViewBase implements BtpSpreadView {
     const ease = (rate: number) => (snap ? 1 : 1 - Math.exp(-rate * dt));
     const held = this.heldId(drag);
     this.appleVis = lerp(this.appleVis, s.apple, held === "apple" ? 1 : ease(14));
-    this.mirrorVis = lerp(this.mirrorVis, s.mirror, held === "mirror" ? 1 : ease(12));
+    // The glass stays shut until the apple has been cleared to the stop.
+    const mirrorWant = s.apple >= APPLE_STOP - 0.08 || d.solved ? s.mirror : 0;
+    this.mirrorVis = lerp(this.mirrorVis, mirrorWant, held === "mirror" ? 1 : ease(12));
     this.stopVis = lerp(this.stopVis, s.stop ? 1 : 0, ease(4));
     // What the glass shows follows its angle: the stop's reflection (faint while its catch is
     // hidden behind the rail), the bowler's.
@@ -301,6 +374,10 @@ export class BtpReflection extends BtpViewBase implements BtpSpreadView {
 
     // Static: posed only while it fades in or after a re-frame.
     if (this.layoutDirty) this.layoutPageArt(f, ART_BRIGHTNESS);
+    if (this.stage) {
+      this.stage.layout(f, this.reveal);
+      this.stage.setPeril(this.danger, this.time);
+    }
     const stand = this.standing(f);
     const at = (x: number, y: number, h: number) => f.toWorld(x, y, h);
 
@@ -352,6 +429,7 @@ export class BtpReflection extends BtpViewBase implements BtpSpreadView {
     this.ghostBowler.tr.setWorldScale(vec3.one().uniformScale(Math.max(1e-4, 0.45 * J * this.bowlerVis)));
 
     this.layoutHand(f, oval, J, ease(10));
+    this.layoutGlass(f, oval, J, stand, d.solved, ease(5));
 
     // The link of light: reflected stop -> real stop, while the reflection shows it.
     const linkK = s.stop ? 0.85 * (1 - this.stopVis) : d.latchVisible ? 0.62 : 0;
@@ -370,6 +448,29 @@ export class BtpReflection extends BtpViewBase implements BtpSpreadView {
     // The bowler, a quiet prop on the left page.
     this.pose(this.bowler, at(BOWLER.x, BOWLER.y, 0), quat.angleAxis(0.5, f.normal).multiply(stand), J * 0.8);
     this.tock();
+  }
+
+  /** Sky hole + Magritte back-of-head when solved; silvered glass and vermilion shiver in peril. */
+  private layoutGlass(f: BtpBookFrame, oval: vec3, J: number, stand: quat, solved: boolean, k: number): void {
+    this.solvedVis = lerp(this.solvedVis, solved ? 1 : 0, k);
+    const sv = this.solvedVis;
+    const front = oval.add(f.towardReader.uniformScale(0.15 * J));
+    this.holeTr.setWorldPosition(front);
+    this.holeTr.setWorldRotation(stand);
+    this.holeTr.setWorldScale(new vec3(1.5 * J, 0.05 * J, 2.1 * J).uniformScale(Math.max(1e-4, sv)));
+    setGlowK(this.holeMat, PALETTE.MAGRITTE_SKY, 0.8 * sv * (0.9 + 0.1 * Math.sin(this.time * 2)));
+    this.headTr.setWorldPosition(front.add(f.towardReader.uniformScale(0.12 * J)).sub(f.normal.uniformScale(0.1 * J)));
+    this.headTr.setWorldRotation(stand);
+    this.headTr.setWorldScale(new vec3(0.8 * J, 0.05 * J, 1.0 * J).uniformScale(Math.max(1e-4, sv)));
+    setGlowK(this.headMat, PALETTE.GILT, 0.04 * sv);
+    const hot = this.danger >= 0.6 && !solved;
+    const peril = hot ? clamp01((this.danger - 0.6) / 0.4) : 0;
+    const shiver = hot ? 0.5 + 0.5 * Math.sin(this.time * 18) : 0;
+    this.silverTr.setWorldPosition(oval.add(f.towardReader.uniformScale(0.3 * J)).add(f.right.uniformScale(0.12 * shiver * J * peril)));
+    this.silverTr.setWorldRotation(stand);
+    this.silverTr.setWorldScale(new vec3(1.6 * J, 0.04 * J, 2.2 * J).uniformScale(Math.max(1e-4, hot ? 1 : 0)));
+    const rim = this.failReason === "mirror_shattered" ? 1 : 0.6;
+    setGlowK(this.silverMat, hot ? PALETTE.VERMILION : IVORY, (0.25 + 0.4 * shiver) * peril * rim);
   }
 
   private layoutBird(f: BtpBookFrame, s: ReflectionState, d: ReflectionDerived, drag: BtpDragView | null,

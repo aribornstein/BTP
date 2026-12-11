@@ -549,8 +549,14 @@ export class PageCurl {
 export class PageLeaf {
   readonly sheet: RenderMesh;
   readonly rim: RenderMesh;
+  /** The reverse face of the leaf (opposite winding): the new left page while it turns. */
+  readonly back: RenderMesh;
+  /** Leaf-local (x, y) of the free edge's middle, where the keepsake rides. */
+  tipX = 0;
+  tipY = 0;
   private sheetB: Builder;
   private rimB: Builder;
+  private backB: Builder;
   private lastTheta = -1;
   private readonly cols = 14;
   private readonly rows = 6;
@@ -560,7 +566,9 @@ export class PageLeaf {
   constructor() {
     this.sheetB = newBuilder();
     this.rimB = newBuilder();
+    this.backB = newBuilder();
     this.build(0.3);
+    this.back = this.backB.getMesh();
     this.sheet = this.sheetB.getMesh();
     this.rim = this.rimB.getMesh();
   }
@@ -613,6 +621,14 @@ export class PageLeaf {
       }
     }
     this.rewrite(this.sheetB, v, idx);
+    // Reverse face: same surface a hair behind, flipped winding and normals, mirrored u.
+    const bv: number[] = [];
+    for (let j = 0; j <= R; j++) for (let i = 0; i <= C; i++) bv.push(xs[j][i], ys[j][i] - 0.004, j / R, 0, -1, 0, 1 - i / C, 1 - j / R);
+    const bi: number[] = [];
+    for (let n = 0; n < idx.length; n += 3) bi.push(idx[n], idx[n + 2], idx[n + 1]);
+    this.rewrite(this.backB, bv, bi);
+    this.tipX = xs[R >> 1][C];
+    this.tipY = ys[R >> 1][C];
     // Rim: the free edge (u = 1) and the near and far edges, as thin lit ribbons.
     const rv: number[] = [];
     const ri: number[] = [];

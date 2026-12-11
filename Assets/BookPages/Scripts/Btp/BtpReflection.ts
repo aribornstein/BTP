@@ -523,7 +523,9 @@ export class BtpReflection extends BtpViewBase implements BtpSpreadView {
     }
     this.shard.tr.setWorldPosition(shardAt);
     this.shard.tr.setWorldRotation(quat.angleAxis(-0.4, f.normal).multiply(stand));
-    this.shard.tr.setWorldScale(vec3.one().uniformScale(Math.max(1e-4, J * shardK)));
+    // On solve the keepsake gleams: it swells a touch and breathes while it rests at the gutter.
+    const gleam = d.solved && flight < 0 ? 1 + 0.08 * Math.sin(this.time * 4) : 1;
+    this.shard.tr.setWorldScale(vec3.one().uniformScale(Math.max(1e-4, J * shardK * gleam)));
     // A halo at the seat while the bird would land.
     // Brass only over the glass when letting go would be taken (the book's socket agrees).
     const glowK = halo;

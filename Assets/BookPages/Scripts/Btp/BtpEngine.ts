@@ -40,6 +40,8 @@ export interface ElementsState {
   aim: number;
   ice: boolean;
   icePull: number;
+  /** Spread II's mirror shard keepsake was carried in (II solved): its sunlight boosts the beam. */
+  shardCarried: boolean;
 }
 /**
  * IV. The Weight of Smoke. `gravity` is the gilded mirror's stop, and the left room's gravity:
@@ -177,6 +179,11 @@ const dayHour = 0.2;
 const pipeShare = 0.55;
 const beamShare = 0.45;
 const aimTarget = 0.8;
+/** Spread II -> III keepsake payoff. Mirrors BtpShardPayoff.ts (SHARD_HEAT_MULTIPLIER,
+ *  SHARD_INITIAL_MELT); kept inline because this module has no value imports (node --test runs
+ *  it directly). Tests/BtpShardPayoff.test.ts locks the two together. */
+const shardHeatMultiplier = 1.25;
+const shardInitialMelt = 0.12;
 /** The gilded mirror's three stops, in the order one tap each turns it. */
 export const GRAVITY_NORMAL = 0;
 export const GRAVITY_WEIGHTLESS = 0.5;
@@ -198,14 +205,15 @@ export const hatchAligned = (x: number): boolean => Math.abs(x - TRAIN_ALIGN) <=
 /** How much of the flame the mirror shard throws onto the ice at a given angle. */
 export const beamAt = (aim: number): number => clamp(1 - Math.max(0, Math.abs(aim - aimTarget) - 0.1) / 0.2);
 
-export function initial(level: Level): SpreadState {
+/** A spread's starting state. `hasShard`: spread III arrives with spread II's mirror shard keepsake. */
+export function initial(level: Level, hasShard = false): SpreadState {
   switch (level) {
     case 0:
       return { nest: 0, unlocked: false, door: 0, bird: "caged" } as CagesState;
     case 1:
       return { apple: 0, mirror: 0, stop: false, bird: "gutter" } as ReflectionState;
     case 2:
-      return { collar: 0, valve: 0, shard: "gutter", aim: 0.3, ice: false, icePull: 0 } as ElementsState;
+      return { collar: 0, valve: 0, shard: "gutter", aim: 0.3, ice: false, icePull: 0, shardCarried: hasShard } as ElementsState;
     case 3:
       return { gravity: GRAVITY_NORMAL, trainX: 0, hatch: false, coal: "wagon", lit: false } as SmokeState;
     default:
@@ -244,6 +252,8 @@ export interface ElementsDerived extends Derived {
   fire: number;
   crack: number;
   loose: boolean;
+  /** The carried shard keepsake is boosting the beam (and has pre-melted the frost). */
+  shardBonus: boolean;
 }
 export interface SmokeDerived extends Derived {
   weightless: boolean;
@@ -299,7 +309,10 @@ export function derive(level: Level, state: SpreadState): Derived {
       const pipe = exposed ? pipeShare * s.valve : 0;
       const placed = s.shard === "placed";
       const beam = placed ? beamAt(s.aim) : 0;
-      const heat = clamp(pipe + beamShare * beam);
+      // The carried shard (II's keepsake) throws warm sunlight with the fire: its beam carries more
+      // heat (applyShardHeat), so less valve or a rougher aim lets the ice go. The pipe alone never does.
+      const shardBonus = s.shardCarried === true;
+      const heat = clamp(pipe + beamShare * beam * (shardBonus ? shardHeatMultiplier : 1));
       const loose = heat >= iceLoose;
       const d: ElementsDerived = {
         exposed,
@@ -307,12 +320,13 @@ export function derive(level: Level, state: SpreadState): Derived {
         pipe,
         beam,
         heat,
-        frost: s.ice ? 0 : 1 - 0.73 * heat,
+        frost: s.ice ? 0 : Math.max(0, 1 - 0.73 * heat - (shardBonus ? shardInitialMelt : 0)),
         fire: s.ice ? 0 : Math.max(0.05, 1 - 0.28 * s.collar - 0.62 * heat),
         crack: clamp((heat - 0.12) / 0.68),
         loose,
         beats: [exposed, placed, beam >= 0.5, loose || s.ice],
         solved: s.ice,
+        shardBonus,
       };
       return d;
     }
@@ -613,6 +627,19 @@ export const solvedAll = (states: SpreadState[]): boolean[] => states.map((s, i)
 
 export function unlocked(states: SpreadState[], level: Level): boolean {
   return level === 0 || derive((level - 1) as Level, states[level - 1]).solved;
+}
+
+/**
+ * Spread `level`'s state with the keepsake it arrives with applied: spread III carries spread
+ * II's mirror shard once II is solved (a skipped II gives no bonus). Returns the same object
+ * when nothing changes.
+ */
+export function withKeepsake(states: SpreadState[], level: Level): SpreadState {
+  const s = states[level];
+  if (level !== 2 || !s) return s;
+  const has = !!states[1] && derive(1, states[1]).solved;
+  const e = s as ElementsState;
+  return e.shardCarried === has ? s : ({ ...e, shardCarried: has } as ElementsState);
 }
 
 /** The keepsake a spread arrives with (the previous spread's). */

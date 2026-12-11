@@ -625,7 +625,11 @@
   const beamAngle = aim => -13.8 + aim * 146;
   function shardStage(s, d, ui) {
     if (!d.placed) {
-      return carry(ui, 2, 'shard', 'shard', fold, (x, y) => shardArt(x, y, -24, 1.15, .7),
+      // II -> III keepsake: the carried shard glints at the gutter and reflects a faint warm beam at the ice ridge.
+      const sun = s.ice || !d.shardBonus ? '' : path(`M${fold.x} ${fold.y}L${iceTarget.x} ${iceTarget.y}`, 'none', '#ffcf8a', 5, 'opacity=".14"') +
+        signal(`M${fold.x} ${fold.y}L${iceTarget.x} ${iceTarget.y}`, .3, false, '#fff0c8') +
+        circle(fold.x + 6, fold.y - 8, 4, '#fff1c8', '#ffcf7a', 1);
+      return sun + carry(ui, 2, 'shard', 'shard', fold, (x, y) => shardArt(x, y, -24, 1.15, .7),
         'Carry the mirror shard to the top of the baluster');
     }
     const { x, y } = aimPivot;

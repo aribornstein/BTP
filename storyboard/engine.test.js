@@ -194,3 +194,60 @@ test('solved spreads ignore further input', () => {
   const done = play(0, walks[0]).s;
   assert.deepEqual(E.reduce(0, done, a('door', 0)).state, done);
 });
+
+test('III -> IV: the page turns only once Flame and Frost is solved, and stays turnable', () => {
+  const states = E.meta.map((_, i) => E.initial(i));
+  states[0] = play(0, walks[0]).s;
+  states[1] = play(1, walks[1]).s;
+  const almost = play(2, walks[2].slice(0, -1));
+  states[2] = almost.s;
+  assert.equal(E.unlocked(states, 3), false, 'cracked but unsolved: IV stays locked');
+  states[2] = play(2, walks[2]).s;
+  assert.equal(E.unlocked(states, 3), true);
+  // Further input (cooling, re-aiming, closing the valve) cannot refreeze or relock it.
+  for (const act of [a('collar', 0), a('valve', 0), a('aim', 0), a('ice', 0)]) {
+    states[2] = E.reduce(2, states[2], act).state;
+    assert.equal(E.unlocked(states, 3), true);
+  }
+});
+
+test('IV: a premature dove grab changes nothing; the dove lights the grate only once the coal is there', () => {
+  for (const early of [[], [tap('mirror')], [tap('mirror'), a('train', E.TRAIN_ALIGN), tap('hatch')]]) {
+    const r = play(3, [...early, place('bird')]);
+    assert.equal(r.s.lit, false);
+    assert.equal(r.d.solved, false);
+  }
+  assert.equal(play(3, [a('bird')]).s.lit, false);
+  const done = play(3, smoke);
+  assert.equal(done.s.lit, true);
+  const states = E.meta.map((_, i) => E.initial(i));
+  states[2] = play(2, walks[2]).s;
+  states[3] = done.s;
+  assert.equal(E.unlocked(states, 4), true);
+  states[3] = play(3, smoke.slice(0, -1)).s;
+  assert.equal(E.unlocked(states, 4), false);
+});
+
+test('II -> III: the carried mirror shard measurably boosts Flame and Frost\'s heat (vs II skipped)', () => {
+  const steps = [a('collar'), a('valve', .5), place('shard'), a('aim', .8)];
+  const run = hasShard => {
+    let s = E.initial(2, hasShard);
+    for (const act of steps) s = E.reduce(2, s, act).state;
+    return { s, d: E.derive(2, s) };
+  };
+  const skipped = run(false);
+  const carried = run(true);
+  assert.equal(skipped.d.shardBonus, false);
+  assert.equal(carried.d.shardBonus, true);
+  assert.ok(carried.d.heat > skipped.d.heat);
+  assert.ok(carried.d.frost < skipped.d.frost);
+  assert.equal(skipped.d.loose, false);
+  assert.equal(carried.d.loose, true);
+  let pipeOnly = E.initial(2, true);
+  for (const act of [a('collar'), a('valve')]) pipeOnly = E.reduce(2, pipeOnly, act).state;
+  assert.equal(E.derive(2, pipeOnly).loose, false, 'the pipe alone never frees the ice');
+  const states = E.meta.map((_, i) => E.initial(i));
+  assert.equal(E.withKeepsake(states, 2).shardCarried, false);
+  states[1] = play(1, walks[1]).s;
+  assert.equal(E.withKeepsake(states, 2).shardCarried, true);
+});

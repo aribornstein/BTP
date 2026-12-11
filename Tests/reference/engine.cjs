@@ -168,6 +168,11 @@
   const pipeShare = 0.55;
   const beamShare = 0.45;
   const aimTarget = 0.8;
+  /** Spread II -> III keepsake payoff. Mirrors shard-payoff.js (SHARD_HEAT_MULTIPLIER,
+   *  SHARD_INITIAL_MELT); kept inline so this file stays self-contained (Tests/reference/engine.cjs
+   *  is a verbatim copy). Tests/BtpShardPayoff.test.ts locks the two together. */
+  const shardHeatMultiplier = 1.25;
+  const shardInitialMelt = 0.12;
   /** The gilded mirror's three stops, in the order one tap each turns it. */
   const GRAVITY_NORMAL = 0;
   const GRAVITY_WEIGHTLESS = 0.5;
@@ -191,14 +196,15 @@
   /** How much of the flame the mirror shard throws onto the ice at a given angle. */
   const beamAt = (aim        )         => clamp(1 - Math.max(0, Math.abs(aim - aimTarget) - 0.1) / 0.2);
 
-  function initial(level       )              {
+  /** A spread's starting state. `hasShard`: spread III arrives with spread II's mirror shard keepsake. */
+  function initial(level       , hasShard = false)              {
     switch (level) {
       case 0:
         return { nest: 0, unlocked: false, door: 0, bird: "caged" }              ;
       case 1:
         return { apple: 0, mirror: 0, stop: false, bird: "gutter" }                   ;
       case 2:
-        return { collar: 0, valve: 0, shard: "gutter", aim: 0.3, ice: false, icePull: 0 }                 ;
+        return { collar: 0, valve: 0, shard: "gutter", aim: 0.3, ice: false, icePull: 0, shardCarried: hasShard }                 ;
       case 3:
         return { gravity: GRAVITY_NORMAL, trainX: 0, hatch: false, coal: "wagon", lit: false }              ;
       default:
@@ -292,7 +298,10 @@
         const pipe = exposed ? pipeShare * s.valve : 0;
         const placed = s.shard === "placed";
         const beam = placed ? beamAt(s.aim) : 0;
-        const heat = clamp(pipe + beamShare * beam);
+        // The carried shard (II's keepsake) throws warm sunlight with the fire: its beam carries more
+        // heat (applyShardHeat), so less valve or a rougher aim lets the ice go. The pipe alone never does.
+        const shardBonus = s.shardCarried === true;
+        const heat = clamp(pipe + beamShare * beam * (shardBonus ? shardHeatMultiplier : 1));
         const loose = heat >= iceLoose;
         const d                  = {
           exposed,
@@ -300,12 +309,13 @@
           pipe,
           beam,
           heat,
-          frost: s.ice ? 0 : 1 - 0.73 * heat,
+          frost: s.ice ? 0 : Math.max(0, 1 - 0.73 * heat - (shardBonus ? shardInitialMelt : 0)),
           fire: s.ice ? 0 : Math.max(0.05, 1 - 0.28 * s.collar - 0.62 * heat),
           crack: clamp((heat - 0.12) / 0.68),
           loose,
           beats: [exposed, placed, beam >= 0.5, loose || s.ice],
           solved: s.ice,
+          shardBonus,
         };
         return d;
       }
@@ -608,6 +618,19 @@
     return level === 0 || derive((level - 1)         , states[level - 1]).solved;
   }
 
+  /**
+   * Spread `level`'s state with the keepsake it arrives with applied: spread III carries spread
+   * II's mirror shard once II is solved (a skipped II gives no bonus). Returns the same object
+   * when nothing changes.
+   */
+  function withKeepsake(states               , level       )              {
+    const s = states[level];
+    if (level !== 2 || !s) return s;
+    const has = !!states[1] && derive(1, states[1]).solved;
+    const e = s                 ;
+    return e.shardCarried === has ? s : ({ ...e, shardCarried: has }                 );
+  }
+
   /** The keepsake a spread arrives with (the previous spread's). */
   function carried(level       )                         {
     return level === 0 ? null : meta[level - 1].keepsake;
@@ -801,5 +824,5 @@
   }
 
 
-  return { TRAIN_SNAPS, clamp, meta, APPLE_STOP, MIRROR_SIGHTS, MIRROR_WITHIN, mirrorAt, mirrorSight, GRAVITY_NORMAL, GRAVITY_WEIGHTLESS, GRAVITY_REVERSED, nextGravity, nearestGravity, otherSide, gravityName, TRAIN_ALIGN, ALIGN_HALF, hatchAligned, beamAt, initial, derive, reduce, solvedAll, unlocked, carried, dropAccepted, actionTakes, blocked, soundFor, stepHint, nextCue };
+  return { TRAIN_SNAPS, clamp, meta, APPLE_STOP, MIRROR_SIGHTS, MIRROR_WITHIN, mirrorAt, mirrorSight, GRAVITY_NORMAL, GRAVITY_WEIGHTLESS, GRAVITY_REVERSED, nextGravity, nearestGravity, otherSide, gravityName, TRAIN_ALIGN, ALIGN_HALF, hatchAligned, beamAt, initial, derive, reduce, solvedAll, unlocked, withKeepsake, carried, dropAccepted, actionTakes, blocked, soundFor, stepHint, nextCue };
 });

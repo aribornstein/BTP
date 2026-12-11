@@ -61,6 +61,7 @@ import { setBookFont } from "./BtpViewBase";
 import { BtpEndingDirector, createDefaultEndingDirector } from "./BtpEndingDirector";
 import { buildEndingSnapshot } from "./BtpEndingShared";
 import type { EndingId, EndingInputSnapshot, EndingSoundCue } from "./BtpEndingShared";
+import { BtpWowMoments } from "./BtpWowMoments";
 import { BtpHandoff, alongIndex, bezier1, carryPull, detentHit, gestureWords, rehearsalPose, shouldRehearse, slideEnd } from "./BtpGuide";
 import type { BtpCarryHandle, BtpDialHandle, BtpDragView, BtpHandle, BtpHingeHandle, BtpSlideHandle, BtpSpreadView } from "./BtpSpreadTypes";
 import { hasSpreadView, spreadView } from "./BtpSpreads";
@@ -273,6 +274,7 @@ export class BtpBook {
   private lastBlockedSound = -10;
   private cueAt = -1;
   private wasSolved = false;
+  private wow: BtpWowMoments | null = null;
   private solvedAt = -1;
   private logHandlesIn = -1;
   private loggedHandleCount = -1;
@@ -984,6 +986,7 @@ export class BtpBook {
     this.fail = initialFailState();
     this.failedAttempts = 0;
     this.wasSolved = false;
+    this.wow?.clear();
     this.solvedAt = -1;
     this.hintsGiven = 0;
     this.spreadStart = this.time;
@@ -1766,6 +1769,8 @@ export class BtpBook {
       this.wasSolved = true;
       this.solvedAt = this.time;
       if (this.level === 1) this.shardCarried = true; // II's mirror shard rides on into III
+      if (!this.wow) this.wow = new BtpWowMoments(this.root, this.glowBase);
+      if (this.frame) this.wow.trigger(this.level, this.frame);
       if (this.level === SPREAD_COUNT - 1) this.endingPendingAt = this.time + 3.2;
       // One playtest line per spread, on device too: time to solve, grabs, text hints shown.
       print(LOG_PREFIX + "PLAYTEST " + ROMAN[this.level] + " solved in " + (this.time - this.spreadStart).toFixed(1) +
@@ -1947,6 +1952,7 @@ export class BtpBook {
     this.updateFlash(f, dt);
     this.updatePageTab(f);
     this.updatePageTurn(f, dt);
+    this.wow?.update(dt);
     this.updateFail(f, dt);
     this.updateGhost(f);
     this.updateLabel(f, dt);

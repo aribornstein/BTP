@@ -131,6 +131,8 @@ export interface BtpSpreadView {
   beatSource(i: number): vec3 | null;
   /** Back to the opening pose, keeping the built scene (used by Restart). */
   reset(): void;
+  /** Optional: peril feedback (danger 0..1; failReason when the spread is failing). */
+  setPeril?(danger: number, failReason: string | null): void;
   setVisible(on: boolean): void;
   destroy(): void;
 }

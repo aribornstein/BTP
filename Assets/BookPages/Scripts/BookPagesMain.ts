@@ -17,12 +17,22 @@ import { BookPagesCropSelector, BookPagesCropRejection } from "./BookPagesCropSe
 import { BookPagesSurfaceProjector } from "./BookPagesSurfaceProjector";
 import { BookPagesOutline } from "./BookPagesOutline";
 import { BookPagesEdgeSnap } from "./BookPagesEdgeSnap";
+import type { BookHandSample } from "./BookPagesEdgeSnap";
+import { HandInputData } from "InteractionKit.lspkg/Providers/HandInputData/HandInputData";
 import { BookPoseModelTracking } from "./BookPoseModelTracking";
 import type { Level } from "./Btp/BtpEngine";
 
-/** Development only: the spread the book opens on (0 = spread I). Must be 0 when shipped. */
 /** Status while the placed book is out of the camera's view (tracking keeps looking). */
 const TRACKING_LOST_HINT = "Lost the book - bring it back into view";
+/**
+ * Following the book after placement (continuous tracking). Off: the book is detected when it is
+ * framed (page edges, spine, surface depth), the book model then finds the real book inside the
+ * crop and the overlay settles onto it, and from then on it stays where it was placed (the model
+ * is stopped). In the editor, which has no model, placement is one-shot.
+ */
+const TRACKING_ENABLED = false;
+
+/** Development only: the spread the book opens on (0 = spread I). Must be 0 when shipped. */
 const DEV_START_LEVEL: Level = 0;
 import { BtpBook } from "./Btp/BtpBook";
 import {
@@ -140,6 +150,15 @@ export class BookPagesMain extends BaseScriptComponent {
   @hint("Track the placed book with the keypoint model when it is set (edge tracker stays the fallback)")
   useMLTracking: boolean = true;
 
+  @input
+  @hint("Debug: force one ending (pipe, window, golconda, assembly, inversion); empty = shuffle")
+  endingOverride: string = "";
+
+  @input
+  @allowUndefined
+  @hint("Microphone for the blow in the endings (optional; pinch near the mouth works without)")
+  micAudioTrack: AudioTrackAsset;
+
   private camera: Camera | null = null;
   private selector: BookPagesCropSelector = null;
   private projector: BookPagesSurfaceProjector = null;
@@ -211,6 +230,7 @@ export class BookPagesMain extends BaseScriptComponent {
     this.projector.start();
     this.edgeSnap = new BookPagesEdgeSnap(this.camera, this.isEditor, {
       continuousTracking: this.continuousTracking,
+      followBook: TRACKING_ENABLED,
       trackingHz: this.trackingHz,
       followSpeed: this.trackingFollowSpeed,
       debugTelemetry: this.trackingDebug,
@@ -220,6 +240,7 @@ export class BookPagesMain extends BaseScriptComponent {
     this.edgeSnap.onTrackingFound = () => this.showTrackingHint(false);
     // A hand grabbing a piece or turning the page covers the book: hold the pose meanwhile.
     this.edgeSnap.holdPose = () => !!this.book && this.state === "placed" && this.book.isDragging;
+    this.edgeSnap.hands = () => this.handSamples();
     this.setUpModelTracking();
 
     const glowBase = this.loadOutlineMaterial();
@@ -230,6 +251,9 @@ export class BookPagesMain extends BaseScriptComponent {
       this.book = new BtpBook(this.camera, this.isEditor, glowBase, this.sfxVolume, {
         onStatus: (text) => this.pushStatus(text),
       });
+      if (this.endingOverride) this.book.setEndingOverride(this.endingOverride);
+      if (this.micAudioTrack) this.book.setMicTrack(this.micAudioTrack);
+      else print("[BtpEnding] micAudioTrack is not assigned on BookPagesMain: the Pipe ending's blow will use the pinch-near-the-pipe fallback only (assign Assets/BookPages/BtpMicrophone.micaudio).");
       if (this.bookFont) this.book.setFont(this.bookFont);
       // Development only: open on a later spread (index 0 = spread I). Ships at 0.
       if (DEV_START_LEVEL > 0) this.book.setLevel(DEV_START_LEVEL);
@@ -244,6 +268,10 @@ export class BookPagesMain extends BaseScriptComponent {
 
     this.uiModule.setActionLabel(this.useSpreads ? BOOK_PAGES_RESTART_LABEL : BOOK_PAGES_RESET_LABEL);
     this.uiModule.onDetectRequested.add(() => this.reset());
+    this.uiModule.onHint.add(() => this.onHintRequested());
+    this.uiModule.onRestartSpread.add(() => this.onRestartSpreadRequested());
+    this.uiModule.onReframe.add(() => this.onReframeRequested());
+    this.uiModule.onToggleNoBook.add(() => this.onToggleNoBook());
     this.started = true;
     this.pushBusy(false);
     this.setState("idle", this.idleStatus());
@@ -262,6 +290,10 @@ export class BookPagesMain extends BaseScriptComponent {
     this.placer.update(dt);
     // Animations step at most 1/20 s: a hitch (a spread being built) slows them for a frame
     // instead of skipping a fade or flinging an eased bird. Tracking and timeouts use real time.
+    if (this.playWithoutBook && this.book && this.virtualQuad) {
+      if (this.book.isPlaced) this.book.updatePose(this.virtualQuad);
+      else this.book.place(this.virtualQuad);
+    }
     if (this.book) this.book.update(Math.min(dt, MAX_ANIM_DT));
     this.updateOutline(dt);
   }
@@ -271,6 +303,19 @@ export class BookPagesMain extends BaseScriptComponent {
    * object (once EdgeSnap has the camera) and its detections lead the tracker, the edge detector
    * behind them. Anything missing or failing leaves the classic tracker exactly as it was.
    */
+  /** The tracked hands, for carrying the book while the tracker's model cannot see it. */
+  private handSamples(): (BookHandSample | null)[] {
+    const out: (BookHandSample | null)[] = [];
+    const hands = HandInputData.getInstance();
+    for (const side of ["left", "right"] as const) {
+      const h = hands.getHand(side);
+      const palm = h && h.isTracked() ? h.getPalmCenter() : null;
+      if (!h || !palm) { out.push(null); continue; }
+      out.push({ pos: palm, dir: h.middleKnuckle.position.sub(h.wrist.position), busy: h.isPinching() });
+    }
+    return out;
+  }
+
   private setUpModelTracking(): void {
     if (!this.useMLTracking || !this.continuousTracking) return;
     if (!this.bookPoseModel || isNull(this.bookPoseModel)) {
@@ -291,7 +336,7 @@ export class BookPagesMain extends BaseScriptComponent {
    * log; BtpBook.updatePose applies its own deadband). place() stays for initial placement.
    */
   private onAnchorMoved(q: BookPagesSurfaceQuad): void {
-    if (!this.book || this.state !== "placed") return;
+    if (!this.book || this.state !== "placed" || this.playWithoutBook) return;
     this.book.updatePose(q);
   }
 
@@ -474,6 +519,109 @@ export class BookPagesMain extends BaseScriptComponent {
     this.tableOutlineTimer = 0;
     this.outline.hide();
     this.setState("idle", this.idleStatus());
+  }
+
+  // ---- Recovery controls ----
+
+  private playWithoutBook = false;
+  private virtualQuad: BookPagesSurfaceQuad | null = null;
+
+  private onHintRequested(): void {
+    const b = this.book as any;
+    if (b && typeof b.requestHint === "function") {
+      try {
+        b.requestHint();
+      } catch (e) {
+        print("[BookPagesMain] hint failed: " + e);
+      }
+    } else {
+      this.pushStatus("No hint available right now");
+    }
+  }
+
+  private onRestartSpreadRequested(): void {
+    const b = this.book as any;
+    if (!b) return;
+    try {
+      if (typeof b.restartCurrentSpread === "function") b.restartCurrentSpread();
+      else b.restart();
+    } catch (e) {
+      print("[BookPagesMain] restart spread failed: " + e);
+    }
+  }
+
+  private onReframeRequested(): void {
+    if (!this.started || this.state === "locating") return;
+    if (this.playWithoutBook) this.setPlayWithoutBook(false);
+    else this.reset();
+  }
+
+  private onToggleNoBook(): void {
+    if (!this.started || !this.useSpreads || !this.book || this.state === "locating") return;
+    this.setPlayWithoutBook(!this.playWithoutBook);
+  }
+
+  private setPlayWithoutBook(on: boolean): void {
+    if (on === this.playWithoutBook) return;
+    this.playWithoutBook = on;
+    try {
+      this.uiModule.setNoBookActive(on);
+    } catch (e) {}
+    if (on) {
+      this.virtualQuad = this.makeVirtualQuad();
+      if (!this.virtualQuad) {
+        this.playWithoutBook = false;
+        try {
+          this.uiModule.setNoBookActive(false);
+        } catch (e) {}
+        return;
+      }
+      this.edgeSnap.stopTracking();
+      this.selector.setEnabled(false);
+      if (this.book.isLifted) this.book.unlift();
+      this.placedOnSurface = true;
+      this.placer.hideAll();
+      this.outline.hide();
+      this.tableOutlineTimer = 0;
+      if (this.book.isPlaced) this.book.updatePose(this.virtualQuad);
+      else this.book.place(this.virtualQuad);
+      this.setState("placed", "Playing without a book");
+      return;
+    }
+    // Back to a physical book: re-prompt framing.
+    this.virtualQuad = null;
+    this.placedOnSurface = false;
+    if (this.book && this.book.isPlaced) {
+      if (!this.book.isLifted) this.book.lift();
+      this.liftedOnSurface = false;
+    }
+    this.outline.hide();
+    this.selector.setEnabled(true);
+    this.setState("idle", this.isEditor ? BOOK_PAGES_STATUS.reframeEditor : BOOK_PAGES_STATUS.reframe);
+  }
+
+  /** A 36x24 cm virtual book ~55 cm ahead of the camera, top edge tipped away from the viewer. */
+  private makeVirtualQuad(): BookPagesSurfaceQuad | null {
+    if (!this.camera) return null;
+    const t = this.camera.getSceneObject().getTransform();
+    const pos = t.getWorldPosition();
+    let fwd = t.back.uniformScale(-1);
+    fwd = new vec3(fwd.x, 0, fwd.z);
+    if (fwd.length < 1e-4) fwd = new vec3(0, 0, -1);
+    fwd = fwd.normalize();
+    const worldUp = vec3.up();
+    const right = fwd.cross(worldUp).normalize();
+    const tilt = (50 * Math.PI) / 180; // from vertical toward lying flat
+    const up = worldUp.uniformScale(Math.cos(tilt)).add(fwd.uniformScale(Math.sin(tilt))).normalize();
+    const normal = right.cross(up).normalize();
+    const c = pos.add(fwd.uniformScale(55)).add(new vec3(0, -8, 0));
+    const hw = right.uniformScale(18);
+    const hh = up.uniformScale(12);
+    return {
+      corners: [c.sub(hw).add(hh), c.add(hw).add(hh), c.add(hw).sub(hh), c.sub(hw).sub(hh)],
+      normal,
+      hitCount: 4,
+    };
   }
 
   // ---- Outline ----

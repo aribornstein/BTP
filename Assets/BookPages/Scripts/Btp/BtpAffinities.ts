@@ -36,6 +36,8 @@ import type { BtpActionId, CagesDerived, CagesState, Derived, SpreadState } from
 import { BRASS, CUE, HANDLE, IVORY, LEFT_TINT, RIGHT_TINT, WARM, dim, meshObject, setGlow, setGlowK, unitBox, unitCylinder, unitQuad, unitRing, unitSphere, WHITE_GLOW } from "./BtpPrims";
 import type { BtpDragView, BtpHandle, BtpHingeHandle, BtpSpreadView } from "./BtpSpreadTypes";
 import { BtpViewBase, Piece, lerp } from "./BtpViewBase";
+import { PaperTheatreStage } from "./BtpDiorama";
+import { ART_BRIGHTNESS, PALETTE } from "./BtpLightRig";
 
 // ---- storyboard layout (book units) ----
 const LEFT_CAGE_X = 239;
@@ -51,7 +53,10 @@ const LEDGE_Y = 555;
 const CLOUD_Y = 95;
 /** Where the storyboard draws the painting (scene.js: x 24, y 19, 852 x 558), and how bright. */
 const ART_RECT: [number, number, number, number] = [24, 19, 876, 577];
-const ART_BRIGHTNESS = 0.45;
+/** Solved egg swell, shadow pool size (cm), and the catch pull below which a release is a failed tug. */
+const EGG_SWELL = 1.35;
+const SHADOW_R_CM = 3.4;
+const CATCH_FAIL_PULL = 0.65;
 const ART_FADE_S = 1.2;
 
 // ---- prop geometry (cm at the 15 cm reference page; multiplied by the prop scale S) ----
@@ -145,6 +150,21 @@ export class BtpAffinities extends BtpViewBase implements BtpSpreadView {
   private arcDots: SceneObject[] = [];
   private arcMat: Material | null = null;
   private halo: Piece;
+  private glowBaseMat: Material | null;
+  private stage: PaperTheatreStage | null = null;
+  private shadows: Piece[] = [];
+  private rimMat: Material | null = null;
+  private eggTr: Transform | null = null;
+  private radiance: Piece;
+  private radianceMat: Material | null = null;
+  private cracks: Piece[] = [];
+  private crackMat: Material | null = null;
+  private eggScale = 1;
+  private crackK = 0;
+  private danger = 0;
+  private failReason: string | null = null;
+  private catchBounce = 0;
+  private catchPeak = 0;
   private haloMat: Material | null = null;
 
   // smoothed pose
@@ -166,6 +186,7 @@ export class BtpAffinities extends BtpViewBase implements BtpSpreadView {
 
   constructor(parent: SceneObject, glowBase: Material | null) {
     super(parent, glowBase, "BtpSpread_ElectiveAffinities");
+    this.glowBaseMat = glowBase;
     // requireAsset needs literal paths.
     this.cagePrefab = this.loadPrefab(() => requireAsset("../../../GeneratedMeshes/BtpBirdcage.glb"));
     this.doorPrefab = this.loadPrefab(() => requireAsset("../../../GeneratedMeshes/BtpCageDoor.glb"));
@@ -184,7 +205,47 @@ export class BtpAffinities extends BtpViewBase implements BtpSpreadView {
     // The painting first (drawn behind everything else).
     // (BtpPageArt.mat: the Unlit graph with its base texture on, additive, two-sided, no depth write.)
     this.artMat = this.art(() => requireAsset("../../Materials/BtpPageArt.mat"));
-    if (this.artMat) this.artTr = meshObject("PageArt", this.root, unitQuad(), this.artMat).getTransform();
+    if (this.artMat) {
+      try {
+        let art: Asset | null = null;
+        try { art = requireAsset("../../Textures/BtpAffinitiesArt_Clean.png"); } catch (e) { art = null; } // props painted out, if present
+        this.artMat.mainPass.baseTex = (art || requireAsset("../../Textures/BtpAffinitiesArt.png")) as Texture;
+        this.artTr = meshObject("PageArt", this.root, unitQuad(), this.artMat).getTransform();
+      } catch (e) {
+        print("[BtpAffinities] missing painting: " + e);
+      }
+    }
+    // Paper-theatre staging: Magritte sky far back, Joy's painted salon walls midground, gilt proscenium.
+    // Textures are guarded: a missing one falls back to a plain tint.
+    const joyTex = (load: () => Asset): (() => Asset | null) => () => {
+      try {
+        return load();
+      } catch (e) {
+        return null;
+      }
+    };
+    this.stage = new PaperTheatreStage(this.root, this.glowBaseMat, [
+      { name: "SkyBackdrop", depthCm: 7, widthFrac: 1.1, heightFrac: 0.95, tint: PALETTE.MAGRITTE_SKY, alpha: 0.5, parallaxGain: 0.6 },
+      {
+        name: "SalonLeftWall", depthCm: 3.5, widthFrac: 0.48, heightFrac: 0.8, offsetX: -0.25, tint: LEFT_TINT, alpha: ART_BRIGHTNESS * 0.7,
+        texLoader: joyTex(() => requireAsset("../../Textures/Joy/01_Affinities/Repeatable materials/turquoise-painted-wall-mirror-tile.png")),
+      },
+      {
+        name: "SalonRightWall", depthCm: 3.5, widthFrac: 0.48, heightFrac: 0.8, offsetX: 0.25, tint: RIGHT_TINT, alpha: ART_BRIGHTNESS * 0.7,
+        texLoader: joyTex(() => requireAsset("../../Textures/Joy/01_Affinities/Repeatable materials/terracotta-painted-wall-mirror-tile.png")),
+      },
+      {
+        name: "SalonLedgeL", depthCm: 2.2, widthFrac: 0.46, heightFrac: 0.07, offsetX: -0.25, offsetY: 0.02, tint: LEFT_TINT, alpha: ART_BRIGHTNESS * 0.8,
+        texLoader: joyTex(() => requireAsset("../../Textures/Joy/01_Affinities/Repeatable materials/left-limestone-ledge-mirror-tile.png")),
+      },
+      {
+        name: "SalonLedgeR", depthCm: 2.2, widthFrac: 0.46, heightFrac: 0.07, offsetX: 0.25, offsetY: 0.02, tint: RIGHT_TINT, alpha: ART_BRIGHTNESS * 0.8,
+        texLoader: joyTex(() => requireAsset("../../Textures/Joy/01_Affinities/Repeatable materials/right-terracotta-ledge-mirror-tile.png")),
+      },
+    ]);
+    // Daylight inside the cage, and paper over the painted cage so the 3D one is not doubled.
+    this.stage.addSkyPortal("CagePortal", LEFT_CAGE_X / 900 - 0.5, 0.03, 0.16, 0.34, 1.5);
+    this.stage.addCutoutMask("CageCutout", LEFT_CAGE_X, ROW_Y, 0.2, 0.42, undefined, () => { try { return requireAsset("../../Textures/Cutouts/BtpAffinitiesClean.png") as Asset; } catch (e) { return null; } });
     // Without it, the rooms are drawn in lines of light.
     const ivoryMat = this.glow(dim(IVORY, 0.34));
     for (let page = 0; page < 2 && !this.artTr; page++) {
@@ -210,6 +271,7 @@ export class BtpAffinities extends BtpViewBase implements BtpSpreadView {
     this.prop(this.cagePrefab, this.leftCage.obj, paleBrass, 0.22);
     this.prop(this.cagePrefab, this.rightCage.obj, paleBrass, 0.22);
     const rimMat = this.glow(dim(BRASS, 0.35));
+    this.rimMat = rimMat;
     for (const cage of [this.leftCage, this.rightCage]) {
       const rim = meshObject("CageRim", cage.obj, ring, rimMat);
       rim.getTransform().setLocalPosition(new vec3(0, 0.05, 0));
@@ -226,6 +288,33 @@ export class BtpAffinities extends BtpViewBase implements BtpSpreadView {
     const egg = meshObject("Egg", this.nest.obj, sphere, this.eggMat);
     egg.getTransform().setLocalPosition(new vec3(0, 0.45 + EGG_H / 2, 0));
     egg.getTransform().setLocalScale(new vec3(EGG_W, EGG_H, EGG_W));
+    this.eggTr = egg.getTransform();
+    // Solve radiance: warm gilt and sky light filling the cage behind the egg.
+    this.radianceMat = this.glow(dim(PALETTE.MAGRITTE_SKY, 0));
+    this.radiance = this.piece("Radiance", this.nest.obj, 0);
+    meshObject("RadianceOrb", this.radiance.obj, sphere, this.radianceMat);
+    this.radiance.obj.enabled = false;
+    // Sky crack through the shell (egg_shattered): two bright zigzag slivers on the reader side.
+    this.crackMat = this.glow(dim(PALETTE.MAGRITTE_SKY, 0));
+    const crackDef: [number, number, number, number, number][] = [
+      [0.0, 0.3, 0.16, 0.9, 20], [0.12, -0.5, 0.14, 0.8, -35], [-0.1, -1.2, 0.13, 0.7, 25],
+    ];
+    for (const c of crackDef) {
+      const cp = this.piece("EggCrack", this.nest.obj, 0);
+      const cm = meshObject("Crack", cp.obj, box, this.crackMat);
+      cm.getTransform().setLocalScale(new vec3(0.1, c[3], 0.06));
+      cm.getTransform().setLocalRotation(quat.angleAxis((c[4] * Math.PI) / 180, vec3.forward()));
+      cp.tr.setLocalPosition(new vec3(c[0], 0.45 + EGG_H * 0.6 + c[1], EGG_W * 0.46));
+      cp.obj.enabled = false;
+      this.cracks.push(cp);
+    }
+    // Negative shadows: gesso pools with an unlit hole, pushed toward the warm left sun.
+    const poolMat = this.glow(dim(PALETTE.GESSO, 0.22));
+    for (let i = 0; i < 2; i++) {
+      const sp = this.piece("NegShadow", this.root, 0.1);
+      meshObject("Pool", sp.obj, unitRing(), poolMat).getTransform().setLocalScale(new vec3(SHADOW_R_CM * 2, 1, SHADOW_R_CM * 1.6));
+      this.shadows.push(sp);
+    }
     this.nestGlowMat = this.glow(dim(WARM, 0));
     this.nestGlow = meshObject("NestGlow", this.nest.obj, ring, this.nestGlowMat);
     this.nestGlow.getTransform().setLocalPosition(new vec3(0, 0.05, 0));
@@ -312,7 +401,24 @@ export class BtpAffinities extends BtpViewBase implements BtpSpreadView {
     this.beatCount = 0;
     this.linkFlash = 0;
     this.flap = 0;
+    this.eggScale = 1;
+    this.crackK = 0;
+    this.danger = 0;
+    this.failReason = null;
+    this.catchBounce = 0;
+    this.catchPeak = 0;
     if (this.built) this.halo.obj.enabled = false;
+  }
+
+  setPeril(danger: number, failReason: string | null): void {
+    this.danger = Math.max(0, Math.min(1, danger));
+    this.failReason = failReason;
+  }
+
+  destroy(): void {
+    if (this.stage) this.stage.destroy();
+    this.stage = null;
+    super.destroy();
   }
 
   handles(state: SpreadState, derived: Derived): BtpHandle[] {
@@ -322,6 +428,8 @@ export class BtpAffinities extends BtpViewBase implements BtpSpreadView {
     const d = derived as CagesDerived;
     const S = f.propScale;
     const out: BtpHandle[] = [];
+    // Solved: every piece is locked in place; nothing stays grabbable.
+    if (d.solved) return out;
     // One step at a time: only the parts the current step uses can be grabbed, so on a real
     // hand no two grab spheres compete (the props are close together on a small book).
     // Everything else stays visible; the twin of a linked pair moves on its own.
@@ -442,6 +550,9 @@ export class BtpAffinities extends BtpViewBase implements BtpSpreadView {
       this.layoutCord(f, perchRailY, S);
       this.layoutRoom(f, S);
       this.layoutArt(f);
+      const sunward = f.right.uniformScale(-0.9 * S);
+      this.pose(this.shadows[0], f.toWorld(LEFT_CAGE_X, ROW_Y, 0.05 * S).add(sunward), quat.lookAt(f.towardReader, f.normal), S);
+      this.pose(this.shadows[1], f.toWorld(RIGHT_CAGE_X, ROW_Y, 0.05 * S).add(sunward), quat.lookAt(f.towardReader, f.normal), S);
     }
 
     // ---- doors ----
@@ -459,7 +570,9 @@ export class BtpAffinities extends BtpViewBase implements BtpSpreadView {
     }
 
     // ---- nest and egg ----
-    const nestX = NEST_X0 + NEST_SPAN * this.nestPos + this.shake("nest", 6);
+    const perilK = this.danger >= 0.6 ? (this.danger - 0.5) * 2 : 0;
+    const shiver = perilK * Math.sin(this.time * 47) * 2.2;
+    const nestX = NEST_X0 + NEST_SPAN * this.nestPos + this.shake("nest", 6) + shiver;
     this.pose(this.nest, f.toWorld(nestX, ROW_Y), f.standingRotation(f.towardReader), S);
     // Step 1: an amber ring under the nest marks it as a handle (it breathes with the rod).
     // Later: a warm "sheltered" glow once the egg is safe inside.
@@ -470,6 +583,34 @@ export class BtpAffinities extends BtpViewBase implements BtpSpreadView {
     else setGlowK(this.nestGlowMat, WARM, shelter);
     // The egg is the brightest ivory once sheltered: the painting's subject.
     setGlowK(this.eggMat, IVORY, d.eggSafe ? 0.95 + 0.05 * Math.sin(this.time * 3) : 0.75);
+    // Solved: the egg swells smoothly 1.0 -> 1.35 and floods the cage with gilt + sky light.
+    this.eggScale = lerp(this.eggScale, d.solved ? EGG_SWELL : 1, snap ? 1 : 1 - Math.exp(-3.5 * dt));
+    const swell = Math.max(0, Math.min(1, (this.eggScale - 1) / (EGG_SWELL - 1)));
+    if (this.eggTr) {
+      this.eggTr.setLocalScale(new vec3(EGG_W * this.eggScale, EGG_H * this.eggScale, EGG_W * this.eggScale));
+      this.eggTr.setLocalPosition(new vec3(0, 0.45 + (EGG_H * this.eggScale) / 2, 0));
+    }
+    this.radiance.obj.enabled = swell > 0.01;
+    if (this.radiance.obj.enabled) {
+      this.radiance.tr.setLocalPosition(new vec3(0, 0.45 + (EGG_H * this.eggScale) / 2, 0));
+      this.radiance.tr.setLocalScale(vec3.one().uniformScale(EGG_H * this.eggScale * (1.05 + 0.04 * Math.sin(this.time * 2.5))));
+      setGlowK(this.radianceMat, PALETTE.GILT, 0.3 * swell);
+    }
+    if (swell > 0.01) setGlowK(this.nestGlowMat, PALETTE.MAGRITTE_SKY, 0.5 * swell);
+    // Shattered egg: a luminous sky crack inside the shell.
+    this.crackK = lerp(this.crackK, this.failReason === "egg_shattered" ? 1 : 0, snap ? 1 : 1 - Math.exp(-8 * dt));
+    for (const c of this.cracks) {
+      c.obj.enabled = this.crackK > 0.02;
+      c.tr.setLocalScale(vec3.one().uniformScale(this.eggScale));
+    }
+    setGlowK(this.crackMat, PALETTE.MAGRITTE_SKY, this.crackK * (0.8 + 0.2 * Math.sin(this.time * 9)));
+    // Rim: brass, or vermilion shivering when in danger.
+    if (perilK > 0) setGlowK(this.rimMat, PALETTE.VERMILION, 0.35 + 0.6 * perilK * (0.5 + 0.5 * Math.sin(this.time * 18)));
+    else setGlowK(this.rimMat, BRASS, 0.35);
+    if (this.stage) {
+      this.stage.layout(f, this.reveal);
+      this.stage.setPeril(this.danger, this.time);
+    }
 
     // ---- perch rod: from inside the right cage out through its far-side wall ----
     const axis = f.toWorld(RIGHT_CAGE_X, ROW_Y, PERCH_H * S);
@@ -491,12 +632,22 @@ export class BtpAffinities extends BtpViewBase implements BtpSpreadView {
 
     // ---- catch: tucked small under the tip, exposed by the perch, pulled toward the reader ----
     const pulling = drag && drag.key === "catch" ? Math.max(0, Math.min(1.2, drag.transient)) : 0;
+    // A tug released short of the threshold: crisp bounce and shake.
+    if (drag && drag.key === "catch") this.catchPeak = Math.max(this.catchPeak, pulling);
+    else if (this.catchPeak > 0) {
+      if (!s.unlocked && this.catchPeak < CATCH_FAIL_PULL) {
+        this.nudge("catch");
+        this.catchBounce = 1;
+      }
+      this.catchPeak = 0;
+    }
+    this.catchBounce = Math.max(0, this.catchBounce - dt * 3);
     this.catchPull = lerp(this.catchPull, s.unlocked ? 1 : pulling, snap || (drag && drag.key === "catch" && drag.moved) ? 1 : 1 - Math.exp(-25 * dt));
     const exposed = d.catchVisible || s.unlocked;
     const catchK = this.revealK(this.catchPiece) * (exposed ? 1 : 0.5);
     const catchPos = rodB
       .sub(up.uniformScale((exposed ? 1.1 : 0.55) * S))
-      .add(f.towardReader.uniformScale((exposed ? 0.9 : 0) * S + 1.3 * S * this.catchPull + this.shake("catch", 0.15 * S)));
+      .add(f.towardReader.uniformScale((exposed ? 0.9 : 0) * S + 1.3 * S * this.catchPull + this.shake("catch", 0.3 * S)));
     const stem = catchPos.sub(rodB);
     this.catchStem.tr.setWorldPosition(rodB.add(catchPos).uniformScale(0.5));
     this.catchStem.tr.setWorldRotation(quat.lookAt(stem.length > 1e-4 ? stem.normalize() : up, facingR));
@@ -505,7 +656,8 @@ export class BtpAffinities extends BtpViewBase implements BtpSpreadView {
     this.catchPiece.tr.setWorldRotation(f.standingRotation(facingR));
     const catchLive = d.catchVisible && !s.unlocked;
     const sz = Math.max(MIN_KNOB_CM, 0.8 * S) * catchK * (catchLive && !(drag && drag.key === "catch") ? 1 + 0.15 * this.breathe : 1);
-    this.catchPiece.tr.setWorldScale(new vec3(sz, sz * 1.3, sz * 0.7));
+    const bounce = 1 + 0.35 * this.catchBounce * Math.abs(Math.sin(this.catchBounce * 14));
+    this.catchPiece.tr.setWorldScale(new vec3(sz * bounce, sz * 1.3 * bounce, sz * 0.7 * bounce));
     // Hidden: a dim hint. Exposed: the brightest thing on the page. Used: kept, quietly.
     if (catchLive) setGlowK(this.catchMat, HANDLE, 0.85 + 0.15 * this.breathe);
     else setGlowK(this.catchMat, BRASS, 0.3);

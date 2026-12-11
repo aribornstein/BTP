@@ -19,6 +19,9 @@
  * storyboard (the parity test leaves II out, as it does IV).
  */
 
+// @ts-ignore: the explicit .ts extension lets `node --test` run this module directly.
+import { applyShardHeat, computeShardElementsBonus } from "./BtpShardPayoff.ts";
+
 export type Level = 0 | 1 | 2 | 3 | 4;
 
 export interface CagesState {
@@ -40,6 +43,8 @@ export interface ElementsState {
   aim: number;
   ice: boolean;
   icePull: number;
+  /** Spread II's mirror shard keepsake was carried in (II solved): its sunlight boosts the beam. */
+  shardCarried: boolean;
 }
 /**
  * IV. The Weight of Smoke. `gravity` is the gilded mirror's stop, and the left room's gravity:
@@ -55,11 +60,15 @@ export interface SmokeState {
   hatch: boolean;
   coal: "wagon" | "grate";
   lit: boolean;
+  /** Spread III's ember keepsake was carried in (III solved): IV derives emberBonus. */
+  emberCarried: boolean;
 }
 export interface TimeState {
   time: number;
   wedge: "hidden" | "held" | "placed";
   lamp: boolean;
+  /** Spread IV's dove keepsake was carried in (IV solved): V's zenith harmony widens slightly. */
+  doveCarried: boolean;
 }
 export type SpreadState = CagesState | ReflectionState | ElementsState | SmokeState | TimeState;
 
@@ -177,6 +186,14 @@ const dayHour = 0.2;
 const pipeShare = 0.55;
 const beamShare = 0.45;
 const aimTarget = 0.8;
+/** Spread II -> III: the carried shard also warms the pipe a little (never enough to free the ice
+ *  alone: pipe + warmth tops out at 0.6, below iceLoose). */
+const pipeWarmthShare = 0.05;
+/** Spread V: the sun's zenith is the middle of the day; harmony holds within this half-width,
+ *  widened slightly by the carried dove (IV -> V keepsake). */
+export const ZENITH_AT = 0.5;
+export const ZENITH_HALF = 0.1;
+export const DOVE_ZENITH_BONUS = 0.04;
 /** The gilded mirror's three stops, in the order one tap each turns it. */
 export const GRAVITY_NORMAL = 0;
 export const GRAVITY_WEIGHTLESS = 0.5;
@@ -198,18 +215,20 @@ export const hatchAligned = (x: number): boolean => Math.abs(x - TRAIN_ALIGN) <=
 /** How much of the flame the mirror shard throws onto the ice at a given angle. */
 export const beamAt = (aim: number): number => clamp(1 - Math.max(0, Math.abs(aim - aimTarget) - 0.1) / 0.2);
 
-export function initial(level: Level): SpreadState {
+/** A spread's starting state. `hasKeepsake`: the spread arrives with the previous spread's keepsake (III: mirror shard,
+ *  IV: ember, V: dove). */
+export function initial(level: Level, hasKeepsake = false): SpreadState {
   switch (level) {
     case 0:
       return { nest: 0, unlocked: false, door: 0, bird: "caged" } as CagesState;
     case 1:
       return { apple: 0, mirror: 0, stop: false, bird: "gutter" } as ReflectionState;
     case 2:
-      return { collar: 0, valve: 0, shard: "gutter", aim: 0.3, ice: false, icePull: 0 } as ElementsState;
+      return { collar: 0, valve: 0, shard: "gutter", aim: 0.3, ice: false, icePull: 0, shardCarried: hasKeepsake } as ElementsState;
     case 3:
-      return { gravity: GRAVITY_NORMAL, trainX: 0, hatch: false, coal: "wagon", lit: false } as SmokeState;
+      return { gravity: GRAVITY_NORMAL, trainX: 0, hatch: false, coal: "wagon", lit: false, emberCarried: hasKeepsake } as SmokeState;
     default:
-      return { time: 0.5, wedge: "hidden", lamp: false } as TimeState;
+      return { time: 0.5, wedge: "hidden", lamp: false, doveCarried: hasKeepsake } as TimeState;
   }
 }
 
@@ -244,6 +263,10 @@ export interface ElementsDerived extends Derived {
   fire: number;
   crack: number;
   loose: boolean;
+  /** The carried shard keepsake is boosting the beam (and has pre-melted the frost). */
+  shardBonus: boolean;
+  /** Mild extra pipe heat from the carried shard (0 without it or without the collar). */
+  pipeWarmth: number;
 }
 export interface SmokeDerived extends Derived {
   weightless: boolean;
@@ -256,6 +279,8 @@ export interface SmokeDerived extends Derived {
   mirrorLocked: boolean;
   /** Lit: the smoke lifts the train and holds it level (the solve). */
   held: boolean;
+  /** The carried ember keepsake (III solved) is present. */
+  emberBonus: boolean;
 }
 export interface TimeDerived extends Derived {
   nightOpen: boolean;
@@ -263,6 +288,12 @@ export interface TimeDerived extends Derived {
   gatesOpen: boolean;
   empire: boolean;
   wedgeVisible: boolean;
+  /** The carried dove keepsake (IV solved) is present. */
+  doveBonus: boolean;
+  /** Half-width of the harmony band around the zenith (widened by the dove). */
+  zenithHalf: number;
+  /** The sun sits within the zenith harmony band. */
+  zenithHarmony: boolean;
 }
 
 export function derive(level: Level, state: SpreadState): Derived {
@@ -299,7 +330,11 @@ export function derive(level: Level, state: SpreadState): Derived {
       const pipe = exposed ? pipeShare * s.valve : 0;
       const placed = s.shard === "placed";
       const beam = placed ? beamAt(s.aim) : 0;
-      const heat = clamp(pipe + beamShare * beam);
+      // The carried shard (II's keepsake) throws warm sunlight with the fire: its beam carries more
+      // heat (applyShardHeat), so less valve or a rougher aim lets the ice go. The pipe alone never does.
+      const shardBonus = s.shardCarried === true;
+      const pipeWarmth = shardBonus && exposed ? pipeWarmthShare * s.valve : 0;
+      const heat = clamp(pipe + pipeWarmth + applyShardHeat(beamShare * beam, shardBonus));
       const loose = heat >= iceLoose;
       const d: ElementsDerived = {
         exposed,
@@ -307,12 +342,14 @@ export function derive(level: Level, state: SpreadState): Derived {
         pipe,
         beam,
         heat,
-        frost: s.ice ? 0 : 1 - 0.73 * heat,
+        frost: s.ice ? 0 : Math.max(0, 1 - 0.73 * heat - computeShardElementsBonus(shardBonus).initialMelt),
         fire: s.ice ? 0 : Math.max(0.05, 1 - 0.28 * s.collar - 0.62 * heat),
         crack: clamp((heat - 0.12) / 0.68),
         loose,
         beats: [exposed, placed, beam >= 0.5, loose || s.ice],
         solved: s.ice,
+        shardBonus,
+        pipeWarmth,
       };
       return d;
     }
@@ -326,6 +363,7 @@ export function derive(level: Level, state: SpreadState): Derived {
         trainFree: weightless && !s.hatch && s.coal === "wagon",
         mirrorLocked: s.coal === "grate",
         held: s.lit,
+        emberBonus: s.emberCarried === true,
         beats: [hatchAligned(s.trainX) || s.hatch || s.coal !== "wagon", s.hatch || s.coal !== "wagon", s.coal === "grate", s.lit],
         solved: s.lit,
       };
@@ -339,12 +377,17 @@ export function derive(level: Level, state: SpreadState): Derived {
       const gatesOpen = nightOpen && dayOpen;
       // The Empire of Light: a lamp lit at night is ordinary; lit under a daylight sky it is impossible.
       const empire = s.lamp && s.time <= 0.5;
+      const doveBonus = s.doveCarried === true;
+      const zenithHalf = ZENITH_HALF + (doveBonus ? DOVE_ZENITH_BONUS : 0);
       const d: TimeDerived = {
         nightOpen,
         dayOpen,
         gatesOpen,
         empire,
         wedgeVisible: s.time >= nightHour && s.wedge === "hidden",
+        doveBonus,
+        zenithHalf,
+        zenithHarmony: Math.abs(s.time - ZENITH_AT) <= zenithHalf,
         beats: [s.wedge !== "hidden", wedged, gatesOpen, s.lamp],
         solved: gatesOpen && s.lamp,
       };
@@ -362,7 +405,7 @@ function changeCages(state: CagesState, derived: CagesDerived, id: string, v: nu
       return "The perch follows the nest.";
     case "catch":
       if (!derived.catchVisible) return "The perch still covers the catch.";
-      if (v < 0.65) return "";
+      if (v < 0.65) return "Pull the brass catch all the way toward you.";
       state.unlocked = true;
       return "Both doors are unlocked.";
     case "door":
@@ -529,6 +572,7 @@ function changeTime(state: TimeState, derived: TimeDerived, action: BtpAction, v
   if (action.id === "ember") {
     if (state.lamp) return "";
     if (!action.placed) return action.dropped ? "The ember sinks back into the fold." : "The ember is warm in your hand.";
+    if (!derived.gatesOpen) return "The lamp stays dark. Both gates must stand open before the ember can light it.";
     state.lamp = true;
     return (derive(4, state) as TimeDerived).empire
       ? "The lamp lights under a daylight sky. Night pools around it."
@@ -614,6 +658,20 @@ export function unlocked(states: SpreadState[], level: Level): boolean {
   return level === 0 || derive((level - 1) as Level, states[level - 1]).solved;
 }
 
+/**
+ * Spread `level`'s state with the keepsake it arrives with applied: III carries II's mirror shard,
+ * IV carries III's ember, V carries IV's dove, each once the previous spread is solved (a skipped
+ * spread gives no bonus). Returns the same object when nothing changes.
+ */
+export function withKeepsake(states: SpreadState[], level: Level): SpreadState {
+  const s = states[level];
+  if (level < 2 || !s) return s;
+  const has = !!states[level - 1] && derive((level - 1) as Level, states[level - 1]).solved;
+  const k = level === 2 ? "shardCarried" : level === 3 ? "emberCarried" : "doveCarried";
+  const cur = s as unknown as Record<string, boolean>;
+  return cur[k] === has ? s : ({ ...cur, [k]: has } as unknown as SpreadState);
+}
+
 /** The keepsake a spread arrives with (the previous spread's). */
 export function carried(level: Level): SpreadMeta["keepsake"] {
   return level === 0 ? null : meta[level - 1].keepsake;
@@ -667,6 +725,8 @@ export function blocked(level: Level, state: SpreadState, derived: Derived, acti
       return !!d.latchVisible;
     case "time":
       return !d.dayOpen && s.time <= 0.2;
+    case "catch":
+      return level === 0 && !s.unlocked && d.catchVisible && action.value < 0.65;
     default:
       return false;
   }
@@ -750,7 +810,9 @@ export function stepHint(level: Level, state: SpreadState, derived: Derived): st
           : "Twist the gilded mirror left, on to reversed. Watch the coal in the open wagon.";
       return "Pinch the gilded mirror's corner and twist it left. It turns, and the weight goes out of both rooms.";
     case "3:train":
-      return "The train floats. Slide it right until the wagon sits under the stovepipe.";
+      return s.trainX > TRAIN_ALIGN
+        ? "The wagon has passed the stovepipe. Slide the train back left until it sits under it."
+        : "The train floats. Slide it right until the wagon sits under the stovepipe.";
     case "3:hatch":
       return "The wagon is under the stovepipe. Pinch its lid and lift it up.";
     case "3:bird":
@@ -792,7 +854,7 @@ export function nextCue(level: Level, state: SpreadState, derived: Derived): [st
       // The mirror twists left toward reversed and right back toward upright, a stop at a time.
       if (s.hatch) return ["mirror", s.gravity === GRAVITY_REVERSED ? "right" : "left"];
       if (d.weightless && d.aligned) return ["hatch", "up"];
-      if (d.weightless) return ["train", "right"];
+      if (d.weightless) return ["train", s.trainX > TRAIN_ALIGN ? "left" : "right"];
       return ["mirror", "left"];
     default:
       if (d.gatesOpen) return ["ember", "left"];

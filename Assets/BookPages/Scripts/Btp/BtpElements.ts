@@ -17,13 +17,29 @@ import type { BtpActionId, Derived, ElementsDerived, ElementsState, SpreadState 
 import { WARM, dim, meshObject, setGlow, setGlowK, unitBox, unitCylinder, unitSphere } from "./BtpPrims";
 import type { BtpDragView, BtpHandle, BtpSpreadView } from "./BtpSpreadTypes";
 import { BtpViewBase, Piece, findChild, lerp } from "./BtpViewBase";
+import { PaperTheatreStage } from "./BtpDiorama";
+import { PALETTE } from "./BtpLightRig";
+import { attachFlameFrostAssets, loadMovingProps } from "./BtpElementsAssets";
+import type { MovingPropDef } from "./BtpElementsAssets";
 import { FRAME_H, FRAME_W, FlameFrost3D, makeLayout } from "../FlameFrost/FlameFrost3D";
 
 /** After the frame or the state changes, the props' height is re-measured every TOP_EVERY_S for TOP_SETTLE_S. */
 const TOP_SETTLE_S = 4;
 const TOP_EVERY_S = 0.25;
 
-const ART_BRIGHTNESS = 0.4;
+const ART_BRIGHTNESS = 0.62;
+const clamp01 = (v: number): number => Math.max(0, Math.min(1, v));
+const SWAP_PETALS = 6;
+
+/** Joy's Flame & Frost tiles, by guarded literal path (null if missing). */
+const joyTex = (load: () => Asset): (() => Asset | null) => () => {
+  try {
+    return load();
+  } catch (e) {
+    print("[BtpElements] missing Joy texture: " + e);
+    return null;
+  }
+};
 /** Storyboard spans (book units) for a full 0..1. */
 const ICE_SPAN = 94;
 /** By hand, the collar lift and the ice pull take longer drags (cm for the whole 0..1) and click
@@ -34,7 +50,7 @@ const ICE_X = 404;
 const ICE_Y = 346;
 /** Ignas's baluster: collar height (cm, canonical frame). One full crank opens the valve. */
 const COLLAR_Z = 5.45;
-const VALVE_TURNS = 1;
+const VALVE_TURNS = 0.65;
 /** The two linked collar sleeves (canonical cm): they rise this far up the column off the valve. */
 const SLEEVE_RISE = 2.6;
 const SLEEVE_R = 0.78;
@@ -66,6 +82,13 @@ export class BtpElements extends BtpViewBase implements BtpSpreadView {
   private atlas: Texture | null = null;
   private shardPrefab: ObjectPrefab | null = null;
   private shard!: Piece;
+  /** GLB props that follow the baluster, valve and ice (empty if their GLBs are missing). */
+  private movers: { key: MovingPropDef["key"]; piece: Piece; scale: number }[] = [];
+  private moverDefs: MovingPropDef[] = [];
+  private glintMat: Material | null = null;
+  private glintTr!: Transform;
+  private sunBeamMat: Material | null = null;
+  private sunBeamTr!: Transform;
   private inBeamTr!: Transform;
   private outBeamTr!: Transform;
   private inBeamMat: Material | null = null;
@@ -91,26 +114,41 @@ export class BtpElements extends BtpViewBase implements BtpSpreadView {
   private flameSleeveMat: Material | null = null;
   private emberTr!: Transform;
   private emberMat: Material | null = null;
+  private stage: PaperTheatreStage | null = null;
+  private glowSrc: Material | null;
+  private danger = 0;
+  private failReason: string | null = null;
+  private petalTr: Transform[] = [];
+  private petalMat: (Material | null)[] = [];
+  private swapVis = 0;
 
   constructor(parent: SceneObject, glowBase: Material | null) {
     super(parent, glowBase, "BtpElements");
-    this.shardPrefab = this.loadPrefab(() => requireAsset("../../3D_assets_2-4/3 - Flame and Frost/refracting-shard.glb"));
+    this.glowSrc = glowBase;
+    try { this.shardPrefab = this.loadPrefab(() => requireAsset("../../3D_assets_2-4/3 - Flame and Frost/refracting-shard.glb")); } catch (e) { print("BTP-ERR elements.shardPrefab: " + e); this.shardPrefab = null; }
+    try { this.moverDefs = loadMovingProps(); } catch (e) { print("BTP-ERR elements.loadMovingProps: " + e); this.moverDefs = []; }
   }
 
   // ------------------------------------------------------------------ build
 
   protected build(): void {
-    this.buildPageArt(() => requireAsset("../../Textures/BtpFlameFrostArt.png"));
+    this.buildPageArt(() => requireAsset("../../Textures/BtpFlameFrostArt.png"), () => requireAsset("../../Textures/BtpFlameFrostArt_Clean.png"));
     try {
       this.baseMat = requireAsset("../../Materials/BtpPageArt.mat") as Material;
       this.atlas = requireAsset("../../Textures/FlameFrostAtlas.png") as Texture;
     } catch (e) {
       print("[BtpElements] missing Flame and Frost atlas: " + e);
     }
+    this.buildStage();
     this.pose3d = global.scene.createSceneObject("FlameFrostPose");
     this.pose3d.setParent(this.root);
     this.makeFF();
 
+    for (let i = 0; i < SWAP_PETALS; i++) {
+      const m = this.glow(dim(FROST_TINT, 0));
+      this.petalMat.push(m);
+      this.petalTr.push(meshObject("SwapPetal" + i, this.root, unitSphere(), m).getTransform());
+    }
     this.inBeamMat = this.glow(dim(WARM, 0));
     this.inBeamTr = meshObject("FirelightIn", this.root, unitBox(), this.inBeamMat).getTransform();
     this.outBeamMat = this.glow(dim(WARM, 0));
@@ -126,8 +164,49 @@ export class BtpElements extends BtpViewBase implements BtpSpreadView {
     this.wireTr = meshObject("CollarWire", this.root, unitCylinder(), this.wireMat).getTransform();
     this.emberMat = this.glow(dim(WARM, 0));
     this.emberTr = meshObject("EmberInShard", this.root, unitSphere(), this.emberMat).getTransform();
+    // Keepsake payoff (II -> III): a glint on the carried shard and a soft sunlit beam toward the ice ridge.
+    this.glintMat = this.glow(dim(WARM, 0));
+    this.glintTr = meshObject("ShardKeepsakeGlint", this.root, unitSphere(), this.glintMat).getTransform();
+    this.sunBeamMat = this.glow(dim(WARM, 0));
+    this.sunBeamTr = meshObject("ShardKeepsakeSunbeam", this.root, unitBox(), this.sunBeamMat).getTransform();
     this.shard = this.piece("MirrorShard", this.root, 0.5);
-    this.joProp(this.shardPrefab, this.shard.obj, 0.8);
+    try { this.joProp(this.shardPrefab, this.shard.obj, 0.8); } catch (e) { print("BTP-ERR elements.shardProp: " + e); }
+    for (const def of this.moverDefs) {
+      if (!def.prefab) continue;
+      try {
+        const piece = this.piece(def.name, this.root, 0.4);
+        if (this.joProp(def.prefab, piece.obj, def.floor)) this.movers.push({ key: def.key, piece, scale: def.scale });
+        else piece.obj.destroy();
+      } catch (e) { print("BTP-ERR elements.mover " + def.key + ": " + e); }
+    }
+  }
+
+  /** Paper-theatre staging: sea/sky horizon, balustrade, fire/ice wings, cutouts over the painted women. */
+  private buildStage(): void {
+    const st = new PaperTheatreStage(this.root, this.glowSrc);
+    const sea = joyTex(() => requireAsset("../../Textures/Joy/03_FlameFrost/Repeatable materials/cold-blue-painted-sky-mirror-tile.png") as Asset);
+    const sky = joyTex(() => requireAsset("../../Textures/Joy/03_FlameFrost/Repeatable materials/warm-vermilion-painted-sky-mirror-tile.png") as Asset);
+    const stone = joyTex(() => requireAsset("../../Textures/Joy/03_FlameFrost/Repeatable materials/baluster-polished-stone-mirror-tile.png") as Asset);
+    const flame = joyTex(() => requireAsset("../../Textures/Joy/03_FlameFrost/Repeatable materials/flame-figure-dress-pigment-mirror-tile.png") as Asset);
+    const frost = joyTex(() => requireAsset("../../Textures/Joy/03_FlameFrost/Repeatable materials/frost-figure-dress-pigment-mirror-tile.png") as Asset);
+    const A = ART_BRIGHTNESS;
+    // Warm half right, cool half left: the spine is the contrast line.
+    st.addLayer({ name: "SeaCool", depthCm: 7, widthFrac: 0.5, heightFrac: 0.5, offsetX: -0.25, offsetY: 0.05, tint: FROST_TINT, alpha: A, texLoader: sea });
+    st.addLayer({ name: "SkyWarm", depthCm: 7, widthFrac: 0.5, heightFrac: 0.5, offsetX: 0.25, offsetY: 0.05, tint: WARM, alpha: A, texLoader: sky });
+    st.addSkyPortal("SkyPortal", 0, 0.12, 0.2, 0.3, 5);
+    st.addLayer({ name: "Balustrade", depthCm: 3.5, widthFrac: 0.92, heightFrac: 0.16, offsetX: 0, offsetY: 0.0, tint: PALETTE.GESSO, alpha: A, texLoader: stone });
+    st.addLayer({ name: "WingFrost", depthCm: 1.5, widthFrac: 0.12, heightFrac: 0.7, offsetX: -0.43, offsetY: 0.1, tint: FROST_TINT, alpha: A, texLoader: frost });
+    st.addLayer({ name: "WingFlame", depthCm: 1.5, widthFrac: 0.12, heightFrac: 0.7, offsetX: 0.43, offsetY: 0.1, tint: WARM, alpha: A, texLoader: flame });
+    // Paper laid over the painted women; fades out as the 3D pair rises (no double figures).
+    st.addCutoutMask("CutFrostWoman", 285, 330, 0.2, 0.62, undefined, () => { try { return requireAsset("../../Textures/Cutouts/BtpFlameFrostClean.png") as Asset; } catch (e) { return null; } });
+    st.addCutoutMask("CutFlameWoman", 640, 330, 0.2, 0.62, undefined, () => { try { return requireAsset("../../Textures/Cutouts/BtpFlameFrostClean.png") as Asset; } catch (e) { return null; } });
+    this.stage = st;
+  }
+
+  /** Spine danger from the engine: >= 0.6 with thermal_shatter freezes ivory / shivers vermilion. */
+  setPeril(danger: number, failReason: string | null): void {
+    this.danger = danger;
+    this.failReason = failReason;
   }
 
   /** Ignas's modules latch "freed", so Restart builds them again. */
@@ -152,6 +231,7 @@ export class BtpElements extends BtpViewBase implements BtpSpreadView {
     this.wheelT = tr("ValveWheel");
     this.iceT = tr("Ice3D");
     this.iceRest = this.iceT ? this.iceT.getLocalPosition() : vec3.zero();
+    try { attachFlameFrostAssets(this.pose3d); } catch (e) { print("BTP-ERR elements.assets: " + e); } // optional GLB dressing; procedural stays if any fails
   }
 
   reset(): void {
@@ -165,6 +245,8 @@ export class BtpElements extends BtpViewBase implements BtpSpreadView {
   }
 
   destroy(): void {
+    if (this.stage) this.stage.destroy();
+    this.stage = null;
     if (this.ff) this.ff.destroy();
     this.ff = null;
     super.destroy();
@@ -418,8 +500,15 @@ export class BtpElements extends BtpViewBase implements BtpSpreadView {
       this.layoutFF(f);
     }
     this.poseCache = null;
+    if (this.stage) {
+      this.stage.layout(f, this.reveal);
+      this.stage.setPeril(this.danger, this.time);
+    }
+    this.layoutSwap(f, s, d, J, dt);
     this.layoutShard(f, s, d, drag, J, snap ? 1 : k);
+    this.layoutMovers(f, s, J);
     this.layoutBeams(f, s, d, J);
+    this.layoutKeepsakeGlint(f, s, d, J);
 
     if (this.ff) this.ff.update(this.ffState(s), this.ffDerived(s, d), dt);
     // Transform ownership: this view owns the wheel's final rotation. Baluster3D also eases
@@ -455,6 +544,9 @@ export class BtpElements extends BtpViewBase implements BtpSpreadView {
 
   /** The storyboard's derived values in the names Ignas's modules read. */
   private ffDerived(s: ElementsState, d: ElementsDerived): { [k: string]: number | boolean | string } {
+    const melt = s.ice ? 1 : clamp01(d.heat * 0.8 + (d.placed ? 0.2 * d.beam : 0));
+    const water = s.ice ? 0.6 : clamp01(((d.heat - 0.15) / 0.85) * (0.5 + 0.5 * d.beam));
+    const icicles = s.ice ? 0 : clamp01(d.frost - 0.2);
     const crackStage = d.loose ? 4 : Math.min(3, Math.floor(d.crack * 4));
     return {
       solved: d.solved,
@@ -466,11 +558,29 @@ export class BtpElements extends BtpViewBase implements BtpSpreadView {
       frost: d.frost,
       crack: d.crack,
       crackStage,
-      melt: 0,
-      water: 0,
-      icicles: 0,
+      melt,
+      water,
+      icicles,
       calm: d.loose || s.ice,
     };
+  }
+
+  /** Showpiece: ice turns to luminous petals/water that drift across the spine and warm into flame. */
+  private layoutSwap(f: BtpBookFrame, s: ElementsState, d: ElementsDerived, J: number, dt: number): void {
+    const target = s.ice ? 1 : clamp01(d.heat * 0.8 + d.beam * 0.2);
+    this.swapVis = lerp(this.swapVis, target, 1 - Math.exp(-4 * dt));
+    const a = this.iceWorld(0);
+    const b = this.fireWorld();
+    for (let i = 0; i < this.petalTr.length; i++) {
+      const u = (this.time * 0.22 + i / this.petalTr.length) % 1;
+      const arc = Math.sin(Math.PI * u);
+      const sz = Math.max(1e-4, this.swapVis * arc * 0.55 * J);
+      const pos = vec3.lerp(a, b, u).add(f.normal.uniformScale((1.5 + 3 * arc) * J)).add(f.right.uniformScale(Math.sin(this.time * 2 + i) * 0.4 * J));
+      this.petalTr[i].setWorldPosition(pos);
+      this.petalTr[i].setWorldScale(new vec3(sz, sz * 0.45, sz * 1.3));
+      const c = new vec4(lerp(FROST_TINT.x, WARM.x, u), lerp(FROST_TINT.y, WARM.y, u), lerp(FROST_TINT.z, WARM.z, u), 1);
+      setGlowK(this.petalMat[i], c, 0.6 * this.swapVis * arc);
+    }
   }
 
   /** The shard as last drawn (book coordinates, z = height in cm), so a release glides instead of jumping. */
@@ -500,6 +610,23 @@ export class BtpElements extends BtpViewBase implements BtpSpreadView {
     const at = f.toWorld(this.shardPos.x, this.shardPos.y, this.shardPos.z);
     this.pose(this.shard, at, this.carryLean("shard", at, carrying).multiply(rot), J * (d.placed ? 1.2 : 1));
     // Its seat on the column top is drawn by the book (one seat ring for every carry).
+  }
+
+  /** GLB props ride the baluster, valve and ice; a failed load leaves no entry (primitives remain). */
+  private layoutMovers(f: BtpBookFrame, s: ElementsState, J: number): void {
+    if (this.movers.length === 0) return;
+    const stand = this.standing(f);
+    for (const m of this.movers) {
+      let at: vec3;
+      let hide = false;
+      if (m.key === "baluster") at = this.columnAt(0);
+      else if (m.key === "valve") at = this.columnAt(this.valveZ());
+      else {
+        at = this.iceWorld(s.icePull);
+        hide = s.ice;
+      }
+      this.pose(m.piece, at, stand, hide ? 1e-4 : J * m.scale);
+    }
   }
 
   /** Firelight: fire -> shard, and shard -> wherever it is aimed (onto the ice when right). */
@@ -534,8 +661,13 @@ export class BtpElements extends BtpViewBase implements BtpSpreadView {
     place(this.flameSleeveTr, false);
     // Brighter while they still close the valve.
     const k = 0.22 + 0.12 * (1 - Math.min(1, s.collar / 0.7));
-    setGlowK(this.frostSleeveMat, FROST_TINT, k);
-    setGlowK(this.flameSleeveMat, WARM, k);
+    const shatter = this.failReason === "thermal_shatter" && this.danger >= 0.6;
+    const pk = shatter ? clamp01((this.danger - 0.6) / 0.4) : 0;
+    const shiver = pk * (0.5 + 0.5 * Math.sin(this.time * 18));
+    const mix = (a: vec4, b: vec4, t: number): vec4 => new vec4(lerp(a.x, b.x, t), lerp(a.y, b.y, t), lerp(a.z, b.z, t), 1);
+    // Ivory stone freeze on the cold collar, vermilion thermal shiver on the warm one.
+    setGlowK(this.frostSleeveMat, mix(FROST_TINT, PALETTE.GESSO, pk), k + 0.2 * pk);
+    setGlowK(this.flameSleeveMat, mix(WARM, PALETTE.VERMILION, shiver), k + 0.25 * shiver);
     // The wire beside the column, from one sleeve to the other.
     const a = this.sleeveWorld(true, this.collarVis);
     const b = this.sleeveWorld(false, this.collarVis);
@@ -546,6 +678,17 @@ export class BtpElements extends BtpViewBase implements BtpSpreadView {
     this.wireTr.setWorldScale(show ? new vec3(0.14 * c, len, 0.14 * c) : vec3.one().uniformScale(1e-4));
     const live = drag && drag.id === "collar" ? 0.6 : 0.29 * s.collar;
     setGlowK(this.wireMat, WARM, live);
+  }
+
+  /** Spread II's shard keepsake: while it rests at the gutter it glints and reflects a faint warm beam at the ice. */
+  private layoutKeepsakeGlint(f: BtpBookFrame, s: ElementsState, d: ElementsDerived, J: number): void {
+    const carried = d.shardBonus && s.shard === "gutter" && !d.placed && !s.ice;
+    const pulse = 0.8 + 0.2 * Math.sin(this.time * 5);
+    const at = this.shard.tr.getWorldPosition().add(f.normal.uniformScale(0.6 * J));
+    this.glintTr.setWorldPosition(at);
+    this.glintTr.setWorldScale(vec3.one().uniformScale(Math.max(1e-4, carried ? 0.35 * J * pulse : 0)));
+    setGlowK(this.glintMat, WARM, carried ? 0.8 * pulse : 0);
+    this.layoutBeam(f, this.sunBeamTr, this.sunBeamMat, at, this.iceWorld(0), carried ? 0.18 : 0, 0.1);
   }
 
   /** The keepsake: "one ember stays lit inside the shard" once the ice lets go. */

@@ -14,7 +14,7 @@
  * LocalBookEdges detector (see withFallbackDetector). Never throws from a public method.
  */
 import { SnapMLBookDetector } from "./SnapMLBookDetector";
-import type { MLComponentLike, SnapMLQuadDetectorFn } from "./SnapMLBookDetector";
+import type { BookPoseDecodeDiag, MLComponentLike, SnapMLQuadDetectorFn } from "./SnapMLBookDetector";
 import type { GrayFrame, Quad, QuadDetectorFn } from "./BookTrackerTypes";
 
 declare const MachineLearning: any;
@@ -27,6 +27,13 @@ export const BOOKPOSE_OUTPUTS = [
 ];
 
 /** What BookPagesEdgeSnap needs from a model-backed detector. */
+/**
+ * One model run: `quad` null when it gave no book; `why` then says "noBook" (presence too low),
+ * "corner" (two or more corners unclear) or "badQuad". `inferred` is the corner (TL TR BL BR
+ * index of `quad`) placed from the other three, or -1.
+ */
+export type ModelPoll = { run: number; quad: Quad | null; confidence: number; why?: string; presence?: number; inferred?: number };
+
 export type TrackerModel = {
   /** Called once the camera texture exists (EdgeSnap's CameraModule request). */
   attachCamera(texture: unknown): void;
@@ -34,6 +41,15 @@ export type TrackerModel = {
   setActive(active: boolean): void;
   /** Latest model quad (image uv, TL TR BL BR) or null: the tracker then uses its own detector. */
   detector: QuadDetectorFn;
+  /**
+   * Model-driven tracking: the number of finished runs and the last run's result (quad null when
+   * that run saw no book). Null while the model is not usable (loading, failed).
+   */
+  poll?(): ModelPoll | null;
+  /** Set by the tracker: called right after each run finishes (same frame as its camera image). */
+  onResult?: (() => void) | null;
+  /** True once the model can never be used (the classic tracker takes over). */
+  hasFailed?(): boolean;
 };
 
 /** Minimal view of the SceneObject the MLComponent is created on. */
@@ -53,6 +69,8 @@ export type BookPoseModelStatus = "idle" | "building" | "ready" | "failed";
 const LOG_PREFIX = "[BookPoseModel] ";
 /** Model results older than this (s) are not used: about two frames at 15 Hz tracking. */
 export const MODEL_MAX_AGE_S = 0.12;
+/** Book-present probability below which a run counts as "no book". */
+export const MODEL_PRESENCE_MIN = 0.25;
 /** Give up on the model (classic tracker only) after this many failed runs / decodes. */
 const MAX_RUN_FAILURES = 30;
 
@@ -75,6 +93,28 @@ export class BookPoseModelTracking implements TrackerModel {
     this.ML = deps.machineLearning !== undefined ? deps.machineLearning
       : (typeof MachineLearning !== "undefined" ? MachineLearning : null);
   }
+
+  onResult: (() => void) | null = null;
+
+  private diag: BookPoseDecodeDiag = { why: "noBook", presence: 0, minCorner: 0, inferred: -1 };
+
+  poll(): ModelPoll | null {
+    if (this.status !== "ready" || !this.det) return null;
+    if (this.det.getFailureCount() > MAX_RUN_FAILURES) {
+      this.fail("model runs keep failing");
+      return null;
+    }
+    const d = this.det.getLatestRaw();
+    const g = this.diag;
+    // Keypoint order TL TR BR BL -> quad order TL TR BL BR.
+    const inferred = g.inferred === 2 ? 3 : g.inferred === 3 ? 2 : g.inferred;
+    return {
+      run: this.det.getRunCount(), quad: d ? d.quad : null, confidence: d ? d.confidence : 0,
+      why: d ? "ok" : g.why, presence: g.presence, inferred: d ? inferred : -1,
+    };
+  }
+
+  hasFailed(): boolean { return this.status === "failed"; }
 
   getStatus(): BookPoseModelStatus { return this.status; }
   getFailReason(): string { return this.failReason; }
@@ -110,6 +150,10 @@ export class BookPoseModelTracking implements TrackerModel {
         // A moving book: only a result from about the latest camera frame describes this frame,
         // and each result is used once (see SnapMLBookDetector.asQuadDetector).
         maxAgeSec: MODEL_MAX_AGE_S,
+        onRun: () => { if (this.onResult) this.onResult(); },
+        // The tracker weighs each result itself: weak ones are offered too, a covered corner is
+        // placed from the other three, and `diag` says why a run gave nothing.
+        decode: { presenceThreshold: MODEL_PRESENCE_MIN, inferCorner: true, diag: this.diag },
         inputName: BOOKPOSE_INPUT.name,
         inputTexture: texture,
         machineLearning: this.ML,

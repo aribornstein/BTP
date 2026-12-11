@@ -633,7 +633,9 @@ test("refine (one-shot snap): new code gives the HEAD corners on the same frames
   assert.ok(worst < 1e-6, `bit-for-bit in practice (worst ${worst})`);
 });
 
-test("tracking with a still camera: new anchor matches HEAD's frame by frame (within 0.5 cm)", (t) => {
+// 0.8 cm, not 0.5: the stillness lock (STILL_CM) holds a settled book until it has moved 1 cm, so
+// the slow start of this move trails HEAD by up to ~0.7 cm (it stops a resting book jittering).
+test("tracking with a still camera: new anchor matches HEAD's frame by frame (within 0.8 cm)", (t) => {
   const a = rigOf(OLD), b = rigOf({ BookPagesEdgeSnap, BookFrameSource }, { restHz: 0 });
   const start = worldQuad(BASE);
   a.snap.beginTracking(start); b.snap.beginTracking(start);
@@ -650,7 +652,7 @@ test("tracking with a still camera: new anchor matches HEAD's frame by frame (wi
     worst = Math.max(worst, worldErr(qa, qb));
   }
   t.diagnostic(`largest old/new anchor difference ${worst.toFixed(3)} cm`);
-  assert.ok(worst < .5, `largest old/new anchor difference ${worst.toFixed(3)} cm`);
+  assert.ok(worst < .8, `largest old/new anchor difference ${worst.toFixed(3)} cm`);
   assert.equal(b.snap.getTrackerTelemetry().tracker.state, a.snap.getTrackerTelemetry().tracker.state);
 });
 

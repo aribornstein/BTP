@@ -16,6 +16,24 @@ export const JO_PAGE_CM = 12;
 /** Where every storyboard painting lies on the spread (book units), as in the storyboard. */
 export const ART_RECT: [number, number, number, number] = [24, 19, 876, 577];
 
+/** Brightness of the painted art on the additive display. */
+export const ART_BRIGHTNESS = 0.62;
+
+const mag = (r: number, g: number, b: number): vec4 => new vec4(r / 255, g / 255, b / 255, 1);
+/** Diegetic Magritte palette: Sky, Gilt, Gesso, Vermilion. */
+export const MAGRITTE = {
+  SKY: mag(0x9c, 0xc4, 0xe6),
+  GILT: mag(0xd9, 0xb2, 0x7a),
+  GESSO: mag(0xf3, 0xed, 0xe1),
+  VERMILION: mag(0xc8, 0x45, 0x2f),
+};
+
+/** A Magritte palette colour scaled by k (alpha stays 1). */
+export function magritte(name: "SKY" | "GILT" | "GESSO" | "VERMILION", k = 1): vec4 {
+  const c = MAGRITTE[name];
+  return new vec4(c.x * k, c.y * k, c.z * k, 1);
+}
+
 /** First object named `name` under `o` (depth first), or null. */
 export function findChild(o: SceneObject, name: string): SceneObject | null {
   if (o.name === name) return o;
@@ -282,11 +300,16 @@ export abstract class BtpViewBase {
   private pageArtTr: Transform | null = null;
 
   /** The spread's painting (a texture on the shared additive page material), under everything. */
-  protected buildPageArt(tex: () => Asset): void {
+  protected buildPageArt(tex: () => Asset, clean?: () => Asset): void {
     const m = this.art(() => requireAsset("../../Materials/BtpPageArt.mat"));
     if (!m) return;
     try {
-      m.mainPass.baseTex = tex() as Texture;
+      // The 3D props stand in for the painted subjects: prefer the "clean plate" (props painted out) when present.
+      let t: Asset | null = null;
+      if (clean) {
+        try { t = clean(); } catch (e) { t = null; }
+      }
+      m.mainPass.baseTex = (t || tex()) as Texture;
       this.pageArtMat = m;
       this.pageArtTr = meshObject("PageArt", this.root, unitQuad(), m).getTransform();
     } catch (e) {
@@ -306,7 +329,7 @@ export abstract class BtpViewBase {
     // Local +X must run with book x (left -> right), or the painting would be mirrored.
     const xSign = flat.multiplyVec3(vec3.right()).dot(f.right) >= 0 ? 1 : -1;
     tr.setWorldScale(new vec3(xSign * (x1 - x0) * f.cmPerUnitX, 1, (y1 - y0) * f.cmPerUnitY));
-    const k = Math.min(1, Math.max(0, this.reveal / 1.2)) * brightness;
+    const k = Math.min(1, Math.max(0, this.reveal / 1.2)) * Math.max(brightness, ART_BRIGHTNESS);
     setGlowK(this.pageArtMat, WHITE_GLOW, k);
   }
 

@@ -132,6 +132,13 @@ export type BookTrackerCoreOptions = {
    * candidates agree by elapsed time. Default false (whole frame only).
    */
   lostSearch?: boolean;
+  /**
+   * The first LOOSE_LOCK_FRAMES accepted frames after lockInitial skip the per-frame shape, jump
+   * and signature gates: the placed quad can be a loose crop box, and
+   * the real book seen near it replaces it (its look becomes the reference signature).
+   * `validate` still applies. Default false.
+   */
+  looseLock?: boolean;
 };
 
 // ---------------------------------------------------------------- geometry helpers
@@ -506,6 +513,8 @@ const ORIENT_MIN_DEG = 15;
 const ROI_RETRY_GROWTH = 2.2;
 /** LOST search regions around the hint, cycled one per frame, then the whole frame. */
 const LOST_SEARCH_GROWTHS = [1.5, 2.5];
+/** looseLock: accepted frames acquired without per-frame gates (each re-centres the search). */
+const LOOSE_LOCK_FRAMES = 6;
 
 export class BookTrackerCore {
   readonly config: TrackerConfig;
@@ -519,6 +528,9 @@ export class BookTrackerCore {
   private refShapeGates: boolean;
   private validate: ((q: Quad) => boolean) | null;
   private lostSearch: boolean;
+  private looseLock: boolean;
+  /** looseLock frames still to acquire without per-frame gates. */
+  private looseLeft = 0;
   /** Which LOST search region (LOST_SEARCH_GROWTHS index, then the whole frame) is next. */
   private lostSearchIdx = 0;
 
@@ -560,6 +572,7 @@ export class BookTrackerCore {
     this.refShapeGates = options.refShapeGates !== false;
     this.validate = options.validate || null;
     this.lostSearch = options.lostSearch === true;
+    this.looseLock = options.looseLock === true;
     this.telemetry = this.makeTelemetry(0, 0, false, null, "idle");
   }
 
@@ -573,6 +586,7 @@ export class BookTrackerCore {
   /** Back to IDLE; forgets the anchor and reference signature. */
   reset(): void {
     this.state = "IDLE";
+    this.looseLeft = 0;
     this.refQuad = null;
     this.refSignature = null;
     this.lastMeas = null;
@@ -604,6 +618,7 @@ export class BookTrackerCore {
     const sample = frameSampler(frame);
     const q = copyQuad(quad);
     this.lockOn(q, pageSignature(sample, q), frame.timestampSec);
+    this.looseLeft = this.looseLock ? LOOSE_LOCK_FRAMES : 0;
     this.spine = findSpine(sample, q);
     this.lastConfidence = edgeContrastConfidence(sample, q);
     this.rejectReason = "none";
@@ -663,20 +678,30 @@ export class BookTrackerCore {
         predicted[i].y += lastSeenHere[i].y - last[i].y;
       }
     }
+    const loose = this.looseLeft > 0;
     const roi = this.searchRegion(predicted, this.config.roiGrowth, frame);
-    let m = this.measure(frame, roi, predicted, true, dt);
+    const gates = !loose;
+    let m = this.measure(frame, roi, predicted, gates, dt);
     if (!m && this.orientedRoi && this.rejectReason === "miss") {
       // Moving fast: the book left the region; look wider around the prediction first.
-      m = this.measure(frame, this.searchRegion(predicted, this.config.roiGrowth * ROI_RETRY_GROWTH, frame), predicted, true, dt);
+      m = this.measure(frame, this.searchRegion(predicted, this.config.roiGrowth * ROI_RETRY_GROWTH, frame), predicted, gates, dt);
     }
     if (!m) {
       const roiReason = this.rejectReason;
-      m = this.measure(frame, null, predicted, true, dt);
+      m = this.measure(frame, null, predicted, gates, dt);
       // Report the more informative reason (a gate beats "nothing found").
       if (!m && this.rejectReason === "miss") this.rejectReason = roiReason;
     }
     if (m) {
       this.accept(m, frame, dt);
+      if (loose) {
+        // Acquiring: the real book's look is the reference.
+        this.looseLeft--;
+        this.refSignature = m.signature;
+        this.refQuad = copyQuad(m.quad);
+        this.refArea = quadArea(m.quad);
+        this.refAspect = quadAspect(m.quad);
+      }
       this.state = "TRACKING";
       return this.result(true, m.confidence, m.sigDist, m.usedRoi, m.quad, frame.source);
     }
@@ -771,7 +796,7 @@ export class BookTrackerCore {
         this.rejectReason = "shape"; return null;
       }
     }
-    if (predicted) {
+    if (predicted && perFrameGates) {
       const frames = Math.min(3, Math.max(1, dt * NOMINAL_FPS));
       if (maxCornerDistance(q, predicted) > this.config.maxCornerJump * quadDiagonal(predicted) * frames) {
         this.rejectReason = "jump"; return null;
@@ -781,7 +806,7 @@ export class BookTrackerCore {
     const signature = pageSignature(sample, q);
     const sigDist = this.refSignature ? signatureDistance(signature, this.refSignature) : 0;
     this.lastSigDist = sigDist;
-    if (this.refSignature && sigDist > this.config.maxSignatureDistance) {
+    if (this.refSignature && sigDist > this.config.maxSignatureDistance && !(this.looseLeft > 0 && predicted)) {
       this.rejectReason = "signature"; return null;
     }
     this.rejectReason = "none";

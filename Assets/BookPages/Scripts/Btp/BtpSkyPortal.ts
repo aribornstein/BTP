@@ -4,8 +4,14 @@
  * Procedural BtpPrims meshes + unlit glow materials only; no custom shaders. Units: cm.
  */
 import { glowMaterial, meshObject, unitCylinder, unitQuad, unitSphere } from "./BtpPrims";
+import { PALETTE } from "./BtpLightRig";
 
-const SKY = new vec4(0x5b / 255, 0x9b / 255, 0xd5 / 255, 1);
+// Aligned with the Blue Salon sky (PALETTE.MAGRITTE_SKY, same constant BtpDiorama uses).
+const SKY = new vec4(PALETTE.MAGRITTE_SKY.r, PALETTE.MAGRITTE_SKY.g, PALETTE.MAGRITTE_SKY.b, 1);
+const PROP_INCLUDE = /bird|egg|hat|bowler|mirror|frame|shard|ember|flame|frost|ice|hearth|train|loco|chimney|smoke|lamp|house|key|pipe|keepsake|prop|figure|apple|dove|statue|cage/i;
+const PROP_EXCLUDE = /shadow|portal|opening|wow|cursor|ring|salon|backdrop|page/i;
+const MAX_PROPS = 6;
+const MAX_DEPTH = 4;
 const FRAME = new vec4(0.95, 0.82, 0.5, 1);
 const CLOUD = new vec4(1, 1, 1, 1);
 
@@ -61,10 +67,29 @@ export class BtpSkyPortal {
       for (const t of targets) this.attachToProp(t);
       return;
     }
-    // Default: two small insets (egg/bird and hat/mirror stand-ins) whose spot varies by spread.
+    const props: SceneObject[] = [];
+    this.scanProps(root, 0, props);
+    if (props.length) {
+      for (const p of props) this.attachToProp(p);
+      return;
+    }
+    // Fallback: two small insets (egg/bird and hat/mirror stand-ins) whose spot varies by spread.
     const k = (level % 4) * 0.5;
     this.attachToProp(root, { radius: 0.9, offset: new vec3(-3 - k, 0.6, 1.5) });
     this.attachToProp(root, { radius: 0.6, offset: new vec3(3 + k, 0.6, -1.0) });
+  }
+
+  private scanProps(node: SceneObject, depth: number, out: SceneObject[]): void {
+    if (depth >= MAX_DEPTH || out.length >= MAX_PROPS) return;
+    const n = node.getChildrenCount();
+    for (let i = 0; i < n && out.length < MAX_PROPS; i++) {
+      const c = node.getChild(i);
+      if (!c) continue;
+      const name = c.name;
+      if (PROP_EXCLUDE.test(name)) continue;
+      if (PROP_INCLUDE.test(name)) out.push(c);
+      this.scanProps(c, depth + 1, out);
+    }
   }
 
   attachToProp(target: SceneObject, opts?: SkyPortalOpts): void {
@@ -77,7 +102,15 @@ export class BtpSkyPortal {
     // Brass frame ring, recessed sky disc, then cloud puffs layered above.
     const frame = meshObject("Frame", root, unitCylinder(), this.mat(FRAME));
     frame.getTransform().setLocalScale(new vec3(r * 2.2, 0.08, r * 2.2));
-    const sky = meshObject("Sky", root, unitCylinder(), this.mat(SKY));
+    const skyMat = this.mat(SKY);
+    if (skyMat) {
+      try {
+        skyMat.mainPass.blendMode = BlendMode.Normal;
+      } catch (e) {
+        // keep base blend mode if unsupported
+      }
+    }
+    const sky = meshObject("Sky", root, unitCylinder(), skyMat);
     sky.getTransform().setLocalScale(new vec3(r * 2, 0.1, r * 2));
     sky.getTransform().setLocalPosition(new vec3(0, 0.03, 0));
     const puffs: Puff[] = [];

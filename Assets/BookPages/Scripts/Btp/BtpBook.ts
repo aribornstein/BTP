@@ -165,6 +165,8 @@ const TURN_SWING_RAD_S = 4.2;
 /** The turned leaf lies on the left page this long, fading, as the next spread opens. */
 const TURN_SETTLE_S = 0.45;
 const SPARK_S = 0.7;
+/** The pages' border fades out over this long once the eggs are first moved (s). */
+const BORDER_FADE_S = 0.6;
 const GHOST = PALETTE.GESSO;
 /** The cue's own color: Magritte sky, so "try this" stands out from the gilt and gesso props. */
 const CUE_LIGHT = PALETTE.MAGRITTE_SKY;
@@ -315,6 +317,9 @@ export class BtpBook {
   // book-wide visuals
   private mats: (Material | null)[] = [];
   private edges: { obj: SceneObject; mat: Material | null; tint: vec4; spine: boolean }[] = [];
+  /** The pages' border (not the spine) frames the opening until the eggs are first moved, then fades for the reading. */
+  private borderK = 1;
+  private borderOff = false;
   private studs: Stud[] = [];
   private spark: SceneObject;
   private sparkFrom: vec3 | null = null;
@@ -816,6 +821,7 @@ export class BtpBook {
       view = null;
     }
     if (!view) return false;
+    if (level === 0) this.borderOff = false; // a new reading: the border frames the opening again
     this.cancelEnding();
     this.failAt = -1;
     this.failReset = false;
@@ -1580,6 +1586,7 @@ export class BtpBook {
     const dialAt = best.kind === "dial" ? this.dialPointer(s, best) : null;
     const startAngle = best.kind === "dial" && dialAt ? this.dialAngle(best, dialAt) : null;
     this.grabs++;
+    if (this.level === 0 && best.id === "nest") this.borderOff = true; // the eggs moved: the border has done its job
     this.drag = {
       handle: best,
       startState: this.state,
@@ -2260,7 +2267,7 @@ export class BtpBook {
     this.seenBeats.length = beatsNow.length;
     for (let i = 0; i < beatsNow.length; i++) this.seenBeats[i] = beatsNow[i];
 
-    this.updateEdges();
+    this.updateEdges(dt);
     this.updateStuds(f, dt, earned);
     this.updateMusic(dt, earned);
     this.updateHandoff();
@@ -2367,13 +2374,28 @@ export class BtpBook {
     }
   }
 
-  /** Page outline and spine breathe slowly (the only per-frame work is the tint). */
-  private updateEdges(): void {
+  /**
+   * Page outline and spine breathe slowly (the only per-frame work is the tint). The pages' border
+   * frames the book with the opening, until the player first moves the eggs (spread I's nest); then
+   * it fades out (BORDER_FADE_S) and stays off for the rest of the reading. The spine stays: the
+   * studs sit on it.
+   */
+  private updateEdges(dt: number): void {
     const breathe = 0.3 + 0.05 * Math.sin(this.time * 1.2);
     // A solve runs a bright line down the spine (storyboard), fading over about a second.
     const since = this.solvedAt >= 0 ? this.time - this.solvedAt : Infinity;
     const flare = since < 1.4 ? 0.7 * Math.exp(-2.2 * since) : 0;
-    for (const e of this.edges) setGlowK(e.mat, e.tint, e.spine ? breathe + 0.15 + flare : breathe);
+    const want = this.borderOff ? 0 : 1;
+    const step = Math.max(0, dt) / BORDER_FADE_S;
+    this.borderK = want > this.borderK ? Math.min(want, this.borderK + step) : Math.max(want, this.borderK - step);
+    for (const e of this.edges) {
+      if (e.spine) {
+        setGlowK(e.mat, e.tint, breathe + 0.15 + flare);
+        continue;
+      }
+      this.setOn(e.obj, this.borderK > 0);
+      if (this.borderK > 0) setGlowK(e.mat, e.tint, breathe * this.borderK);
+    }
   }
 
   private updateStuds(f: BtpBookFrame, dt: number, earned: number): void {

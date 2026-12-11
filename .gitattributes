@@ -1,3 +1,6 @@
+# Source files kept outside Assets (e.g. .blend), stored in LFS like the assets.
+source/**/* filter=lfs diff=lfs merge=lfs -text
+
 # Shipped by Lens Studio
 
 # The lines below are automatically generated and updated by Lens Studio.

@@ -19,6 +19,7 @@ import type { BtpDragView, BtpHandle, BtpSpreadView } from "./BtpSpreadTypes";
 import { BtpViewBase, Piece, findChild, lerp } from "./BtpViewBase";
 import { PaperTheatreStage } from "./BtpDiorama";
 import { PALETTE } from "./BtpLightRig";
+import { attachFlameFrostAssets } from "./BtpElementsAssets";
 import { FRAME_H, FRAME_W, FlameFrost3D, makeLayout } from "../FlameFrost/FlameFrost3D";
 
 /** After the frame or the state changes, the props' height is re-measured every TOP_EVERY_S for TOP_SETTLE_S. */
@@ -217,6 +218,7 @@ export class BtpElements extends BtpViewBase implements BtpSpreadView {
     this.wheelT = tr("ValveWheel");
     this.iceT = tr("Ice3D");
     this.iceRest = this.iceT ? this.iceT.getLocalPosition() : vec3.zero();
+    attachFlameFrostAssets(this.pose3d); // optional GLB dressing; procedural stays if any fails
   }
 
   reset(): void {

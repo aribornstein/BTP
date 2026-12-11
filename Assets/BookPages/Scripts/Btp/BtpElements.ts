@@ -125,8 +125,8 @@ export class BtpElements extends BtpViewBase implements BtpSpreadView {
   constructor(parent: SceneObject, glowBase: Material | null) {
     super(parent, glowBase, "BtpElements");
     this.glowSrc = glowBase;
-    this.shardPrefab = this.loadPrefab(() => requireAsset("../../3D_assets_2-4/3 - Flame and Frost/refracting-shard.glb"));
-    this.moverDefs = loadMovingProps();
+    try { this.shardPrefab = this.loadPrefab(() => requireAsset("../../3D_assets_2-4/3 - Flame and Frost/refracting-shard.glb")); } catch (e) { print("BTP-ERR elements.shardPrefab: " + e); this.shardPrefab = null; }
+    try { this.moverDefs = loadMovingProps(); } catch (e) { print("BTP-ERR elements.loadMovingProps: " + e); this.moverDefs = []; }
   }
 
   // ------------------------------------------------------------------ build
@@ -170,12 +170,14 @@ export class BtpElements extends BtpViewBase implements BtpSpreadView {
     this.sunBeamMat = this.glow(dim(WARM, 0));
     this.sunBeamTr = meshObject("ShardKeepsakeSunbeam", this.root, unitBox(), this.sunBeamMat).getTransform();
     this.shard = this.piece("MirrorShard", this.root, 0.5);
-    this.joProp(this.shardPrefab, this.shard.obj, 0.8);
+    try { this.joProp(this.shardPrefab, this.shard.obj, 0.8); } catch (e) { print("BTP-ERR elements.shardProp: " + e); }
     for (const def of this.moverDefs) {
       if (!def.prefab) continue;
-      const piece = this.piece(def.name, this.root, 0.4);
-      if (this.joProp(def.prefab, piece.obj, def.floor)) this.movers.push({ key: def.key, piece, scale: def.scale });
-      else piece.obj.destroy();
+      try {
+        const piece = this.piece(def.name, this.root, 0.4);
+        if (this.joProp(def.prefab, piece.obj, def.floor)) this.movers.push({ key: def.key, piece, scale: def.scale });
+        else piece.obj.destroy();
+      } catch (e) { print("BTP-ERR elements.mover " + def.key + ": " + e); }
     }
   }
 
@@ -229,7 +231,7 @@ export class BtpElements extends BtpViewBase implements BtpSpreadView {
     this.wheelT = tr("ValveWheel");
     this.iceT = tr("Ice3D");
     this.iceRest = this.iceT ? this.iceT.getLocalPosition() : vec3.zero();
-    attachFlameFrostAssets(this.pose3d); // optional GLB dressing; procedural stays if any fails
+    try { attachFlameFrostAssets(this.pose3d); } catch (e) { print("BTP-ERR elements.assets: " + e); } // optional GLB dressing; procedural stays if any fails
   }
 
   reset(): void {

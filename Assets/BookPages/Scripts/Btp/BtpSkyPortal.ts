@@ -10,6 +10,8 @@ import { PALETTE } from "./BtpLightRig";
 const SKY = new vec4(PALETTE.MAGRITTE_SKY.r, PALETTE.MAGRITTE_SKY.g, PALETTE.MAGRITTE_SKY.b, 1);
 const PROP_INCLUDE = /bird|egg|hat|bowler|mirror|frame|shard|ember|flame|frost|ice|hearth|train|loco|chimney|smoke|lamp|house|key|pipe|keepsake|prop|figure|apple|dove|statue|cage/i;
 const PROP_EXCLUDE = /shadow|portal|opening|wow|cursor|ring|salon|backdrop|page/i;
+/** Spread II's mirror, bird and apples (and their children) are never decorated or moved. */
+const SPREAD2_EXCLUDE = /^(?!.*shard).*(mirror|bird|apple)/i;
 const MAX_PROPS = 6;
 const MAX_DEPTH = 4;
 const FRAME = new vec4(0.95, 0.82, 0.5, 1);
@@ -86,7 +88,7 @@ export class BtpSkyPortal {
       const c = node.getChild(i);
       if (!c) continue;
       const name = c.name;
-      if (PROP_EXCLUDE.test(name)) continue;
+      if (PROP_EXCLUDE.test(name) || SPREAD2_EXCLUDE.test(name)) continue;
       if (PROP_INCLUDE.test(name)) out.push(c);
       this.scanProps(c, depth + 1, out);
     }

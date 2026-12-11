@@ -36,6 +36,9 @@ interface Ring {
   t: number;
 }
 
+/** Spread II's mirror, bird and apple objects (and children) are never transformed. */
+const SPREAD2_EXCLUDE = /^(?!.*shard).*(mirror|bird|apple)/i;
+
 export class BtpJuice {
   private items: Juice[] = [];
   private hovered: Juice | null = null;
@@ -56,6 +59,7 @@ export class BtpJuice {
     let bestD = maxCm;
     const walk = (o: SceneObject): void => {
       if (!o.enabled) return;
+      if (SPREAD2_EXCLUDE.test(o.name)) return; // spread II mirror / bird / apples are left alone
       if (skip && skip(o)) return;
       if (o.getComponent("Component.RenderMeshVisual")) {
         const d = o.getTransform().getWorldPosition().distance(point);

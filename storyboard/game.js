@@ -252,6 +252,7 @@
     byId('status').textContent = bookComplete ? 'Book complete' : 'Spread complete';
     syncChapterList();
     sound('solved');
+    window.BtpWow && window.BtpWow.trigger(level);
     if (bookComplete) window.dispatchEvent(new CustomEvent('btp:book-complete', { detail: { level, states } }));
   }
 
@@ -367,6 +368,7 @@
 
   function load(index, reset = false, focusHeading = false) {
     window.dispatchEvent(new CustomEvent('btp:book-reset'));
+    window.BtpWow && window.BtpWow.clear();
     releaseCapture();
     book.classList.remove('grabbing');
     drag = null;

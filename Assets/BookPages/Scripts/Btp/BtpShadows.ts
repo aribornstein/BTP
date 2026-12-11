@@ -12,7 +12,10 @@ import { glowMaterial, meshObject, unitQuad, unitRing } from "./BtpPrims";
 const POOL_Y = 0.03;
 const HOLE_Y = 0.05;
 const POOL_COLOR = new vec4(1.0, 0.72, 0.28, 1);
-const HOLE_COLOR = new vec4(0.0, 0.0, 0.0, 1);
+const HOLE_COLOR = new vec4(0.04, 0.05, 0.09, 0.92);
+const SKIP_NAME = /shadow|cursor|ring|halo|opening|wow|salon|portal|backdrop|ground|page|gutter|frame|light|camera/i;
+const MAX_DEPTH = 4;
+const MAX_PROPS = 12;
 const PROP_NAME = /prop|statue|cage|door|orb|key|clock|bird|apple|pipe|candle|mirror|lamp/i;
 
 interface ShadowEntry {
@@ -45,20 +48,44 @@ export class BtpShadows {
     let list = props;
     if (!list) {
       list = [];
-      for (let i = 0; i < root.getChildrenCount(); i++) {
-        const c = root.getChild(i);
-        if (c !== this.holder && PROP_NAME.test(c.name)) list.push(c);
-      }
+      this.discover(root, 0, list);
     }
     for (const p of list) this.registerProp(p, radiusCm);
   }
 
+  private discover(node: SceneObject, depth: number, out: SceneObject[]): void {
+    if (depth >= MAX_DEPTH) return;
+    for (let i = 0; i < node.getChildrenCount() && out.length < MAX_PROPS; i++) {
+      const c = node.getChild(i);
+      if (c === this.holder || SKIP_NAME.test(c.name)) continue;
+      if (c.getComponent("Component.RenderMeshVisual")) out.push(c);
+      this.discover(c, depth + 1, out);
+    }
+  }
+
   registerProp(obj: SceneObject, radiusCm: number): void {
     const pm = glowMaterial(this.glowBase, POOL_COLOR);
-    const hm = glowMaterial(this.glowBase, HOLE_COLOR);
+    const hm = this.holeMaterial();
     const pool = meshObject("PropPool", this.holder, unitRing(), pm);
     const hole = meshObject("PropHole", this.holder, unitQuad(), hm);
+    const hv = hole.getComponent("Component.RenderMeshVisual") as RenderMeshVisual;
+    if (hv) hv.setRenderOrder(20);
     this.entries.push({ prop: obj, radius: radiusCm, pool, hole, poolMat: pm, holeMat: hm });
+  }
+
+  /** Opaque-ish dark clone with normal blending so it occludes the additive pool. */
+  private holeMaterial(): Material | null {
+    const m = glowMaterial(this.glowBase, HOLE_COLOR);
+    if (m) {
+      try {
+        m.mainPass.blendMode = BlendMode.Normal;
+        m.mainPass.baseColor = HOLE_COLOR;
+        m.mainPass.depthWrite = false;
+      } catch (e) {
+        // keep tinted clone
+      }
+    }
+    return m;
   }
 
   setLevel(level: Level): void {

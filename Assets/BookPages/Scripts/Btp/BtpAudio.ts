@@ -1,5 +1,7 @@
 // BtpAudio — adaptive music director for the Btp book (Lens Studio TypeScript).
-// Seven looping stems crossfade by spread/danger; nine one-shots fire on events.
+// Cues only: page turn, fail reset and the keepsake motifs fire on events. The score itself (the
+// loops and the solve phrase) is BtpMusic's, played by BtpBook, which follows musicGain() here.
+// The loop/mix machinery below stays for its mute, active and SFX-duck state; it has no loops to play.
 import { AUDIO_MIX_DEFAULTS, MASTER_VOLUME, type AudioCueKind, BtpAudioDirectorState, type KeepsakeId, type StemMix, deriveSpreadProgress } from "./BtpAudioState";
 
 export { MASTER_VOLUME, AUDIO_MIX_DEFAULTS };
@@ -23,16 +25,11 @@ export class BtpAudio {
   private musicVolume: number;
   private root: SceneObject;
   private director = new BtpAudioDirectorState(0);
-  /** Off when another score owns the music (BtpMusic): then no loops load or play, and no solve sting. */
-  private withLoops: boolean;
-  private withSolveSting: boolean;
   // requireAsset() resolves at compile time: a missing file fails the script, not the try/catch in make().
 
-  constructor(root: SceneObject, musicVolume: number = 0.6, options?: { loops?: boolean; solveSting?: boolean }) {
+  constructor(root: SceneObject, musicVolume: number = 0.6) {
     this.root = root;
     this.musicVolume = Math.max(0, musicVolume);
-    this.withLoops = !options || options.loops !== false;
-    this.withSolveSting = !options || options.solveSting !== false;
     this.load();
   }
 
@@ -60,25 +57,8 @@ export class BtpAudio {
       print(LOG + "cannot create director object: " + e);
       return;
     }
-    // requireAsset needs literal paths.
-    if (this.withLoops) this.loadLoops();
-    this.loadShots();
-  }
-
-  private loadLoops(): void {
-    this.loops["base"] = this.make("base", () => requireAsset("../../../GeneratedMusic/BtpMusicBase.wav"));
-    this.loops["spread1"] = this.make("spread1", () => requireAsset("../../../GeneratedMusic/BtpSpread1Affinities.wav"));
-    this.loops["spread2"] = this.make("spread2", () => requireAsset("../../../GeneratedMusic/BtpSpread2Reflection.wav"));
-    this.loops["spread3"] = this.make("spread3", () => requireAsset("../../../GeneratedMusic/BtpSpread3Elements.wav"));
-    this.loops["spread4"] = this.make("spread4", () => requireAsset("../../../GeneratedMusic/BtpSpread4Smoke.wav"));
-    this.loops["spread5"] = this.make("spread5", () => requireAsset("../../../GeneratedMusic/BtpSpread5Empire.wav"));
-    this.loops["tension"] = this.make("tension", () => requireAsset("../../../GeneratedMusic/BtpTensionLayer.wav"));
-  }
-
-  private loadShots(): void {
-
+    // requireAsset needs literal paths. The score (loops, solve phrase) is BtpMusic's: this keeps the cues.
     this.shots["pageTurn"] = this.make("pageTurn", () => requireAsset("../../../GeneratedMusic/BtpStingPageTurn.wav"));
-    this.shots["solve"] = this.make("solve", () => requireAsset("../../../GeneratedMusic/BtpStingSolve.wav"));
     this.shots["failReset"] = this.make("failReset", () => requireAsset("../../../GeneratedMusic/BtpStingFailReset.wav"));
     this.shots["bird"] = this.make("bird", () => requireAsset("../../../GeneratedMusic/BtpMotifBird.wav"));
     this.shots["shard"] = this.make("shard", () => requireAsset("../../../GeneratedMusic/BtpMotifShard.wav"));
@@ -223,7 +203,6 @@ export class BtpAudio {
 
   playCue(cue: AudioCueKind, volumeScale?: number): void {
     if (this.muted || !this.active) return;
-    if (cue === "solve" && !this.withSolveSting) return;
     const a = this.shots[CUES[cue]];
     if (!a || isNull(a)) return;
     try {

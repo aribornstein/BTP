@@ -494,7 +494,7 @@ export class BtpBook {
     try {
       // BtpAudio keeps the page-turn, fail-reset and keepsake cues; the score itself (loops, solve
       // phrase) is BtpMusic's, which follows BtpAudio's mute, active state and SFX duck.
-      this.music = new BtpAudio(this.root, Math.min(1, sfxVolume * 0.65), { loops: false, solveSting: false });
+      this.music = new BtpAudio(this.root, Math.min(1, sfxVolume * 0.65));
     } catch (e) {
       this.music = null;
     }

@@ -13,7 +13,7 @@ Deliverables: one 15 s shareable cut, one full ~5 min Spectacles run (backup), o
 | V | The Empire of Time | ember lands in lamp | Open both gates (wedge at right gate, sun back to left); carry ember to the lamp; night pools under a daylight sky |
 | Finale | Ceci n'est pas une Lens. | none | Dove lifts off the page, circles the room, returns, cover closes, caption, then "Read again" |
 
-Audio stems (`BtpMusic*`, `BtpSpread{1-5}*`, `BtpSting*`, `BtpMotif*`; see the music brief `MUSIC.md`): bed `BtpMusicBase`, per-spread layer, `BtpTensionLayer` for danger, `BtpStingPageTurn` / `BtpStingSolve`, motifs `BtpMotifBird|Shard|Ember` (+`Echo` on the next spread).
+Audio: the score is BtpMusic's per-puzzle loops (`Assets/BookPages/Music/btp_<spread>_*`), with a step sting and a solve phrase per spread; cues `BtpStingPageTurn` / `BtpStingFailReset` and motifs `BtpMotifBird|Shard|Ember` (+`Echo` on the next spread).
 
 Status caveat: the browser prototype has 4 spreads (I, II, III, Empire as IV) and no finale yet. Lens has 5. Capture the 15 s cut on device; browser clip is the fallback and covers I–III plus the Empire.
 
@@ -23,11 +23,11 @@ Framing: 3/4 view over the shoulder, book and both hands in frame throughout. Ve
 
 | Time | Shot | Focal point | Audio | Caption | Spectacles / browser notes |
 |---|---|---|---|---|---|
-| 0:00–0:02 | Closed book on table; cover opens | Cover opening, ghost hand hint | `BtpMusicBase` fades in | "A pop-up book. Made of light." | Device: start already tracked. Browser: skip, start on Spread I. |
+| 0:00–0:02 | Closed book on table; cover opens | Cover opening, ghost hand hint | `btp_i_a_two_rooms` fades in | "A pop-up book. Made of light." | Device: start already tracked. Browser: skip, start on Spread I. |
 | 0:02–0:04 | Spread I: hand pinches the bird off the cage and carries it across the spine | Bird crossing the gutter | `BtpMotifBird` | none | Device: hands in frame. Browser: mouse drag, show cursor. |
 | 0:04–0:06 | Page turn with the bird riding the leaf | Keepsake on the turning leaf | `BtpStingPageTurn` | "Objects travel with you." | Needs keepsake-carry-on-turn (not built on device yet). Browser: supported. |
-| 0:06–0:10 | Spread III element trade: operator tilts the book; heat climbs, ice melts, flame calms | Ice and flame swapping on the shared baluster | `BtpSpread3FlameFrost` + `BtpMotifShard` | "Tilt the book. Trade the elements." | Device: the tilt is the hero move, show the wrist. Browser: tilt is a slider/control; fine as fallback. |
-| 0:10–0:12 | Ember glows in the shard; lamp lit on Empire page, night pools under a day sky | Lamp and ultramarine pool | `BtpMotifEmber`, `BtpStingSolve` | none | Device: check ultramarine reads, not black (additive display drops black). |
+| 0:06–0:10 | Spread III element trade: operator tilts the book; heat climbs, ice melts, flame calms | Ice and flame swapping on the shared baluster | `btp_iii_b_flame` / `btp_iii_c_frost` + `BtpMotifShard` | "Tilt the book. Trade the elements." | Device: the tilt is the hero move, show the wrist. Browser: tilt is a slider/control; fine as fallback. |
+| 0:10–0:12 | Ember glows in the shard; lamp lit on Empire page, night pools under a day sky | Lamp and ultramarine pool | `BtpMotifEmber`, `btp_v_d_night_under_day_sky` | none | Device: check ultramarine reads, not black (additive display drops black). |
 | 0:12–0:14 | Dove lifts off the page, circles into the room, returns | Dove in the real room | finale resolve cue | none | Device only; browser has the bird leave the book. |
 | 0:14–0:15 | Cover closes; title card | Caption | final cadence ring-out | "Ceci n'est pas une Lens." | Overlay in edit if the in-app caption is unbuilt. |
 

@@ -267,6 +267,10 @@ export class BookPagesMain extends BaseScriptComponent {
 
     this.uiModule.setActionLabel(this.useSpreads ? BOOK_PAGES_RESTART_LABEL : BOOK_PAGES_RESET_LABEL);
     this.uiModule.onDetectRequested.add(() => this.reset());
+    this.uiModule.onHint.add(() => this.onHintRequested());
+    this.uiModule.onRestartSpread.add(() => this.onRestartSpreadRequested());
+    this.uiModule.onReframe.add(() => this.onReframeRequested());
+    this.uiModule.onToggleNoBook.add(() => this.onToggleNoBook());
     this.started = true;
     this.pushBusy(false);
     this.setState("idle", this.idleStatus());
@@ -285,6 +289,10 @@ export class BookPagesMain extends BaseScriptComponent {
     this.placer.update(dt);
     // Animations step at most 1/20 s: a hitch (a spread being built) slows them for a frame
     // instead of skipping a fade or flinging an eased bird. Tracking and timeouts use real time.
+    if (this.playWithoutBook && this.book && this.virtualQuad) {
+      if (this.book.isPlaced) this.book.updatePose(this.virtualQuad);
+      else this.book.place(this.virtualQuad);
+    }
     if (this.book) this.book.update(Math.min(dt, MAX_ANIM_DT));
     this.updateOutline(dt);
   }
@@ -327,7 +335,7 @@ export class BookPagesMain extends BaseScriptComponent {
    * log; BtpBook.updatePose applies its own deadband). place() stays for initial placement.
    */
   private onAnchorMoved(q: BookPagesSurfaceQuad): void {
-    if (!this.book || this.state !== "placed") return;
+    if (!this.book || this.state !== "placed" || this.playWithoutBook) return;
     this.book.updatePose(q);
   }
 
@@ -510,6 +518,109 @@ export class BookPagesMain extends BaseScriptComponent {
     this.tableOutlineTimer = 0;
     this.outline.hide();
     this.setState("idle", this.idleStatus());
+  }
+
+  // ---- Recovery controls ----
+
+  private playWithoutBook = false;
+  private virtualQuad: BookPagesSurfaceQuad | null = null;
+
+  private onHintRequested(): void {
+    const b = this.book as any;
+    if (b && typeof b.requestHint === "function") {
+      try {
+        b.requestHint();
+      } catch (e) {
+        print("[BookPagesMain] hint failed: " + e);
+      }
+    } else {
+      this.pushStatus("No hint available right now");
+    }
+  }
+
+  private onRestartSpreadRequested(): void {
+    const b = this.book as any;
+    if (!b) return;
+    try {
+      if (typeof b.restartCurrentSpread === "function") b.restartCurrentSpread();
+      else b.restart();
+    } catch (e) {
+      print("[BookPagesMain] restart spread failed: " + e);
+    }
+  }
+
+  private onReframeRequested(): void {
+    if (!this.started || this.state === "locating") return;
+    if (this.playWithoutBook) this.setPlayWithoutBook(false);
+    else this.reset();
+  }
+
+  private onToggleNoBook(): void {
+    if (!this.started || !this.useSpreads || !this.book || this.state === "locating") return;
+    this.setPlayWithoutBook(!this.playWithoutBook);
+  }
+
+  private setPlayWithoutBook(on: boolean): void {
+    if (on === this.playWithoutBook) return;
+    this.playWithoutBook = on;
+    try {
+      this.uiModule.setNoBookActive(on);
+    } catch (e) {}
+    if (on) {
+      this.virtualQuad = this.makeVirtualQuad();
+      if (!this.virtualQuad) {
+        this.playWithoutBook = false;
+        try {
+          this.uiModule.setNoBookActive(false);
+        } catch (e) {}
+        return;
+      }
+      this.edgeSnap.stopTracking();
+      this.selector.setEnabled(false);
+      if (this.book.isLifted) this.book.unlift();
+      this.placedOnSurface = true;
+      this.placer.hideAll();
+      this.outline.hide();
+      this.tableOutlineTimer = 0;
+      if (this.book.isPlaced) this.book.updatePose(this.virtualQuad);
+      else this.book.place(this.virtualQuad);
+      this.setState("placed", "Playing without a book");
+      return;
+    }
+    // Back to a physical book: re-prompt framing.
+    this.virtualQuad = null;
+    this.placedOnSurface = false;
+    if (this.book && this.book.isPlaced) {
+      if (!this.book.isLifted) this.book.lift();
+      this.liftedOnSurface = false;
+    }
+    this.outline.hide();
+    this.selector.setEnabled(true);
+    this.setState("idle", this.isEditor ? BOOK_PAGES_STATUS.reframeEditor : BOOK_PAGES_STATUS.reframe);
+  }
+
+  /** A 36x24 cm virtual book ~55 cm ahead of the camera, top edge tipped away from the viewer. */
+  private makeVirtualQuad(): BookPagesSurfaceQuad | null {
+    if (!this.camera) return null;
+    const t = this.camera.getSceneObject().getTransform();
+    const pos = t.getWorldPosition();
+    let fwd = t.back.uniformScale(-1);
+    fwd = new vec3(fwd.x, 0, fwd.z);
+    if (fwd.length < 1e-4) fwd = new vec3(0, 0, -1);
+    fwd = fwd.normalize();
+    const worldUp = vec3.up();
+    const right = fwd.cross(worldUp).normalize();
+    const tilt = (50 * Math.PI) / 180; // from vertical toward lying flat
+    const up = worldUp.uniformScale(Math.cos(tilt)).add(fwd.uniformScale(Math.sin(tilt))).normalize();
+    const normal = right.cross(up).normalize();
+    const c = pos.add(fwd.uniformScale(55)).add(new vec3(0, -8, 0));
+    const hw = right.uniformScale(18);
+    const hh = up.uniformScale(12);
+    return {
+      corners: [c.sub(hw).add(hh), c.add(hw).add(hh), c.add(hw).sub(hh), c.sub(hw).sub(hh)],
+      normal,
+      hitCount: 4,
+    };
   }
 
   // ---- Outline ----

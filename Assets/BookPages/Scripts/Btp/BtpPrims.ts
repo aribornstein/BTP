@@ -573,6 +573,157 @@ export class PageLeaf {
     this.rim = this.rimB.getMesh();
   }
 
+  /** Cloned art materials (owned; released in destroy()). */
+  frontMat: Material | null = null;
+  backMat: Material | null = null;
+  private frontVis: RenderMeshVisual | null = null;
+  private backVis: RenderMeshVisual | null = null;
+  private kRoot: SceneObject | null = null;
+  private kKind = "none";
+  private kMats: Material[] = [];
+  private pageW = 1;
+  private pageH = 1;
+  private progress = 0;
+
+  /** Bind the leaf's visuals and an unscaled parent (the hinge) for the keepsake icon. */
+  bindVisuals(front: RenderMeshVisual | null, back: RenderMeshVisual | null, hinge?: SceneObject | null, pageW = 1, pageH = 1): void {
+    this.frontVis = front;
+    this.backVis = back;
+    this.pageW = pageW;
+    this.pageH = pageH;
+    if (hinge && !this.kRoot) {
+      this.kRoot = global.scene.createSceneObject("PageLeafKeepsake");
+      this.kRoot.setParent(hinge);
+      this.kRoot.enabled = false;
+    }
+    this.applyArt();
+  }
+
+  private artBase(): Material | null {
+    try {
+      return requireAsset("../../Materials/BtpPageArt.mat") as Material;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  private artMat(tex: Texture | null): Material | null {
+    if (!tex) return null;
+    try {
+      const base = this.artBase();
+      if (!base) return null;
+      const m = base.clone();
+      m.mainPass.baseTex = tex;
+      return m;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  private applyArt(): void {
+    // Null material = leave the visual's existing ivory material untouched.
+    if (this.frontVis && this.frontMat) this.frontVis.mainMaterial = this.frontMat;
+    if (this.backVis && this.backMat) this.backVis.mainMaterial = this.backMat;
+  }
+
+  /** Spread art on the leaf: front = outgoing right page, back = incoming left page. */
+  setArtTextures(frontTex: Texture | null, backTex?: Texture | null): void {
+    this.frontMat = this.artMat(frontTex);
+    this.backMat = this.artMat(backTex || frontTex);
+    this.applyArt();
+  }
+
+  /** Show a lightweight 3D keepsake on the turning leaf; 'none' hides it. */
+  setKeepsakeVisual(kind: "none" | "cage" | "shard" | "valve" | "dove" | "lantern", tint?: vec4): void {
+    this.kKind = kind;
+    const root = this.kRoot;
+    if (!root) return;
+    this.clearKeepsake();
+    if (kind === "none") {
+      root.enabled = false;
+      return;
+    }
+    const base = this.artBase();
+    const c = tint || new vec4(1, 0.85, 0.5, 1);
+    const part = (mesh: RenderMesh, col: vec4, pos: vec3, scl: vec3, rot?: quat): void => {
+      const m = glowMaterial(base, col);
+      if (m) this.kMats.push(m);
+      const o = meshObject("kp", root, mesh, m);
+      const t = o.getTransform();
+      t.setLocalPosition(pos);
+      t.setLocalScale(scl);
+      if (rot) t.setLocalRotation(rot);
+    };
+    const S = 0.06 * this.pageW;
+    const z = (a: number) => quat.angleAxis(a, vec3.forward());
+    const white = new vec4(0.96, 0.97, 1, 1);
+    if (kind === "cage") {
+      for (let i = -2; i <= 2; i++) part(unitCylinder(), c, new vec3(i * S * 0.35, 0, 0), new vec3(S * 0.08, S * 1.4, S * 0.08));
+      part(unitRing(), c, new vec3(0, S * 0.7, 0), new vec3(S * 1.6, S * 1.6, S * 1.6), quat.angleAxis(Math.PI / 2, vec3.right()));
+      part(unitRing(), c, new vec3(0, -S * 0.7, 0), new vec3(S * 1.6, S * 1.6, S * 1.6), quat.angleAxis(Math.PI / 2, vec3.right()));
+    } else if (kind === "shard") {
+      part(unitBox(), new vec4(0.78, 0.86, 0.95, 1), new vec3(0, 0, 0), new vec3(S * 0.7, S * 1.6, S * 0.1), z(0.5));
+      part(unitBox(), new vec4(0.9, 0.95, 1, 1), new vec3(S * 0.3, S * 0.5, 0), new vec3(S * 0.35, S * 0.7, S * 0.1), z(-0.4));
+    } else if (kind === "valve") {
+      part(unitRing(), c, new vec3(0, 0, 0), new vec3(S * 1.5, S * 1.5, S * 1.5), quat.angleAxis(Math.PI / 2, vec3.right()));
+      part(unitBox(), c, new vec3(0, 0, 0), new vec3(S * 1.5, S * 0.1, S * 0.1));
+      part(unitBox(), c, new vec3(0, 0, 0), new vec3(S * 0.1, S * 1.5, S * 0.1));
+      part(unitSphere(), c, new vec3(0, 0, 0), new vec3(S * 0.35, S * 0.35, S * 0.35));
+    } else if (kind === "dove") {
+      part(unitSphere(), white, new vec3(0, 0, 0), new vec3(S * 0.8, S * 0.45, S * 0.45));
+      part(unitBox(), white, new vec3(-S * 0.1, S * 0.45, 0), new vec3(S * 0.3, S * 1.1, S * 0.06), z(0.6));
+      part(unitSphere(), white, new vec3(S * 0.5, S * 0.2, 0), new vec3(S * 0.28, S * 0.28, S * 0.28));
+    } else {
+      part(unitSphere(), c, new vec3(0, 0, 0), new vec3(S * 1, S * 1.2, S * 1));
+      part(unitCylinder(), c, new vec3(0, S * 0.75, 0), new vec3(S * 0.5, S * 0.2, S * 0.5));
+      part(unitRing(), c, new vec3(0, S * 1.05, 0), new vec3(S * 0.5, S * 0.5, S * 0.5));
+    }
+    this.setProgress(this.progress);
+  }
+
+  private clearKeepsake(): void {
+    const root = this.kRoot;
+    if (root) {
+      for (let i = root.getChildrenCount() - 1; i >= 0; i--) {
+        try {
+          root.getChild(i).destroy();
+        } catch (e) {
+          // already gone
+        }
+      }
+    }
+    for (const m of this.kMats) forgetGlow(m);
+    this.kMats.length = 0;
+  }
+
+  /** Turn progress 0..1: the keepsake rides the free edge and rises gently at the apex. */
+  setProgress(t: number): void {
+    this.progress = t;
+    const root = this.kRoot;
+    if (!root || this.kKind === "none") return;
+    const apex = Math.sin(Math.max(0, Math.min(1, t)) * Math.PI);
+    root.enabled = t > 0.02 && t < 0.98;
+    root
+      .getTransform()
+      .setLocalPosition(new vec3(this.tipX * this.pageW * 0.7, this.tipY * this.pageW + 0.02 * this.pageW + apex * 0.06 * this.pageW, this.pageH * 0.5));
+  }
+
+  destroy(): void {
+    this.clearKeepsake();
+    try {
+      if (this.kRoot) this.kRoot.destroy();
+    } catch (e) {
+      // already gone
+    }
+    this.kRoot = null;
+    forgetGlow(this.frontMat);
+    forgetGlow(this.backMat);
+    this.frontMat = null;
+    this.backMat = null;
+    this.frontVis = null;
+    this.backVis = null;
+  }
+
   setTurn(theta: number): void {
     if (Math.abs(theta - this.lastTheta) < 0.004) return;
     this.build(theta);

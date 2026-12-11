@@ -5,7 +5,7 @@
  * direct-manipulation loop (pointer -> handle -> normalized value -> reduce), and the
  * book-wide layer: the page outline and spine (left page cool, right warm), studs on the
  * spine (one per beat, hollow until earned, with a spark flying from the prop that earned
- * it), the next-step cue (a cyan ripple plus a ghost of the motion), a hover cursor for the
+ * it), the next-step cue (a sky-blue ripple plus a ghost of the motion), a hover cursor for the
  * pinch on Specs, miss feedback, the mirrored "ghost" hand on the facing page, a line of text
  * on the book, the "turn the page" tab after a solve, and the sounds.
  * Every rule and every feedback rule (blocked, which sound, which cue) lives in BtpEngine;
@@ -53,6 +53,7 @@ import {
   unitSphere,
 } from "./BtpPrims";
 import { SPREAD_COUNT, turnPage } from "./BtpProgress";
+import { SpatialSfxBank } from "./BtpSpatialSfx";
 import { setBookFont } from "./BtpViewBase";
 import { BtpEndingDirector, createDefaultEndingDirector } from "./BtpEndingDirector";
 import { buildEndingSnapshot } from "./BtpEndingShared";
@@ -233,6 +234,10 @@ export interface BtpBookCallbacks {
 }
 
 type SoundName = "tick" | "rattle" | "beat" | "solve" | "flutter" | "reveal";
+/** Prop one-shots voiced at the prop in hand (or last touched) through the spatial bank. */
+const PROP_SOUNDS: { [name: string]: boolean } = { tick: true, rattle: true, beat: true, flutter: true };
+/** The keepsake each spread's page carries over as it turns (by outgoing spread). */
+const LEAF_KEEPSAKES: ("cage" | "shard" | "valve" | "dove" | "lantern")[] = ["cage", "shard", "valve", "dove", "lantern"];
 
 export class BtpBook {
   private camera: Camera | null;
@@ -316,6 +321,12 @@ export class BtpBook {
   private leafRimMat: Material | null;
   private pageLeaf!: PageLeaf;
   private leafBackMat: Material | null = null;
+  private leafSheetVis: RenderMeshVisual | null = null;
+  private leafBackVis: RenderMeshVisual | null = null;
+  /** Unscaled twin of the leaf's hinge: PageLeaf hangs its 3D keepsake here. */
+  private leafHinge!: SceneObject;
+  /** Each spread's page art (null where it failed to load): the turning leaf shows it. */
+  private leafArt: (Texture | null)[] = [];
   private orb!: SceneObject;
   private orbMat: Material | null = null;
   private lightRig!: BtpLightRig;
@@ -388,6 +399,10 @@ export class BtpBook {
   private labelK = -1;
   private labelHalfW = -1;
   private sounds: { [name: string]: AudioComponent | null } = {};
+  private tracks: { [name: string]: AudioTrackAsset | null } = {};
+  private spatialSfx: SpatialSfxBank | null = null;
+  /** Spread II's mirror shard keepsake has been earned this reading (spread III arrives with it). */
+  private shardCarried = false;
   private sfxVolume: number;
   private music: BtpAudio | null = null;
   /** Last danger level sent to the music layer (-1: none yet). */
@@ -411,6 +426,11 @@ export class BtpBook {
     this.cb = cb;
     this.root = global.scene.createSceneObject("BtpBook");
     this.setOn(this.root, false);
+    try {
+      this.spatialSfx = new SpatialSfxBank(this.root);
+    } catch (e) {
+      this.spatialSfx = null;
+    }
     this.lightRig = new BtpLightRig(this.root, glowBase);
     this.salon = new BlueSalonEnclosure(this.root, glowBase);
     try {
@@ -477,10 +497,17 @@ export class BtpBook {
     this.leaf = global.scene.createSceneObject("PageLeaf");
     this.leaf.setParent(this.root);
     this.pageLeaf = new PageLeaf();
-    meshObject("PageLeafSheet", this.leaf, this.pageLeaf.sheet, this.leafSheetMat);
+    const leafSheet = meshObject("PageLeafSheet", this.leaf, this.pageLeaf.sheet, this.leafSheetMat);
     meshObject("PageLeafRim", this.leaf, this.pageLeaf.rim, this.leafRimMat);
     this.leafBackMat = this.glow(dim(IVORY, 0));
-    meshObject("PageLeafBack", this.leaf, this.pageLeaf.back, this.leafBackMat);
+    const leafBack = meshObject("PageLeafBack", this.leaf, this.pageLeaf.back, this.leafBackMat);
+    this.leafSheetVis = leafSheet.getComponent("Component.RenderMeshVisual") as RenderMeshVisual;
+    this.leafBackVis = leafBack.getComponent("Component.RenderMeshVisual") as RenderMeshVisual;
+    // The leaf object is scaled to the page (W, W, H); the keepsake needs an unscaled parent.
+    this.leafHinge = global.scene.createSceneObject("PageLeafHinge");
+    this.leafHinge.setParent(this.root);
+    this.pageLeaf.bindVisuals(this.leafSheetVis, this.leafBackVis, this.leafHinge);
+    this.loadLeafArt();
     this.orbMat = this.glow(dim(GILT, 0));
     this.orb = meshObject("KeepsakeOrb", this.root, unitSphere(), this.orbMat);
     this.setOn(this.orb, false);
@@ -644,6 +671,24 @@ export class BtpBook {
     return true;
   }
 
+  /** Recovery UI: show this step's hint now, skipping the idle timer. */
+  public requestHint(): void {
+    if (this.derived.solved || this.failAt >= 0) return;
+    const text = stepHint(this.level, this.state, this.derived);
+    if (!text) return;
+    this.idle = 0;
+    this.failedAttempts = 0;
+    this.lastHint = text;
+    this.hintsGiven++;
+    this.stepHinted = true;
+    this.say(terse(text), true);
+  }
+
+  /** Recovery UI: reset only the active spread (earlier spreads and keepsakes stay), no fail beat. */
+  public restartCurrentSpread(): void {
+    this.restart(false);
+  }
+
   /** Start the current spread over (keeps the book where it is and the built scene). */
   restart(silent = false): void {
     this.cancelEnding();
@@ -711,6 +756,8 @@ export class BtpBook {
     this.cancelGesture();
     if (this.view) this.view.destroy();
     this.view = view;
+    // Back to I is a new reading: spread II's shard must be earned again.
+    if (level === 0) this.shardCarried = false;
     this.level = level;
     this.lightRig.setLevel(level);
     this.resetProgress();
@@ -845,6 +892,9 @@ export class BtpBook {
     this.cancelGesture();
     if (this.view) this.view.destroy();
     this.view = null;
+    this.pageLeaf?.destroy();
+    this.spatialSfx?.destroy();
+    this.spatialSfx = null;
     this.lightRig.destroy();
     this.salon.destroy();
     for (const m of this.mats) forgetGlow(m);
@@ -883,6 +933,7 @@ export class BtpBook {
     this.turnCrossed = false;
     this.setOn(this.leaf, false);
     this.setOn(this.orb, false);
+    this.pageLeaf?.setKeepsakeVisual("none");
   }
 
   /** The hand was lost mid-gesture: keep its effect, as if released where it was last seen. */
@@ -910,7 +961,8 @@ export class BtpBook {
   }
 
   private resetProgress(): void {
-    this.state = initial(this.level);
+    // Spread III arrives with spread II's mirror shard once it is earned (its sunlight boosts the heat).
+    this.state = initial(this.level, this.level === 2 && this.shardCarried);
     this.derived = derive(this.level, this.state);
     this.fail = initialFailState();
     this.failedAttempts = 0;
@@ -986,6 +1038,7 @@ export class BtpBook {
     const load = (name: SoundName, thunk: () => Asset, lowLatency: boolean) => {
       try {
         const track = thunk() as AudioTrackAsset;
+        this.tracks[name] = track;
         const obj = global.scene.createSceneObject("Sfx_" + name);
         obj.setParent(this.root);
         const a = obj.createComponent("Component.AudioComponent") as AudioComponent;
@@ -995,6 +1048,7 @@ export class BtpBook {
       } catch (e) {
         print(LOG_PREFIX + "sound " + name + " unavailable: " + e);
         this.sounds[name] = null;
+        this.tracks[name] = null;
       }
     };
     // requireAsset needs literal paths.
@@ -1013,6 +1067,11 @@ export class BtpBook {
     if (!a || isNull(a)) return;
     if (name === "tick") this.music?.duckForSfx(0.25, 0.05); // gentle: rapid ticks must not pump the bed
     else this.music?.duckForSfx();
+    // A prop one-shot comes from the prop: the spatial bank voices it at its book-local position.
+    if (PROP_SOUNDS[name] && this.spatialSfx) {
+      const at = this.propSfxLocal();
+      if (at && this.spatialSfx.playAt(this.tracks[name] || null, at, this.sfxVolume)) return;
+    }
     try {
       a.volume = this.sfxVolume;
       if (a.isPlaying()) a.stop(false);
@@ -1020,6 +1079,58 @@ export class BtpBook {
     } catch (e) {
       // a busy audio channel must never break play
     }
+  }
+
+  /** The active prop's position in the book root's space: the one in hand, else the last touched; null while a page turns. */
+  private propSfxLocal(): vec3 | null {
+    const f = this.frame;
+    if (!f || this.turn) return null;
+    let world: vec3 | null = null;
+    const d = this.drag;
+    if (d) world = d.carryWorld || this.grabOf(d.handle);
+    else if (this.touchedBook) world = f.toWorld(this.touchedBook.x, this.touchedBook.y, Math.max(0, this.touchedBook.z));
+    if (!world) return null;
+    try {
+      return this.root.getTransform().getInvertedWorldTransform().multiplyPoint(world);
+    } catch (e) {
+      return null;
+    }
+  }
+
+  /** Each spread's page art for the turning leaf (requireAsset needs literal paths). */
+  private loadLeafArt(): void {
+    const load = (thunk: () => Asset): Texture | null => {
+      try {
+        return thunk() as Texture;
+      } catch (e) {
+        print(LOG_PREFIX + "leaf art unavailable: " + e);
+        return null;
+      }
+    };
+    this.leafArt = [
+      load(() => requireAsset("../../Textures/BtpAffinitiesArt.png")),
+      load(() => requireAsset("../../Textures/BtpReflectionArt.png")),
+      load(() => requireAsset("../../Textures/BtpFlameFrostArt.png")),
+      load(() => requireAsset("../../Textures/BtpSmokeArt.png")),
+      load(() => requireAsset("../../Textures/BtpEmpireArt.png")),
+    ];
+  }
+
+  /** The leaf about to turn: the outgoing spread's art on its face, the incoming one's on its back, and the keepsake it carries. */
+  private dressLeaf(): void {
+    const from = this.level;
+    const next = turnPage(from, hasSpreadView);
+    const to = next.kind === "next" ? next.level : from;
+    const f = this.frame;
+    // Back to the plain paper first, so a missing texture never leaves the last turn's art.
+    if (this.leafSheetVis && this.leafSheetMat) this.leafSheetVis.mainMaterial = this.leafSheetMat;
+    if (this.leafBackVis && this.leafBackMat) this.leafBackVis.mainMaterial = this.leafBackMat;
+    const W = f ? (BOOK_W - SPINE_X) * f.cmPerUnitX : 1;
+    const H = f ? BOOK_H * f.cmPerUnitY : 1;
+    this.pageLeaf.bindVisuals(this.leafSheetVis, this.leafBackVis, this.leafHinge, W, H);
+    this.pageLeaf.setArtTextures(this.leafArt[from] || null, this.leafArt[to] || null);
+    this.pageLeaf.setKeepsakeVisual(LEAF_KEEPSAKES[from] || "none");
+    this.pageLeaf.setProgress(0);
   }
 
   private playEngineSound(s: BtpSound): void {
@@ -1122,7 +1233,7 @@ export class BtpBook {
       const probe = at ? this.view.probe(at, this.state, this.derived) : null;
       if (probe && !probe.say && actionTakes(this.level, this.state, probe.action)) {
         // A working tap (spread IV's mirror quarter-turn, the coal hatch): it answers as a
-        // success, a cyan ring where the hand met it, never as a refusal. The player is busy:
+        // success, a gilt ring where the hand met it, never as a refusal. The player is busy:
         // no hint timer, and the cue waits as after any tap.
         this.grabs++;
         this.idle = 0;
@@ -1136,7 +1247,7 @@ export class BtpBook {
         if (probe.say) this.say(probe.say, true);
         else this.apply(probe.action);
         if (at) this.touchedBook = f.toBook(at);
-        // Not this, yet: a coral ring where the hand met it (the mirror's glass ripples), and a
+        // Not this, yet: a vermilion ring where the hand met it (the mirror's glass ripples), and a
         // thread to what has to happen first. apply() already rattled if the engine refused it.
         if (probe.say || !blocked(this.level, this.state, this.derived, probe.action)) this.play("rattle");
         this.view.nudge(probe.key);
@@ -1192,6 +1303,7 @@ export class BtpBook {
   private startTurn(): void {
     this.turn = { phase: "drag", theta: 0.25, target: 0.25, speed: 0, t: 0 };
     this.turnCrossed = false;
+    this.dressLeaf();
     this.grabs++;
     this.idle = 0;
     this.play("tick");
@@ -1274,6 +1386,7 @@ export class BtpBook {
         this.turn = null;
         this.setOn(this.leaf, false);
         this.setOn(this.orb, false);
+        this.pageLeaf.setKeepsakeVisual("none");
         return;
       }
     } else {
@@ -1282,6 +1395,7 @@ export class BtpBook {
         this.turn = null;
         this.setOn(this.leaf, false);
         this.setOn(this.orb, false);
+        this.pageLeaf.setKeepsakeVisual("none");
         return;
       }
     }
@@ -1294,6 +1408,12 @@ export class BtpBook {
     tr.setWorldPosition(f.toWorld(SPINE_X, 0, 0.1 * S));
     tr.setWorldRotation(quat.lookAt(f.towardReader, f.normal));
     tr.setWorldScale(new vec3(W, W, H));
+    // The keepsake's hinge follows the leaf's pivot unscaled; the keepsake rides the turn.
+    const ht = this.leafHinge.getTransform();
+    ht.setWorldPosition(tr.getWorldPosition());
+    ht.setWorldRotation(tr.getWorldRotation());
+    ht.setWorldScale(vec3.one());
+    this.pageLeaf.setProgress(t.phase === "settle" ? 1 : Math.max(0, Math.min(1, t.theta / Math.PI)));
     // Paper while it is in the air; it fades as it lies down on the left page.
     const fade = t.phase === "settle" ? 1 - t.t / TURN_SETTLE_S : Math.min(1, 0.55 + 2 * Math.sin(Math.min(Math.PI, t.theta)));
     // Front: the old right-half art tint; reverse: the new left-half art tint.
@@ -1314,7 +1434,7 @@ export class BtpBook {
 
   /**
    * While the page is in hand: a column of light standing up from the spine, the line the leaf
-   * has to pass for letting go to turn the page. Cyan until the leaf passes it, then brass.
+   * has to pass for letting go to turn the page. Sky until the leaf passes it, then brass.
    */
   // Borrows the path dots: updatePageTurn runs after updateTouchPoints, and no path is cued
   // while the page is in hand (the spread is solved), so they are free.
@@ -1547,7 +1667,7 @@ export class BtpBook {
       if (taken) {
         this.play("flutter");
       } else {
-        // Not here (or not yet, like the wedge in daylight): a coral ring marks the refused spot,
+        // Not here (or not yet, like the wedge in daylight): a vermilion ring marks the refused spot,
         // the object shakes and goes home, and a thread shows where it does go (or what is first).
         this.play("rattle");
         const spot = this.frame.toWorld(at.x, at.y, 0.1 * this.frame.propScale);
@@ -1574,7 +1694,7 @@ export class BtpBook {
         } else {
           this.apply(action);
           // A tap the mechanism refuses (the hatch not yet under the stovepipe): the same "not
-          // yet" as a refused drag, a coral ring on it and a thread to what comes first. apply()
+          // yet" as a refused drag, a vermilion ring on it and a thread to what comes first. apply()
           // rattles (once, rate-limited) when the engine refuses it; a tap that changes nothing
           // rattles here. With no drag, apply() does not flash or point.
           if (!blocked(this.level, this.state, this.derived, action)) this.play("rattle");
@@ -1628,6 +1748,7 @@ export class BtpBook {
     if (this.derived.solved && !this.wasSolved) {
       this.wasSolved = true;
       this.solvedAt = this.time;
+      if (this.level === 1) this.shardCarried = true; // II's mirror shard rides on into III
       if (this.level === SPREAD_COUNT - 1) this.endingPendingAt = this.time + 3.2;
       // One playtest line per spread, on device too: time to solve, grabs, text hints shown.
       print(LOG_PREFIX + "PLAYTEST " + ROMAN[this.level] + " solved in " + (this.time - this.spreadStart).toFixed(1) +
@@ -2092,7 +2213,7 @@ export class BtpBook {
   }
 
   /**
-   * A working tap (through a handle or a probe): apply it, a cyan ring
+   * A working tap (through a handle or a probe): apply it, a sky ring
    * where the hand met it, and a tick unless the engine already answered with its own sound.
    */
   private answerTap(action: BtpAction, at: vec3 | null): void {
@@ -2280,7 +2401,7 @@ export class BtpBook {
   /**
    * A carry's seat: a ring where the object goes (flat on the page, or upright in a mirror). It
    * breathes while the carry is next, tightens and brightens as the carried object nears, and
-   * over the seat turns brass when letting go there would be taken, coral when it would not
+   * over the seat turns brass when letting go there would be taken, vermilion when it would not
    * (the wedge in daylight).
    */
   private updateSocket(f: BtpBookFrame, h: BtpHandle | null): void {
@@ -2482,7 +2603,7 @@ export class BtpBook {
     return best;
   }
 
-  /** A cyan ring under each hand near the book: "this is where your pinch lands". */
+  /** A gilt ring under each hand near the book: "this is where your pinch lands". */
   private updateCursor(f: BtpBookFrame): void {
     const pts = this.hoverCache;
     const p = pts.length > 0 ? pts[0] : null;
@@ -2511,7 +2632,7 @@ export class BtpBook {
     if (u >= 1) fl.t = -1;
   }
 
-  /** After the solve has played out: a cyan tab on the spine's near end, "turn the page". */
+  /** After the solve has played out: a sky tab on the spine's near end, "turn the page". */
   private updatePageTab(f: BtpBookFrame): void {
     const show = this.derived.solved && this.solvedAt >= 0 && this.time - this.solvedAt > PAGE_TAB_AFTER_S;
     if (show && !this.tabSaid) {
@@ -2543,7 +2664,7 @@ export class BtpBook {
       .add(f.normal.uniformScale(0.2 * leg));
     this.pageTabAt = at;
     setGlowK(this.pageSheetMat, IVORY, 0.62 + 0.1 * pulse);
-    // The corner is a "try this" affordance: cue cyan, like every other cue.
+    // The corner is a "try this" affordance: cue sky, like every other cue.
     setGlowK(this.pageTabMat, CUE_LIGHT, 0.7 + 0.25 * pulse);
     // The same "touch here" ripple as every other cue.
     if (!this.drag) this.showRipple(f, at, 3.2 * S, (this.time - this.cueAt) % 1.8);

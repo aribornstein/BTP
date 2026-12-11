@@ -31,7 +31,7 @@ import {CanvasController} from "UIKit.lspkg/Scripts/Utility/CanvasController"
 import {createChildSceneObjectWithParentLayer} from "UIKit.lspkg/Scripts/Utility/SceneUtilities"
 
 const INNER_W = 21
-const INNER_H = 11
+const INNER_H = 14.5
 const DEFAULT_STATUS = "Pinch both hands to frame the book"
 
 @component
@@ -73,6 +73,14 @@ export class BookPagesUI extends BaseScriptComponent {
 
   // ---- events ----
   private detectEvent = new Event<void>()
+  private hintEvent = new Event<void>()
+  private restartSpreadEvent = new Event<void>()
+  private reframeEvent = new Event<void>()
+  private noBookEvent = new Event<void>()
+  public readonly onHint: PublicApi<void> = this.hintEvent.publicApi()
+  public readonly onRestartSpread: PublicApi<void> = this.restartSpreadEvent.publicApi()
+  public readonly onReframe: PublicApi<void> = this.reframeEvent.publicApi()
+  public readonly onToggleNoBook: PublicApi<void> = this.noBookEvent.publicApi()
   public readonly onDetectRequested: PublicApi<void> = this.detectEvent.publicApi()
 
   // ---- state (cached so setters work before the Frame finishes building) ----
@@ -87,6 +95,8 @@ export class BookPagesUI extends BaseScriptComponent {
   private detectButton: Button | null = null
   private detectContent: ElementContent | null = null
   private actionLabel: string | null = null
+  private noBookActive: boolean = false
+  private noBookContent: ElementContent | null = null
   private built: boolean = false
 
   // ---- follow ----
@@ -137,6 +147,14 @@ export class BookPagesUI extends BaseScriptComponent {
   public setBusy(busy: boolean): void {
     this.busy = busy
     this.applyButtonState()
+  }
+
+  /** Recovery strip: shows whether Play Without Book is on (label flips to "Track Physical Book"). */
+  public setNoBookActive(active: boolean): void {
+    this.noBookActive = active
+    if (this.noBookContent) {
+      this.noBookContent.text = active ? "Track Book" : "No Book"
+    }
   }
 
   /** Extension: whether the Detect button currently accepts input. */
@@ -233,12 +251,50 @@ export class BookPagesUI extends BaseScriptComponent {
     this.detectButton = button
     this.detectContent = buttonContent
 
+    this.buildRecoveryStrip(contentRoot)
+
     col.refreshChildren()
 
     // Apply cached state last, after every widget exists.
     this.setStatus(this.statusText)
     this.applyButtonState()
     print("[BookPagesUI] panel built")
+  }
+
+  /** Compact diegetic recovery row: Hint / Restart Spread / Reframe / Play Without Book. */
+  private buildRecoveryStrip(parent: SceneObject): void {
+    try {
+      const rowObj = createChildSceneObjectWithParentLayer("RecoveryStrip", parent)
+      const rowItem = rowObj.createComponent(FlexItem.getTypeName()) as FlexItem
+      rowItem.flexShrink = 0
+      const row = rowObj.createComponent(FlexLayout.getTypeName()) as FlexLayout
+      row.direction = FlexDirection.Row
+      row.width = INNER_W
+      row.height = 3
+      row.justifyContent = FlexJustify.Center
+      row.alignItems = FlexAlign.Center
+      row.columnGap = 0.5
+
+      const mk = (name: string, label: string, ev: Event<void>): ElementContent | null => {
+        const obj = createChildSceneObjectWithParentLayer(name, rowObj)
+        const item = obj.createComponent(FlexItem.getTypeName()) as FlexItem
+        item.flexShrink = 0
+        const b = obj.createComponent(Button.getTypeName()) as Button
+        b.setVariant({theme: "System3", shape: "Capsule", style: "Secondary"})
+        b.size = new vec3(4.9, 2.8, 1)
+        b.initialize()
+        const c = addContentToElement(obj, {text: label, textSize: 22})
+        b.onTriggerUp.add(() => ev.invoke())
+        return c
+      }
+      mk("HintButton", "Hint", this.hintEvent)
+      mk("RestartSpreadButton", "Restart", this.restartSpreadEvent)
+      mk("ReframeButton", "Reframe", this.reframeEvent)
+      this.noBookContent = mk("NoBookButton", this.noBookActive ? "Track Book" : "No Book", this.noBookEvent)
+      row.refreshChildren()
+    } catch (e) {
+      print("[BookPagesUI] recovery strip unavailable: " + e)
+    }
   }
 
   private applyButtonState(): void {

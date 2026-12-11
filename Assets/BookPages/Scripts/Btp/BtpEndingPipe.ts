@@ -20,7 +20,7 @@ import {
   v3Scale,
   v3Sub,
 } from "./BtpEndingShared";
-import { forgetGlow } from "./BtpPrims";
+import { forgetGlow, setGlowK } from "./BtpPrims";
 import type { BtpEndingPlugin, EndingContext } from "./BtpEndingShared";
 
 type Phase = "flight" | "blow" | "smoke" | "credits" | "choice";
@@ -55,6 +55,14 @@ export class BtpEndingPipe implements BtpEndingPlugin {
   private rim: vec3 = v3(0, 0, 0);
   private mats: (Material | null)[] = [];
   private ctxRef: EndingContext | null = null;
+  // Diegetic mic-level wisp at the bowl rim: filament, curl beads, soft halo.
+  private wispFil: SceneObject | null = null;
+  private wispCurl: (SceneObject | null)[] = [];
+  private wispHalo: SceneObject | null = null;
+  private wispMat: Material | null = null;
+  private haloMat: Material | null = null;
+  private wispLevel = 0;
+  private micCueShown = false;
 
   start(ctx: EndingContext): void {
     this.dispose();
@@ -78,6 +86,9 @@ export class BtpEndingPipe implements BtpEndingPlugin {
     makePart(this.pipeNode, "Stem", "cylinder", dark, v3(4, -1, 0), v3(1, 9, 1));
     this.ember = makePart(this.pipeNode, "Ember", "sphere", hot, v3(-3, 2.2, 0), v3(2.6, 0.6, 2.6));
     setPartEnabled(this.pipeNode, false);
+    this.buildWisp(ctx);
+    this.micCueShown = false;
+    this.wispLevel = 0;
     ctx.breath.reset();
     ctx.breath.setTarget(this.rim);
     ctx.say("A bird brings a pipe.", false);
@@ -94,6 +105,66 @@ export class BtpEndingPipe implements BtpEndingPlugin {
     this.enter("blow");
     ctx.breath.reset();
     ctx.breath.setListening(true);
+    this.maybeMicCue(ctx);
+  }
+
+  /** Mic missing or failed: one calm line pointing at the pinch fallback (once per blow). */
+  private maybeMicCue(ctx: EndingContext): void {
+    if (this.micCueShown) return;
+    const st = ctx.breath.micState;
+    if (st === "failed" || st === "missing") {
+      this.micCueShown = true;
+      ctx.say("Mic unavailable \u2014 pinch and hold near the pipe.", true);
+    }
+  }
+
+  private buildWisp(ctx: EndingContext): void {
+    this.wispMat = endingMat(ctx.glowBase, ENDING_COLORS.smoke);
+    this.haloMat = endingMat(ctx.glowBase, ENDING_COLORS.ember);
+    this.mats.push(this.wispMat, this.haloMat);
+    this.wispFil = makePart(this.root, "WispFilament", "cylinder", this.wispMat, this.rim, v3(0.25, 1, 0.25));
+    this.wispCurl = [];
+    for (let k = 0; k < 3; k++) this.wispCurl.push(makePart(this.root, "WispCurl" + k, "sphere", this.wispMat, this.rim, v3(0.5, 0.5, 0.5)));
+    this.wispHalo = makePart(this.root, "WispHalo", "sphere", this.haloMat, this.rim, v3(2, 0.8, 2));
+    this.setWispEnabled(false);
+  }
+
+  private setWispEnabled(on: boolean): void {
+    setPartEnabled(this.wispFil, on);
+    for (const c of this.wispCurl) setPartEnabled(c, on);
+    setPartEnabled(this.wispHalo, on);
+  }
+
+  /** Height, curl sway, scale and glow follow ctx.breath.liveLevel (ember shimmer at rest). */
+  private updateWisp(dt: number, ctx: EndingContext): void {
+    const on = this.phase === "blow" || (this.phase === "flight" && this.t / FLIGHT_SEC > 0.3);
+    this.setWispEnabled(on);
+    if (!on) return;
+    const target = this.phase === "blow" ? clamp01(ctx.breath.liveLevel) : 0;
+    this.wispLevel += (target - this.wispLevel) * (1 - Math.exp(-dt * (target > this.wispLevel ? 18 : 4)));
+    const L = this.wispLevel;
+    const i = ctx.input;
+    const shimmer = 0.5 + 0.5 * Math.sin(this.t * 5.3) * Math.sin(this.t * 2.1 + 1);
+    const h = 1.2 + 6.5 * L;
+    const sway = (0.4 + 1.6 * L) * Math.sin(this.t * (1.4 + 2.2 * L));
+    const swayZ = (0.3 + 1.0 * L) * Math.cos(this.t * (1.1 + 1.7 * L));
+    const lean = v3Add(v3Scale(i.bookRight, sway * 0.5), v3Scale(i.bookForward, swayZ * 0.5));
+    setPartPose(this.wispFil, v3Add(v3Add(this.rim, v3Scale(i.bookUp, h * 0.5)), lean), v3(0.18 + 0.2 * L, h, 0.18 + 0.2 * L), null, true);
+    for (let k = 0; k < this.wispCurl.length; k++) {
+      const f = (k + 1) / this.wispCurl.length;
+      const a = this.t * (1.8 + 2.5 * L) + k * 2.1;
+      const r = (0.3 + 1.2 * L) * f;
+      const p = v3Add(
+        v3Add(this.rim, v3Scale(i.bookUp, h * (0.85 + 0.25 * f))),
+        v3Add(v3Scale(i.bookRight, Math.cos(a) * r + sway * f), v3Scale(i.bookForward, Math.sin(a) * r + swayZ * f))
+      );
+      const sz = (0.35 + 0.9 * L) * (1.15 - 0.35 * f);
+      setPartPose(this.wispCurl[k], p, v3(sz, sz, sz), null, true);
+    }
+    const hs = 1.6 + 2.2 * L + 0.2 * shimmer;
+    setPartPose(this.wispHalo, v3Add(this.rim, v3Scale(i.bookUp, 0.3)), v3(hs, 0.6 + 0.8 * L, hs), null, true);
+    setGlowK(this.wispMat, ENDING_COLORS.smoke, 0.25 + 0.75 * L);
+    setGlowK(this.haloMat, ENDING_COLORS.ember, 0.18 + 0.12 * shimmer + 0.7 * L);
   }
 
   private flightPoint(ctx: EndingContext, k: number): { p: vec3; dir: vec3 } {
@@ -154,6 +225,7 @@ export class BtpEndingPipe implements BtpEndingPlugin {
     }
 
     if (this.phase === "blow") {
+      this.maybeMicCue(ctx);
       const str = ctx.breath.strength;
       if (ctx.breath.blowing && str > 0.12) {
         this.emit += dt * (0.8 + str * 3.5);
@@ -184,6 +256,7 @@ export class BtpEndingPipe implements BtpEndingPlugin {
       }
     }
     this.updateRings(dt, ctx);
+    this.updateWisp(dt, ctx);
   }
 
   private beginSmoke(ctx: EndingContext): void {
@@ -220,6 +293,11 @@ export class BtpEndingPipe implements BtpEndingPlugin {
     this.root = null;
     this.pipeNode = null;
     this.ember = null;
+    this.wispFil = null;
+    this.wispCurl = [];
+    this.wispHalo = null;
+    this.wispMat = null;
+    this.haloMat = null;
     for (const m of this.mats) forgetGlow(m);
     this.mats = [];
     if (this.ctxRef) {

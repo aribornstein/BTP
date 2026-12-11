@@ -304,6 +304,7 @@
       trackingDebug: false
       bookPoseModel: !<reference.MLAsset> 0b1e1d2b-0981-40b7-b218-e537db763208
       useMLTracking: true
+      micAudioTrack: !<reference.AudioTrackAsset> 8f5b6ecc-6a8c-4bc5-9c16-48ef5d47bb2a
   ScriptTypes:
     "":
       {}

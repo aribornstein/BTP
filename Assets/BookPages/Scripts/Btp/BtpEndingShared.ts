@@ -709,7 +709,258 @@ export class EndingBirdRig {
 // BtpBreathSensor
 // ---------------------------------------------------------------------------------------------
 
-/** Blow detector: microphone (RMS + zero-crossing rate) with a pinch-and-hold fallback. */
+/** One analysed microphone frame (see analyzeBreathFrame). */
+export interface BreathFrameAnalysis {
+  /** RMS of the DC-removed frame (full scale = 1). */
+  rms: number;
+  /** Spectral flatness (geometric / arithmetic mean of power) over 150-3000 Hz, 0..1. */
+  spectralFlatness: number;
+  /** lowMid / (lowMid + sibilant): 120-1800 Hz vs 3000-7500 Hz energy, 0..1. */
+  lowMidRatio: number;
+  /** 1 - lowMidRatio when the frame has energy (the 'sss' / 'shh' share), else 0. */
+  highRatio: number;
+  /** Top-3 bin power / total power over 150-2600 Hz, 0..1 (tones and voiced spikes are high). */
+  peakConcentration: number;
+  /** 0..1: broadband low-mid noise (a blow) is high; tones, speech and sibilants are low. */
+  breathScore: number;
+  isBreathLike: boolean;
+}
+
+/** breathScore at or above this is a breath-like frame. */
+export const BREATH_SCORE_ON = 0.48;
+/** While engaged, the blow holds as long as breathScore stays at or above this. */
+export const BREATH_SCORE_HOLD = 0.35;
+
+const FFT_MAX = 256;
+/** Welch: up to this many non-overlapping FFT segments of a long frame are averaged. */
+const FFT_MAX_SEGMENTS = 8;
+const BAND_LOWMID_LO = 120;
+const BAND_LOWMID_HI = 1800;
+const BAND_HIGH_LO = 3000;
+const BAND_HIGH_HI = 7500;
+const BAND_SFM_LO = 150;
+const BAND_SFM_HI = 3000;
+const BAND_PEAK_LO = 150;
+const BAND_PEAK_HI = 2600;
+/** Below this RMS a frame is silence: never breath-like. */
+const SILENCE_RMS = 1e-4;
+
+// Scratch (preallocated once; the analysis runs synchronously so one set is enough).
+const fftRe = new Float64Array(FFT_MAX);
+const fftIm = new Float64Array(FFT_MAX);
+const fftPow = new Float64Array(FFT_MAX / 2 + 1);
+const hannCache: { [n: number]: Float64Array } = {};
+
+function hannWindow(n: number): Float64Array {
+  let w = hannCache[n];
+  if (!w) {
+    w = new Float64Array(n);
+    for (let i = 0; i < n; i++) w[i] = 0.5 - 0.5 * Math.cos((2 * Math.PI * i) / (n - 1));
+    hannCache[n] = w;
+  }
+  return w;
+}
+
+/** In-place iterative radix-2 FFT of re/im[0..n), n a power of two. */
+function fftInPlace(re: Float64Array, im: Float64Array, n: number): void {
+  for (let i = 1, j = 0; i < n; i++) {
+    let bit = n >> 1;
+    for (; j & bit; bit >>= 1) j ^= bit;
+    j ^= bit;
+    if (i < j) {
+      const tr = re[i];
+      re[i] = re[j];
+      re[j] = tr;
+      const ti = im[i];
+      im[i] = im[j];
+      im[j] = ti;
+    }
+  }
+  for (let len = 2; len <= n; len <<= 1) {
+    const ang = (-2 * Math.PI) / len;
+    const wr = Math.cos(ang);
+    const wi = Math.sin(ang);
+    const half = len >> 1;
+    for (let i = 0; i < n; i += len) {
+      let cr = 1;
+      let ci = 0;
+      for (let k = 0; k < half; k++) {
+        const a = i + k;
+        const b = a + half;
+        const xr = re[b] * cr - im[b] * ci;
+        const xi = re[b] * ci + im[b] * cr;
+        re[b] = re[a] - xr;
+        im[b] = im[a] - xi;
+        re[a] += xr;
+        im[a] += xi;
+        const nr = cr * wr - ci * wi;
+        ci = cr * wi + ci * wr;
+        cr = nr;
+      }
+    }
+  }
+}
+
+function sstep(a: number, b: number, x: number): number {
+  const t = Math.max(0, Math.min(1, (x - a) / (b - a)));
+  return t * t * (3 - 2 * t);
+}
+
+/** Bin range [lo, hi] (inclusive, clamped to 1..N/2) covering fLo..fHi Hz; lo > hi when empty. */
+function binLo(f: number, binHz: number): number {
+  return Math.max(1, Math.ceil(f / binHz));
+}
+function binHi(f: number, binHz: number, half: number): number {
+  return Math.min(half, Math.floor(f / binHz));
+}
+
+/**
+ * Pure, deterministic breath-vs-voice-vs-sibilant analysis of one microphone frame.
+ * DC is removed, then a Hann-windowed radix-2 FFT (N = 256 / 128 / 64 by frame length, zero
+ * padded below 64; long frames average up to 8 segments) gives power per bin at
+ * k * sampleRate / N. Breath is broadband, low-mid weighted noise: flat (high SFM), low-mid
+ * heavy (high lowMidRatio) and without spikes (low peakConcentration).
+ */
+export function analyzeBreathFrame(
+  samples: Float32Array | ArrayLike<number>,
+  count: number,
+  sampleRate: number,
+  out?: BreathFrameAnalysis
+): BreathFrameAnalysis {
+  const res: BreathFrameAnalysis = out || {
+    rms: 0,
+    spectralFlatness: 0,
+    lowMidRatio: 0,
+    highRatio: 0,
+    peakConcentration: 0,
+    breathScore: 0,
+    isBreathLike: false,
+  };
+  res.rms = 0;
+  res.spectralFlatness = 0;
+  res.lowMidRatio = 0;
+  res.highRatio = 0;
+  res.peakConcentration = 0;
+  res.breathScore = 0;
+  res.isBreathLike = false;
+  const len = samples ? samples.length : 0;
+  const n = Math.max(0, Math.min(Math.floor(count) || 0, len));
+  const sr = Math.min(96000, Math.max(8000, sampleRate > 0 ? sampleRate : 44100));
+  if (n < 2) return res;
+
+  let mean = 0;
+  for (let i = 0; i < n; i++) mean += samples[i];
+  mean /= n;
+  let sq = 0;
+  for (let i = 0; i < n; i++) {
+    const s = samples[i] - mean;
+    sq += s * s;
+  }
+  res.rms = Math.sqrt(sq / n);
+  if (!(res.rms > SILENCE_RMS)) return res;
+
+  const N = n >= 256 ? 256 : n >= 128 ? 128 : 64;
+  const half = N >> 1;
+  const win = hannWindow(N);
+  for (let k = 0; k <= half; k++) fftPow[k] = 0;
+  // The most recent samples matter most: segments are taken from the end of the frame.
+  const segs = Math.max(1, Math.min(FFT_MAX_SEGMENTS, Math.floor(n / N)));
+  for (let s = 0; s < segs; s++) {
+    const start = n >= N ? n - (s + 1) * N : 0;
+    for (let i = 0; i < N; i++) {
+      const idx = start + i;
+      fftRe[i] = idx < n ? (samples[idx] - mean) * win[i] : 0;
+      fftIm[i] = 0;
+    }
+    fftInPlace(fftRe, fftIm, N);
+    for (let k = 0; k <= half; k++) fftPow[k] += fftRe[k] * fftRe[k] + fftIm[k] * fftIm[k];
+  }
+
+  const binHz = sr / N;
+  // Low-mid turbulence vs sibilant bands.
+  let lowMid = 0;
+  for (let k = binLo(BAND_LOWMID_LO, binHz), e = binHi(BAND_LOWMID_HI, binHz, half); k <= e; k++) lowMid += fftPow[k];
+  let high = 0;
+  const highTop = Math.min(BAND_HIGH_HI, sr * 0.475);
+  for (let k = binLo(BAND_HIGH_LO, binHz), e = binHi(highTop, binHz, half); k <= e; k++) high += fftPow[k];
+  res.lowMidRatio = lowMid / (lowMid + high + 1e-12);
+  res.highRatio = lowMid + high > 1e-12 ? 1 - res.lowMidRatio : 0;
+
+  // Spectral flatness over 150-3000 Hz.
+  let total = 0;
+  let maxP = 0;
+  const sLo = binLo(BAND_SFM_LO, binHz);
+  const sHi = binHi(BAND_SFM_HI, binHz, half);
+  for (let k = sLo; k <= sHi; k++) {
+    total += fftPow[k];
+    if (fftPow[k] > maxP) maxP = fftPow[k];
+  }
+  const bins = sHi - sLo + 1;
+  if (bins > 1 && total > 1e-12) {
+    // A floor relative to the loudest bin keeps one empty bin from zeroing the measure.
+    const floor = maxP * 1e-9 + 1e-30;
+    let logSum = 0;
+    for (let k = sLo; k <= sHi; k++) logSum += Math.log(fftPow[k] + floor);
+    const geo = Math.exp(logSum / bins);
+    const arith = total / bins;
+    res.spectralFlatness = Math.max(0, Math.min(1, geo / arith));
+  }
+
+  // Peak concentration over 150-2600 Hz: top-3 bins / band.
+  let pTotal = 0;
+  let t1 = 0;
+  let t2 = 0;
+  let t3 = 0;
+  for (let k = binLo(BAND_PEAK_LO, binHz), e = binHi(BAND_PEAK_HI, binHz, half); k <= e; k++) {
+    const p = fftPow[k];
+    pTotal += p;
+    if (p > t1) {
+      t3 = t2;
+      t2 = t1;
+      t1 = p;
+    } else if (p > t2) {
+      t3 = t2;
+      t2 = p;
+    } else if (p > t3) t3 = p;
+  }
+  res.peakConcentration = pTotal > 1e-12 ? Math.min(1, (t1 + t2 + t3) / pTotal) : 1;
+
+  // Flat (SFM >= 0.24) and low-mid heavy (>= 0.62) are both required; spikes pull it down.
+  const flat = sstep(0.16, 0.26, res.spectralFlatness);
+  const lowMidK = sstep(0.42, 0.64, res.lowMidRatio);
+  const smooth = 1 - sstep(0.3, 0.62, res.peakConcentration);
+  res.breathScore = Math.max(0, Math.min(1, Math.sqrt(flat * lowMidK) * (0.55 + 0.45 * smooth)));
+  res.isBreathLike = res.breathScore >= BREATH_SCORE_ON;
+  return res;
+}
+
+export type MicState = "idle" | "calibrating" | "ready" | "missing" | "failed";
+
+function micWarn(msg: string): void {
+  const g = globalThis as any;
+  try {
+    if (typeof g.print === "function") g.print(msg);
+    else if (typeof console !== "undefined" && typeof console.warn === "function") console.warn(msg);
+  } catch (e) {
+    // no logging channel
+  }
+}
+
+function errText(e: unknown): string {
+  if (e && typeof (e as any).message === "string") return (e as any).message;
+  try {
+    return String(e);
+  } catch (err) {
+    return "unknown error";
+  }
+}
+
+/**
+ * Blow detector: a spectral breath classifier on the microphone (noise-floor calibration,
+ * onset / release hysteresis) with a pinch-and-hold fallback near the mouth or the target.
+ * Mic failure is never silent: micState / micError record it, one warning is printed and
+ * `onMicStatus` (if set) is told so the ending can show its fallback cue.
+ */
 export class BtpBreathSensor {
   strength = 0;
   blowing = false;
@@ -717,30 +968,82 @@ export class BtpBreathSensor {
   source: "none" | "mic" | "fallback" | "injected" = "none";
   targetPos: vec3 | null = null;
 
+  micState: MicState = "idle";
+  micError: string | null = null;
+  /** Ambient mic RMS (calibrated in the first CALIBRATION_SEC, then slowly adapted). */
+  noiseFloor = 0.006;
+  /** The provider's actual sample rate (Hz). */
+  sampleRate = 44100;
+  /** 0..1 continuous mic / breath level for diegetic feedback (also reacts below threshold). */
+  liveLevel = 0;
+  lastAnalysis: BreathFrameAnalysis | null = null;
+  /** Told whenever micState changes to missing / failed / calibrating / ready / idle. */
+  onMicStatus: ((state: MicState, error: string | null) => void) | null = null;
+
   private micTrack: any = null;
+  private provider: any = null;
   private buf: Float32Array | null = null;
   private micStarted = false;
-  private micFailed = false;
   private injected: number | null = null;
   private smoothed = 0;
   /** Off: the mic is not read (and is stopped) and the pinch fallback is ignored. */
   private listening = true;
+  private warned = false;
+
+  // Detector state.
+  private calibT = 0;
+  private calibAcc = 0;
+  private calibInit = false;
+  private onsetT = 0;
+  private graceT = 0;
+  private micBlowing = false;
+  private micLevel = 0;
+  private micLive = 0;
+  private micFresh = false;
+  private analysis: BreathFrameAnalysis = {
+    rms: 0,
+    spectralFlatness: 0,
+    lowMidRatio: 0,
+    highRatio: 0,
+    peakConcentration: 0,
+    breathScore: 0,
+    isBreathLike: false,
+  };
 
   static readonly COMPLETE_SEC = 1.15;
   /** Head/mouth fallback radius (cm) and target fallback radius (cm). */
   static readonly HEAD_RADIUS = 34;
   static readonly TARGET_RADIUS = 14;
+  static readonly CALIBRATION_SEC = 1.0;
+  static readonly ONSET_HOLD_SEC = 0.06;
+  static readonly RELEASE_GRACE_SEC = 0.08;
+  static readonly NOISE_MIN = 0.002;
+  static readonly NOISE_MAX = 0.15;
+  static readonly REQUESTED_SAMPLE_RATE = 16000;
 
   get completed(): boolean {
     return this.sustainedSec >= BtpBreathSensor.COMPLETE_SEC;
   }
 
+  /** Onset RMS threshold for the current noise floor. */
+  get onsetThresh(): number {
+    return Math.max(0.018, this.noiseFloor * 2.6 + 0.008);
+  }
+
+  get releaseThresh(): number {
+    return this.onsetThresh * 0.62;
+  }
+
   setMicTrack(track: unknown): void {
     this.stopMic();
     this.micTrack = track || null;
+    this.provider = null;
     this.micStarted = false;
-    this.micFailed = false;
     this.buf = null;
+    this.warned = false;
+    this.micError = null;
+    this.setMicState("idle", null);
+    // Opened lazily: by setListening(true) or the next listening update (never at assignment).
   }
 
   setTarget(pos: vec3 | null): void {
@@ -754,6 +1057,8 @@ export class BtpBreathSensor {
     if (!on) {
       this.stopMic();
       this.reset();
+    } else {
+      this.openMic();
     }
   }
 
@@ -763,16 +1068,131 @@ export class BtpBreathSensor {
 
   /** True while the microphone has been started (and not stopped) by this sensor. */
   isMicOpen(): boolean {
-    return this.micStarted && !this.micFailed;
+    return this.micStarted && this.micState !== "failed";
+  }
+
+  private setMicState(state: MicState, error: string | null): void {
+    const changed = this.micState !== state;
+    this.micState = state;
+    if (error !== null) this.micError = error;
+    if ((state === "missing" || state === "failed") && !this.warned) {
+      this.warned = true;
+      micWarn(
+        "[BtpEnding] microphone " +
+          (state === "missing" ? "missing" : "failed") +
+          ": " +
+          (this.micError || "unknown") +
+          " — the blow falls back to pinch-and-hold near the pipe."
+      );
+    }
+    if (changed && this.onMicStatus) {
+      try {
+        this.onMicStatus(state, this.micError);
+      } catch (e) {
+        // a listener's problem, not the sensor's
+      }
+    }
+  }
+
+  private fail(where: string, e: unknown): void {
+    this.micStarted = false;
+    this.micBlowing = false;
+    this.setMicState("failed", where + ": " + errText(e));
+  }
+
+  /** Resolve the provider, configure it, start it and begin calibrating. */
+  private openMic(): void {
+    if (this.micStarted || this.micState === "failed") return;
+    const track = this.micTrack;
+    if (!track) {
+      this.setMicState("missing", "no microphone audio track assigned");
+      return;
+    }
+    let provider: any = null;
+    try {
+      const control = track.control || track;
+      provider =
+        typeof control.getAudioFrame === "function" ? control : typeof track.getAudioFrame === "function" ? track : null;
+    } catch (e) {
+      this.fail("reading the audio track's control", e);
+      return;
+    }
+    if (!provider) {
+      this.setMicState("missing", "the audio track has no microphone provider (getAudioFrame)");
+      return;
+    }
+    this.provider = provider;
+    // Ask for 16 kHz (better low-mid resolution) when the provider exposes a writable rate.
+    try {
+      if ("sampleRate" in provider && this.isWritable(provider, "sampleRate")) {
+        provider.sampleRate = BtpBreathSensor.REQUESTED_SAMPLE_RATE;
+      }
+    } catch (e) {
+      // a fixed-rate provider: read back whatever it uses
+    }
+    let rate = 44100;
+    try {
+      const r = provider.sampleRate;
+      if (typeof r === "number" && r > 0 && isFinite(r)) rate = r;
+    } catch (e) {
+      // unreadable: assume 44.1 kHz
+    }
+    this.sampleRate = rate;
+    let maxFrame = 0;
+    try {
+      maxFrame = typeof provider.maxFrameSize === "number" ? provider.maxFrameSize : 0;
+    } catch (e) {
+      maxFrame = 0;
+    }
+    const size = Math.max(64, Math.min(2048, maxFrame > 0 ? Math.floor(maxFrame) : 1024));
+    if (!this.buf || this.buf.length !== size) this.buf = new Float32Array(size);
+    try {
+      if (typeof provider.start === "function") provider.start();
+    } catch (e) {
+      this.fail("start()", e);
+      return;
+    }
+    this.micStarted = true;
+    this.beginCalibration();
+  }
+
+  private isWritable(obj: any, key: string): boolean {
+    try {
+      let o = obj;
+      while (o) {
+        const d = Object.getOwnPropertyDescriptor(o, key);
+        if (d) return !!d.writable || typeof d.set === "function";
+        o = Object.getPrototypeOf(o);
+      }
+    } catch (e) {
+      // host object without descriptors
+    }
+    // Host (Lens) objects may hide their accessors from JS: let the guarded write try.
+    return true;
+  }
+
+  private beginCalibration(): void {
+    this.calibT = 0;
+    this.calibAcc = 0;
+    this.calibInit = false;
+    this.onsetT = 0;
+    this.graceT = 0;
+    this.micBlowing = false;
+    this.micLevel = 0;
+    this.setMicState("calibrating", null);
   }
 
   private stopMic(): void {
-    if (!this.micStarted) return;
+    const wasStarted = this.micStarted;
     this.micStarted = false;
+    this.micBlowing = false;
+    this.micLive = 0;
+    if (this.micState === "calibrating" || this.micState === "ready") this.setMicState("idle", null);
+    if (!wasStarted) return;
     const track = this.micTrack;
     if (!track) return;
     try {
-      const control = track.control || track;
+      const control = this.provider || track.control || track;
       if (typeof control.stop === "function") control.stop();
       else if (typeof track.stop === "function") track.stop();
     } catch (e) {
@@ -784,8 +1204,10 @@ export class BtpBreathSensor {
   dispose(): void {
     this.stopMic();
     this.micTrack = null;
+    this.provider = null;
     this.buf = null;
     this.targetPos = null;
+    this.onMicStatus = null;
     this.reset();
   }
 
@@ -800,53 +1222,115 @@ export class BtpBreathSensor {
     this.sustainedSec = 0;
     this.source = "none";
     this.smoothed = 0;
+    this.liveLevel = 0;
+    this.micLive = 0;
+    this.onsetT = 0;
+    this.graceT = 0;
+    this.micBlowing = false;
+    this.micLevel = 0;
+    this.micFresh = false;
   }
 
-  /** Mic level 0..1 if the microphone reports a breath-like (noisy, loud) frame, else null. */
-  private readMic(): number | null {
-    const track = this.micTrack;
-    if (!track || this.micFailed) return null;
-    try {
-      const control = track.control || track;
-      const getFrame =
-        typeof control.getAudioFrame === "function"
-          ? control
-          : typeof track.getAudioFrame === "function"
-          ? track
-          : null;
-      if (!getFrame) return null;
-      if (!this.micStarted) {
-        this.micStarted = true;
-        try {
-          if (typeof getFrame.start === "function") getFrame.start();
-        } catch (e) {
-          // already started
+  /**
+   * Run the breath detector on one frame of samples (the mic path calls this; tests may feed it
+   * directly). Handles calibration, noise-floor adaptation and hysteresis; returns the mic
+   * blow level (0 when not blowing, else 0.2..1).
+   */
+  processSamples(samples: Float32Array | ArrayLike<number>, count: number, dt: number, sampleRate?: number): number {
+    if (typeof sampleRate === "number" && sampleRate > 0) this.sampleRate = sampleRate;
+    if (this.micState !== "calibrating" && this.micState !== "ready") this.beginCalibration();
+    const a = analyzeBreathFrame(samples, count, this.sampleRate, this.analysis);
+    this.lastAnalysis = a;
+    const step = Math.max(0, Math.min(0.25, dt || 0));
+    const rms = a.rms;
+    const B = BtpBreathSensor;
+
+    if (this.micState === "calibrating") {
+      // Conservative baseline: each frame may raise the estimate only a little, so a blow or a
+      // bump during calibration cannot inflate the floor (and nothing triggers meanwhile).
+      if (!this.calibInit) {
+        this.calibInit = true;
+        this.calibAcc = Math.min(rms, 0.02);
+      } else {
+        const capped = Math.min(rms, this.calibAcc * 1.6 + 0.003);
+        this.calibAcc += (capped - this.calibAcc) * (1 - Math.exp(-step / 0.25));
+      }
+      this.noiseFloor = Math.max(B.NOISE_MIN, Math.min(B.NOISE_MAX, this.calibAcc));
+      this.calibT += step;
+      this.micBlowing = false;
+      this.micLevel = 0;
+      if (this.calibT >= B.CALIBRATION_SEC) this.setMicState("ready", null);
+    } else {
+      const onset = this.onsetThresh;
+      const release = this.releaseThresh;
+      if (this.micBlowing) {
+        if (rms >= release && a.breathScore >= BREATH_SCORE_HOLD) this.graceT = 0;
+        else {
+          this.graceT += step;
+          if (this.graceT > B.RELEASE_GRACE_SEC) {
+            this.micBlowing = false;
+            this.onsetT = 0;
+            this.graceT = 0;
+          }
+        }
+      } else if (rms >= onset && a.isBreathLike) {
+        this.onsetT += step;
+        if (this.onsetT >= B.ONSET_HOLD_SEC) {
+          this.micBlowing = true;
+          this.graceT = 0;
+        }
+      } else {
+        this.onsetT = 0;
+        // Quiet (not a blow onset): let the floor follow the room, slowly up, a little faster down.
+        if (rms < onset) {
+          const tau = rms > this.noiseFloor ? 4 : 1.5;
+          const target = Math.min(rms, this.noiseFloor * 1.5 + 0.002);
+          this.noiseFloor += (target - this.noiseFloor) * (1 - Math.exp(-step / tau));
+          this.noiseFloor = Math.max(B.NOISE_MIN, Math.min(B.NOISE_MAX, this.noiseFloor));
         }
       }
-      if (!this.buf) {
-        const n = typeof getFrame.maxFrameSize === "number" && getFrame.maxFrameSize > 0 ? getFrame.maxFrameSize : 1024;
-        this.buf = new Float32Array(n);
+      if (this.micBlowing) {
+        const over = clamp01((rms - release) / Math.max(1e-6, onset * 3));
+        this.micLevel = Math.max(0.2, clamp01(0.25 + 0.75 * over) * (0.6 + 0.4 * a.breathScore));
+      } else {
+        this.micLevel = 0;
       }
-      const shape = getFrame.getAudioFrame(this.buf);
-      const n = shape && typeof shape.x === "number" ? Math.min(this.buf.length, Math.floor(shape.x)) : this.buf.length;
-      if (n < 16) return 0;
-      let sum = 0;
-      let zc = 0;
-      let prev = this.buf[0];
-      for (let i = 0; i < n; i++) {
-        const s = this.buf[i];
-        sum += s * s;
-        if (i > 0 && (s >= 0) !== (prev >= 0)) zc++;
-        prev = s;
-      }
-      const rms = Math.sqrt(sum / n);
-      const zcr = zc / n;
-      // Breath is loud-ish broadband noise: high zero-crossing rate rules out voice and thumps.
-      const noisy = clamp01((zcr - 0.08) / 0.12);
-      return clamp01((rms - 0.008) / 0.09) * noisy;
+    }
+
+    // Continuous level for the diegetic wisp: reacts below threshold, scaled by how breath-like.
+    const span = Math.max(1e-6, this.onsetThresh * 3 - this.noiseFloor);
+    let live = clamp01((rms - this.noiseFloor) / span) * (0.35 + 0.65 * a.breathScore);
+    if (this.micBlowing) live = Math.max(live, 0.5 + 0.5 * this.micLevel);
+    const k = 1 - Math.exp(-step / (live > this.micLive ? 0.04 : 0.25));
+    this.micLive += (live - this.micLive) * k;
+    this.micFresh = true;
+    return this.micLevel;
+  }
+
+  /** Pull one frame from the microphone and run the detector on it. */
+  private pollMic(dt: number): void {
+    if (!this.micStarted) this.openMic();
+    if (!this.micStarted || !this.provider || !this.buf) return;
+    let shape: any;
+    try {
+      shape = this.provider.getAudioFrame(this.buf);
     } catch (e) {
-      this.micFailed = true;
-      return null;
+      this.fail("getAudioFrame()", e);
+      this.stopMicSilently();
+      return;
+    }
+    const n = shape && typeof shape.x === "number" ? Math.min(this.buf.length, Math.max(0, Math.floor(shape.x))) : this.buf.length;
+    if (n < 16) return;
+    this.processSamples(this.buf, n, dt);
+  }
+
+  /** After a read failure: stop the provider without overwriting the failed state. */
+  private stopMicSilently(): void {
+    try {
+      const p = this.provider;
+      if (p && typeof p.stop === "function") p.stop();
+    } catch (e) {
+      // already stopped
     }
   }
 
@@ -864,15 +1348,18 @@ export class BtpBreathSensor {
       level = this.injected;
       src = "injected";
     } else if (this.listening) {
-      const mic = this.readMic();
-      if (mic !== null && mic > 0.12) {
-        level = mic;
+      if (this.micTrack && this.micState !== "failed") this.pollMic(dt);
+      const micOn = this.micFresh && this.micBlowing && this.micLevel > 0.12;
+      if (micOn) {
+        level = this.micLevel;
         src = "mic";
       } else if (this.fallbackBlowing(input)) {
         level = 0.75;
         src = "fallback";
       }
     }
+    this.micFresh = false;
+    if (!this.listening) this.micLive = 0;
     const k = 1 - Math.exp(-dt * (level > this.smoothed ? 12 : 6));
     this.smoothed += (level - this.smoothed) * k;
     this.strength = clamp01(this.smoothed);
@@ -880,6 +1367,7 @@ export class BtpBreathSensor {
     this.source = this.blowing ? src : "none";
     if (this.blowing) this.sustainedSec += dt;
     else this.sustainedSec = Math.max(0, this.sustainedSec - dt * 1.5);
+    this.liveLevel = clamp01(Math.max(this.micLive, this.blowing ? this.strength : 0));
   }
 }
 

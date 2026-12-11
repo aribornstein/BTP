@@ -253,6 +253,7 @@ export class BookPagesMain extends BaseScriptComponent {
       });
       if (this.endingOverride) this.book.setEndingOverride(this.endingOverride);
       if (this.micAudioTrack) this.book.setMicTrack(this.micAudioTrack);
+      else print("[BtpEnding] micAudioTrack is not assigned on BookPagesMain: the Pipe ending's blow will use the pinch-near-the-pipe fallback only (assign Assets/BookPages/BtpMicrophone.micaudio).");
       if (this.bookFont) this.book.setFont(this.bookFont);
       // Development only: open on a later spread (index 0 = spread I). Ships at 0.
       if (DEV_START_LEVEL > 0) this.book.setLevel(DEV_START_LEVEL);

@@ -537,18 +537,89 @@ test("Window (mock scene): the sky backdrop quads stand up in the opening (W x 1
   });
 });
 
-function fakeMic() {
+// ---- deterministic synthetic audio (seeded PRNG; no Math.random) ----
+function prng(seed: number) {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+/** Sum of random-phase cosines on a dense grid of frequencies in [lo, hi] Hz, scaled to `rms`. */
+function bandNoise(sr: number, lo: number, hi: number, rms: number, seed: number, tailTo = 0) {
+  const r = prng(seed);
+  const comps: { w: number; ph: number; a: number }[] = [];
+  const top = Math.max(hi, tailTo);
+  const nc = 240;
+  let pw = 0;
+  for (let i = 0; i < nc; i++) {
+    const f = lo + ((top - lo) * (i + r() * 0.8)) / nc;
+    if (f >= sr * 0.48) continue;
+    const a = f <= hi ? 1 : 0.4; // a breath rolls off (-8 dB) above its main band
+    comps.push({ w: (2 * Math.PI * f) / sr, ph: r() * 2 * Math.PI, a });
+    pw += (a * a) / 2;
+  }
+  const g = rms / Math.sqrt(pw);
+  return (i: number) => {
+    let v = 0;
+    for (const c of comps) v += c.a * Math.cos(c.w * i + c.ph);
+    return v * g;
+  };
+}
+/** A breath: broadband 150-1500 Hz with a soft tail to 3 kHz (what a real blow looks like). */
+const breathNoise = (sr: number, rms: number, seed: number) => bandNoise(sr, 150, 1500, rms, seed, 3000);
+function toneSum(sr: number, freqs: number[], rms: number) {
+  const amp = rms * Math.sqrt(2 / freqs.length);
+  return (i: number) => {
+    let v = 0;
+    for (const f of freqs) v += Math.cos((2 * Math.PI * f * i) / sr);
+    return v * amp;
+  };
+}
+type Gen = (i: number) => number;
+/** A mic provider that plays quiet ambient for ~1.05 s, then `sig` forever (or silence/ambient after `stopAfterSec`). */
+function synthMic(sr: number, sig: Gen, opts: { ambientSec?: number; ambientRms?: number; sigSec?: number } = {}) {
+  const amb = bandNoise(sr, 100, 2000, opts.ambientRms ?? 0.005, 7, 3000);
+  // frames are polled once per 1/30 s update, so durations are counted in 1024-sample frames
+  const ambN = Math.round((opts.ambientSec ?? 1.05) * 30) * 1024;
+  const sigN = opts.sigSec === undefined ? Infinity : Math.round(opts.sigSec * 30) * 1024;
+  let pos = 0;
   return {
     starts: 0,
     stops: 0,
-    maxFrameSize: 256,
+    get sampleRate() { return sr; }, // fixed-rate provider (a write is ignored)
+    maxFrameSize: 1024,
     start() { this.starts++; },
     stop() { this.stops++; },
     getAudioFrame(buf: Float32Array) {
-      for (let i = 0; i < buf.length; i++) buf[i] = i % 2 ? 0.3 : -0.3; // loud broadband: a blow
+      for (let i = 0; i < buf.length; i++, pos++) {
+        buf[i] = pos < ambN ? amb(pos) : pos < ambN + sigN ? sig(pos - ambN) : amb(pos);
+      }
       return { x: buf.length };
     },
   };
+}
+function fakeMic() {
+  return synthMic(16000, breathNoise(16000, 0.12, 11));
+}
+function runSensor(mic: any, sec: number) {
+  const b = new BtpBreathSensor();
+  b.setMicTrack(mic);
+  const dt = 1 / 30;
+  let everBlowing = false;
+  for (let t = 0; t < sec; t += dt) {
+    b.update(dt, snap());
+    if (b.blowing) everBlowing = true;
+  }
+  return { b, everBlowing };
+}
+function frameOf(gen: Gen, n = 256, off = 0) {
+  const f = new Float32Array(n);
+  for (let i = 0; i < n; i++) f[i] = gen(off + i);
+  return f;
 }
 
 for (const id of ALL.filter((x) => x !== "pipe")) {
@@ -604,4 +675,138 @@ test("director: forceId replays the ending a reframe interrupted (even though it
   assert.equal(per.last, first);
   assert.equal(d.start({ ...startParams(lensSnap()), forceId: first } as any), first);
   d.cancel();
+});
+
+// ---------------------------------------------------------------------------------------------
+// Synthetic-frame DSP tests
+// ---------------------------------------------------------------------------------------------
+const { analyzeBreathFrame } = Shared;
+const sbShared = require("../storyboard/ending-shared.js");
+
+for (const sr of [16000, 44100, 48000]) {
+  test(`DSP: broadband breath noise at ${sr} Hz is breath-like and the sensor completes`, () => {
+    const gen = breathNoise(sr, 0.12, 21);
+    const a = analyzeBreathFrame(frameOf(gen, 1024), 1024, sr);
+    assert.equal(a.isBreathLike, true, JSON.stringify(a));
+    const { b, everBlowing } = runSensor(synthMic(sr, gen), 3.5);
+    assert.equal(b.micState, "ready");
+    assert.equal(everBlowing, true);
+    assert.equal(b.blowing, true);
+    assert.ok(b.liveLevel > 0);
+    assert.equal(b.completed, true);
+  });
+}
+
+const rejects: [string, number, Gen][] = [
+  ["voiced vowel (180 Hz + harmonics)", 16000, toneSum(16000, [180, 360, 540, 720, 900], 0.18)],
+  ["voiced vowel at 48 kHz", 48000, toneSum(48000, [180, 360, 540, 720, 900], 0.18)],
+  ["440 Hz pure sine", 16000, toneSum(16000, [440], 0.18)],
+  ["sibilant sss/shh 3500-7000 Hz", 16000, bandNoise(16000, 3500, 7000, 0.18, 5)],
+  ["sibilant sss/shh at 48 kHz", 48000, bandNoise(48000, 3500, 7000, 0.18, 5)],
+];
+for (const [name, sr, gen] of rejects) {
+  test(`DSP: ${name} is rejected`, () => {
+    const a = analyzeBreathFrame(frameOf(gen, 1024), 1024, sr);
+    assert.equal(a.isBreathLike, false, JSON.stringify(a));
+    const { b, everBlowing } = runSensor(synthMic(sr, gen), 3.5);
+    assert.equal(everBlowing, false);
+    assert.equal(b.blowing, false);
+    assert.equal(b.completed, false);
+  });
+}
+
+test("DSP: silence is never breath-like", () => {
+  assert.equal(analyzeBreathFrame(new Float32Array(256), 256, 16000).isBreathLike, false);
+});
+
+test("sensor: 1 s adaptive calibration + onset/release hysteresis", () => {
+  const sr = 16000;
+  const dt = 256 / sr;
+  const amb = bandNoise(sr, 100, 2000, 0.025, 3, 3000);
+  const breath = breathNoise(sr, 0.2, 4);
+  let pos = 0;
+  let mode: "amb" | "breath" | "dip" | "silent" = "amb";
+  const dip = bandNoise(sr, 150, 1500, 0.0, 4);
+  const mic: any = {
+    sampleRate: sr, maxFrameSize: 256, start() {}, stop() {},
+    getAudioFrame(buf: Float32Array) {
+      let g: Gen = amb;
+      if (mode === "breath") g = breath;
+      for (let i = 0; i < buf.length; i++, pos++) buf[i] = mode === "silent" ? 0 : g(pos);
+      return { x: buf.length };
+    },
+  };
+  void dip;
+  const b = new BtpBreathSensor();
+  b.setMicTrack(mic);
+  let t = 0;
+  let trig = false;
+  const step = () => { b.update(dt, snap()); t += dt; if (b.blowing) trig = true; };
+  while (t < 1.2) step();
+  assert.equal(b.micState, "ready");
+  assert.ok(Math.abs(b.noiseFloor - 0.025) < 0.012, "noiseFloor " + b.noiseFloor);
+  assert.equal(trig, false, "ambient never triggers");
+  // single-frame spike does not latch
+  mode = "breath"; step(); mode = "amb";
+  for (let i = 0; i < 20; i++) step();
+  assert.equal(trig, false, "one frame does not latch");
+  assert.equal(b.blowing, false);
+  // sustained breath latches
+  mode = "breath";
+  for (let i = 0; i < 20; i++) step();
+  assert.equal(b.blowing, true);
+  // brief dip to ambient-level-but-above-release breath: a short silent gap inside grace holds
+  mode = "silent"; step();
+  mode = "breath";
+  for (let i = 0; i < 5; i++) step();
+  assert.equal(b.blowing, true, "holds across a brief dip");
+  // release on silence
+  mode = "silent";
+  for (let i = 0; i < 80; i++) step();
+  assert.equal(b.blowing, false, "releases on silence");
+});
+
+test("sensor: missing / throwing mic is surfaced, never swallowed", () => {
+  const warn = console.warn;
+  console.warn = () => {};
+  try {
+    const m = new BtpBreathSensor();
+    const seen: string[] = [];
+    m.onMicStatus = (s, e) => seen.push(s + ":" + e);
+    m.setListening(false);
+    m.setListening(true);
+    m.update(1 / 30, snap());
+    assert.equal(m.micState, "missing");
+    assert.ok(m.micError && m.micError.length > 0);
+    assert.ok(seen.some((x) => x.startsWith("missing")));
+
+    const s = new BtpBreathSensor();
+    const seen2: string[] = [];
+    s.onMicStatus = (st, e) => seen2.push(st + ":" + e);
+    s.setMicTrack({ start() { throw new Error("denied"); }, getAudioFrame() { return { x: 0 }; } });
+    s.update(1 / 30, snap());
+    assert.equal(s.micState, "failed");
+    assert.ok(s.micError && /denied/.test(s.micError));
+    assert.ok(seen2.some((x) => x.startsWith("failed")));
+
+    const g = new BtpBreathSensor();
+    const seen3: string[] = [];
+    g.onMicStatus = (st, e) => seen3.push(st + ":" + e);
+    g.setMicTrack({ start() {}, stop() {}, getAudioFrame() { throw new Error("read boom"); } });
+    g.update(1 / 30, snap());
+    assert.equal(g.micState, "failed");
+    assert.ok(g.micError && /read boom/.test(g.micError));
+    assert.ok(seen3.some((x) => x.startsWith("failed")));
+  } finally {
+    console.warn = warn;
+  }
+});
+
+test("storyboard DSP parity: accepts breath, rejects voiced tone, sibilant and silence at 48 kHz", () => {
+  const sr = 48000;
+  const f = (g: Gen) => frameOf(g, 256);
+  assert.equal(sbShared.analyzeBreathFrame(f(breathNoise(sr, 0.12, 21)), 256, sr).isBreathLike, true);
+  assert.equal(sbShared.analyzeBreathFrame(f(toneSum(sr, [180, 360, 540, 720, 900], 0.18)), 256, sr).isBreathLike, false);
+  assert.equal(sbShared.analyzeBreathFrame(f(bandNoise(sr, 3500, 7000, 0.18, 5)), 256, sr).isBreathLike, false);
+  assert.equal(sbShared.analyzeBreathFrame(new Float32Array(256), 256, sr).isBreathLike, false);
 });

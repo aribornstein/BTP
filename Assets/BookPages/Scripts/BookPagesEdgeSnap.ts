@@ -18,9 +18,9 @@
 
 import type { BookPagesSurfaceQuad } from "./BookPagesSceneContracts";
 import { BookFrameSource } from "./BookFrameSource";
-import { BookTrackerCore, createLocalEdgesDetector } from "./BookTrackerCore";
+import { BookTrackerCore, alignCornersTo, createLocalEdgesDetector } from "./BookTrackerCore";
 import { withFallbackDetector } from "./BookPoseModelTracking";
-import type { TrackerModel } from "./BookPoseModelTracking";
+import type { ModelPoll, TrackerModel } from "./BookPoseModelTracking";
 import { DEFAULT_TRACKER_CONFIG, WORLD_ONE_EURO } from "./BookTrackerTypes";
 import type { FrameSourceAdapter, GrayFrame, TrackerTelemetry } from "./BookTrackerTypes";
 import { dampFollow, OneEuroVec3Filter } from "./OneEuroFilter";
@@ -58,6 +58,17 @@ export type EdgeSnapTrackingOptions = {
    * Default 5; 0 (or >= trackingHz) keeps trackingHz always. Needs a frame source with setMaxFps.
    */
   restHz?: number;
+  /**
+   * Track from the bookpose model alone when one is set (no camera read-back, no edge search).
+   * Default: on device yes, in the editor no (its simulated world has no open book).
+   */
+  modelDrive?: boolean;
+  /**
+   * Keep following the book after placement (default true). False: the book model only refines
+   * the placement - it finds the book inside the framed crop, the book settles onto it, then the
+   * pose is frozen and the model stopped (see PLACE_*). Without the model it is one-shot placement.
+   */
+  followBook?: boolean;
 };
 
 /** Test / platform seams. All optional. */
@@ -121,14 +132,71 @@ const STILL_SHARE = 0.02;
 const STILL_AFTER_S = 0.6;
 const STILL_CREEP = 0.1;
 /**
- * Depth probe (lifting): a World Query ray through the book's centre this often (s). Two probes
- * in a row that agree (within DEPTH_AGREE_CM) and put the book more than DEPTH_MOVE_CM nearer or
- * further than its surface move the surface there.
+ * Model-driven tracking (device, bookpose model): the model's page corners are the only
+ * detector. No camera pixels are read back and no edge search runs, which on Specs cost most of
+ * the frame time and kept re-locking onto wrong edges.
  */
-const DEPTH_PROBE_S = 0.3;
-const DEPTH_MOVE_CM = 2.5;
-const DEPTH_AGREE_CM = 2.0;
-const DEPTH_RAY_CM = 300;
+/** Model detections at this confidence or above are trusted on their own. */
+const MODEL_MIN_CONF = 0.5;
+/**
+ * Weaker detections (down to this) are used too once the book's size is known, with less weight;
+ * like any detection they must land near where the book is expected or repeat once.
+ */
+const MODEL_WEAK_CONF = 0.25;
+/** The book's real size is the median of this many first detections (it lies where it was placed). */
+const MODEL_SIZE_SAMPLES = 5;
+/** A detection whose width/height ratio is off the book's by more than this factor is refused. */
+const MODEL_ASPECT_TOL = 1.4;
+/** Apparent size / real size outside these is refused (not this book). */
+const MODEL_SCALE_MIN = 0.4;
+const MODEL_SCALE_MAX = 2.0;
+/**
+ * Lifting: the book's size is known, so a book that looks larger or smaller than it should on
+ * its surface is nearer or further. Once the smoothed ratio is off by LIFT_DEADBAND the surface
+ * moves along the line of sight until the size fits again.
+ */
+const LIFT_DEADBAND = 0.05;
+/** This many trusted detections in a row must agree the book is nearer (or further). */
+const LIFT_VOTES = 3;
+/**
+ * Corner Kalman filter (constant velocity): detections are weighed by their confidence, and the
+ * book coasts at its last speed through missed runs.
+ */
+/** Expected acceleration of a hand-moved book (cm/s^2): how fast the filter believes a change. */
+const KF_ACCEL = 80;
+/** Corner error of a confident (0.6) detection, cm. */
+const KF_MEAS_CM = 0.6;
+/** Coasting: full speed this long after the last detection, then the speed fades, then none. */
+const COAST_FREE_S = 0.15;
+const COAST_FADE_S = 0.15;
+const COAST_MAX_S = 0.5;
+/**
+ * Hand carry: the model goes blind when hands hold the book, and the hands are tracked every
+ * frame. A hand that has rested at the book's edge (within CARRY_OUT_CM outside / CARRY_IN_CM
+ * inside the border, CARRY_HEIGHT_CM of its surface) for CARRY_GRIP_S and then moves
+ * CARRY_START_CM while the model has seen nothing for CARRY_BLIND_S takes the book with it;
+ * any detection corrects the carried pose.
+ */
+const CARRY_OUT_CM = 9;
+const CARRY_IN_CM = 5;
+const CARRY_HEIGHT_CM = 7;
+const CARRY_GRIP_S = 0.3;
+const CARRY_BLIND_S = 0.3;
+const CARRY_START_CM = 2.5;
+/**
+ * Placement refinement (followBook off): the pose is frozen once PLACE_READINGS model detections
+ * have been folded in after the book's size was taken and the book is within PLACE_SETTLED_CM of
+ * them, or after PLACE_MAX_S whatever was found (nothing found: the framed box stays).
+ */
+const PLACE_READINGS = 6;
+const PLACE_SETTLED_CM = 0.5;
+const PLACE_MAX_S = 4;
+/** A detection further than this from the last one (cm, or share of the diagonal) must repeat once. */
+const MODEL_JUMP_CM = 8;
+const MODEL_JUMP_SHARE = 0.25;
+/** ...plus this much per second since the last detection (cm/s), up to MODEL_GAP_MAX_CM. */
+const MODEL_GAP_CM_S = 30;
+const MODEL_GAP_MAX_CM = 15;
 /**
  * Velocity lead: the glide toward the target trails a moving book by about its speed / followSpeed,
  * so a moving target is aimed that far ahead (book centre velocity, smoothed). None below
@@ -148,6 +216,84 @@ export type BookTrackerHudTelemetry = {
 };
 
 type Pending = { quad: BookPagesSurfaceQuad; resolve: (q: BookPagesSurfaceQuad) => void; waited: number };
+
+/** A tracked hand: palm centre, a direction fixed in the hand (wrist to knuckles), busy = pinching. */
+export type BookHandSample = { pos: vec3; dir: vec3; busy: boolean };
+
+type Grip = { since: number; pos0: vec3; dir0: vec3; c0: vec3[]; blocked: boolean };
+
+/**
+ * Constant-velocity Kalman filter over the four corners. Every axis of every corner follows the
+ * same model with the same measurement noise, so one 2x2 covariance serves all twelve.
+ */
+export class CornerKalman {
+  ready = false;
+  private p = new Float64Array(12);
+  private v = new Float64Array(12);
+  private pp = 0;
+  private pv = 0;
+  private vv = 0;
+
+  /** Start (or restart) at `corners`, at rest, with this position variance (cm^2). */
+  set(corners: vec3[], posVar: number): void {
+    for (let i = 0; i < 4; i++) {
+      this.p[3 * i] = corners[i].x; this.p[3 * i + 1] = corners[i].y; this.p[3 * i + 2] = corners[i].z;
+    }
+    this.v.fill(0);
+    this.pp = posVar; this.pv = 0; this.vv = 100;
+    this.ready = true;
+  }
+
+  predict(dt: number, accel: number): void {
+    if (!this.ready || !(dt > 0)) return;
+    for (let i = 0; i < 12; i++) this.p[i] += this.v[i] * dt;
+    const q = accel * accel, pp = this.pp, pv = this.pv, vv = this.vv;
+    this.pp = Math.min(900, pp + dt * (2 * pv + dt * vv) + 0.25 * q * dt * dt * dt * dt);
+    this.pv = pv + dt * vv + 0.5 * q * dt * dt * dt;
+    this.vv = Math.min(1e4, vv + q * dt * dt);
+  }
+
+  /** Fold in a measurement of the four corners with variance `r` (cm^2). */
+  update(z: vec3[], r: number): void {
+    const s = this.pp + r, kp = this.pp / s, kv = this.pv / s;
+    for (let i = 0; i < 4; i++) {
+      const m = [z[i].x, z[i].y, z[i].z];
+      for (let a = 0; a < 3; a++) {
+        const j = 3 * i + a, y = m[a] - this.p[j];
+        this.p[j] += kp * y;
+        this.v[j] += kv * y;
+      }
+    }
+    const pp = this.pp, pv = this.pv;
+    this.pp = (1 - kp) * pp;
+    this.pv = (1 - kp) * pv;
+    this.vv = Math.max(0, this.vv - kv * pv);
+  }
+
+  /** Scale the speed (coasting fade; 0 stops it). */
+  damp(f: number): void { for (let i = 0; i < 12; i++) this.v[i] *= f; }
+
+  /** Move every corner through `fn` (the surface moved); speeds are kept. */
+  shift(fn: (p: vec3) => vec3): void {
+    for (let i = 0; i < 4; i++) {
+      const o = fn(new vec3(this.p[3 * i], this.p[3 * i + 1], this.p[3 * i + 2]));
+      this.p[3 * i] = o.x; this.p[3 * i + 1] = o.y; this.p[3 * i + 2] = o.z;
+    }
+  }
+
+  corners(): vec3[] {
+    const out: vec3[] = [];
+    for (let i = 0; i < 4; i++) out.push(new vec3(this.p[3 * i], this.p[3 * i + 1], this.p[3 * i + 2]));
+    return out;
+  }
+
+  /** Speed of the book's centre, cm/s. */
+  speed(): number {
+    let x = 0, y = 0, z = 0;
+    for (let i = 0; i < 4; i++) { x += this.v[3 * i]; y += this.v[3 * i + 1]; z += this.v[3 * i + 2]; }
+    return Math.hypot(x, y, z) * 0.25;
+  }
+}
 
 export class BookPagesEdgeSnap {
   private camera: Camera | null;
@@ -208,8 +354,32 @@ export class BookPagesEdgeSnap {
    * the book in the camera, so corrections are held (the book stays put) until it lets go.
    */
   holdPose: (() => boolean) | null = null;
-  /** World Query hit along start->end (world), or null. Set by BookPagesMain (surface projector). */
-  depthProbe: ((start: vec3, end: vec3) => Promise<vec3 | null>) | null = null;
+  /** Model-driven tracking is in use (see MODEL_*). */
+  private modelMode = false;
+  private forceClassic = false;
+  private modelRun = -1;
+  /** Camera pose of the frame the model's last result was computed from. */
+  private modelPose: CamPose | null = null;
+  private sizeSamples: { w: number; h: number }[] = [];
+  private liftVotes = 0;
+  private liftLog = 0;
+  private kf = new CornerKalman();
+  private kfMeasAt = -1;
+  /**
+   * The player's tracked hands (at most two), for carrying the book while the model cannot see
+   * it. Set by BookPagesMain; null: no hand carry.
+   */
+  hands: (() => (BookHandSample | null)[]) | null = null;
+  private grips: (Grip | null)[] = [null, null];
+  private carrying = false;
+  private carryKey = "";
+  /** Placement refinement (followBook off): when it began, and detections used since the size was taken. */
+  private placeStart = -1;
+  private placeOk = 0;
+  /** A far detection waiting for a second one that agrees. */
+  private jumpCandidate: vec3[] | null = null;
+  private modelGoodAt = -1;
+  private mstat = { runs: 0, seen: 0, used: 0, conf: 0, carried: 0, why: {} as Record<string, number>, nextAt: -1 };
   /** A point on the book's current surface plane (moves when the book is lifted). */
   private planePoint: vec3 | null = null;
   /** The reference size has been re-taken from a real detection (not the placed crop). */
@@ -217,10 +387,6 @@ export class BookPagesEdgeSnap {
   private stillRef: vec3[] | null = null;
   private stillSince = -1;
   private still = false;
-  private probeAt = 0;
-  private probeBusy = false;
-  private probeLast: number | null = null;
-  private probeGen = 0;
   private camFrames = 0;
   /** The target before the stillness lock (rest-rate detection watches the book itself). */
   private liveTarget: vec3[] | null = null;
@@ -251,6 +417,8 @@ export class BookPagesEdgeSnap {
       followSpeed: o.followSpeed && o.followSpeed > 0 ? o.followSpeed : DEFAULT_FOLLOW_SPEED,
       debugTelemetry: !!o.debugTelemetry,
       restHz: o.restHz !== undefined && o.restHz >= 0 ? o.restHz : DEFAULT_REST_HZ,
+      modelDrive: o.modelDrive !== undefined ? !!o.modelDrive : !isEditor,
+      followBook: o.followBook !== false,
     };
     this.deps = deps || {};
   }
@@ -279,6 +447,15 @@ export class BookPagesEdgeSnap {
     try {
       if (this.camTexture) this.model.attachCamera(this.camTexture);
       this.model.setActive(this.tracking);
+      // The pose the model's image was seen from: taken the moment its run finishes.
+      this.model.onResult = () => {
+        if (!this.tracking || !this.camera) return;
+        try {
+          this.modelPose = this.stampedPose || this.currentPose();
+        } catch (e) {
+          this.modelPose = null;
+        }
+      };
     } catch (e) {
       print(LOG_PREFIX + "tracker model refused, classic tracker only: " + e);
       this.model = null;
@@ -323,8 +500,21 @@ export class BookPagesEdgeSnap {
       this.tracker.reset();
       this.stampedPose = null;
       this.setResting(false);
-      this.frameSource.start();
-      this.seed = quad;
+      this.modelMode = this.opts.modelDrive && !this.forceClassic && !!this.model && typeof this.model.poll === "function";
+      if (!this.opts.followBook && !this.modelMode) {
+        // Not following, and no model to refine the placement with: one-shot placement.
+        this.stopTracking();
+        return false;
+      }
+      if (this.modelMode) {
+        // The model reads the camera itself: no frames are read back while it drives.
+        this.frameSource.stop();
+        this.seed = null;
+        print(LOG_PREFIX + (this.opts.followBook ? "tracking from the book model" : "finding the book in the crop with the book model"));
+      } else {
+        this.frameSource.start();
+        this.seed = quad;
+      }
       this.seedWaited = 0;
       this.anchor = cloneQuad(quad);
       this.target = quad.corners.map((c) => c);
@@ -348,10 +538,21 @@ export class BookPagesEdgeSnap {
       this.stillSince = -1;
       this.still = false;
       this.liveTarget = null;
-      this.probeAt = 0;
-      this.probeBusy = false;
-      this.probeLast = null;
-      this.probeGen++;
+      this.modelRun = -1;
+      this.modelPose = null;
+      this.sizeSamples = [];
+      this.liftVotes = 0;
+      this.liftLog = 0;
+      this.kf.ready = false;
+      this.kfMeasAt = -1;
+      this.grips = [null, null];
+      this.carrying = false;
+      this.carryKey = "";
+      this.placeStart = this.clock;
+      this.placeOk = 0;
+      this.jumpCandidate = null;
+      this.modelGoodAt = -1;
+      this.mstat = { runs: 0, seen: 0, used: 0, conf: 0, carried: 0, why: {}, nextAt: -1 };
       this.camFrames = 0;
       this.tracking = true;
       this.lastState = "";
@@ -512,9 +713,23 @@ export class BookPagesEdgeSnap {
       this.leadPrev = null;
       this.leadVel = vec3.zero();
       this.lostSinceSec = -1;
+      this.endCarry("");
+      this.grips = [null, null];
+      this.kf.damp(0);
     }
-    if (hold) return; // follow() keeps gliding to the last target; no frames read
-    this.probeDepth(dt);
+    if (hold) return; // the book stays exactly where it is; nothing is read
+    if (this.modelMode) {
+      if (this.model && (!this.model.hasFailed || !this.model.hasFailed())) {
+        this.updateFromModel(dt);
+        this.follow(dt);
+        return;
+      }
+      // The model is gone: the classic tracker takes over from where the book is.
+      print(LOG_PREFIX + "model unavailable, classic tracker takes over");
+      this.forceClassic = true;
+      if (this.anchor) this.beginTracking(this.anchor);
+      return;
+    }
     const raw = this.frameSource ? this.frameSource.pollFrame(this.clock) : null;
     const frame = raw ? this.toTrackerFrame(raw) : null;
     if (frame && this.tracker) {
@@ -640,7 +855,304 @@ export class BookPagesEdgeSnap {
     return true;
   }
 
-  /** The book's current surface: the probed plane point, else the anchor's centre. */
+  /**
+   * One step of model-driven tracking: the filter moves on a frame, the model's newest result
+   * (if there is one) corrects it, and hands holding the book carry it while the model is blind.
+   */
+  private updateFromModel(dt: number): void {
+    const model = this.model as TrackerModel;
+    const r = model.poll ? model.poll() : null;
+    if (!r || !this.anchor) return;
+    const kf = this.kf;
+    const st = this.mstat;
+    if (st.nextAt < 0) st.nextAt = this.clock + TELEMETRY_EVERY_S;
+    // Coast: full speed briefly, then fading, then still.
+    const since = this.kfMeasAt >= 0 ? this.clock - this.kfMeasAt : Infinity;
+    if (since > COAST_MAX_S) kf.damp(0);
+    else if (since > COAST_FREE_S) kf.damp(Math.exp(-dt / COAST_FADE_S));
+    kf.predict(dt, KF_ACCEL);
+
+    let why = "";
+    if (r.run !== this.modelRun) {
+      const first = this.modelRun < 0;
+      this.modelRun = r.run;
+      st.runs++;
+      why = first ? "none" : this.takeModelResult(r);
+      st.why[why] = (st.why[why] || 0) + 1;
+      if (why === "ok" || why === "okWeak" || why === "okJump") {
+        this.modelGoodAt = this.clock;
+        this.kfMeasAt = this.clock;
+        st.used++;
+        // A detection far from a carried book: the hand was not holding it after all.
+        if (this.carrying && why === "okJump") {
+          for (const g of this.grips) if (g) g.blocked = true;
+          this.endCarry("the book is elsewhere");
+        }
+        this.carryKey = ""; // a carried book continues from the corrected pose
+      }
+    }
+    const carried = this.updateCarry();
+    if (carried) st.carried++;
+    else if (kf.ready) {
+      const now = kf.corners();
+      this.liveTarget = now;
+      this.target = this.stillFilter(now, this.clock, 1 - Math.exp(-1.5 * dt));
+    }
+    // Lost = nothing to go on for a while after there has been something.
+    const lost = !carried && this.modelGoodAt >= 0 && this.clock - this.modelGoodAt > COAST_MAX_S;
+    if (this.opts.followBook) this.noteLoss(carried || why.startsWith("ok") ? "TRACKING" : lost ? "LOST" : "HOLD", this.clock);
+    else {
+      if (this.sizeAdopted && why.startsWith("ok")) this.placeOk++;
+      this.checkPlaced();
+    }
+    if (this.clock >= st.nextAt) {
+      print(LOG_PREFIX + "telemetry model " + (st.runs / TELEMETRY_EVERY_S).toFixed(1) + " runs/s, book seen " + st.seen +
+        ", used " + st.used + ", conf " + (st.seen ? (st.conf / st.seen).toFixed(2) : "-") + ", " + JSON.stringify(st.why) +
+        ", carried " + st.carried + " frames, " + (this.still ? "still" : "moving") + ", speed " + kf.speed().toFixed(0) +
+        " cm/s, size " + this.refWidthCm.toFixed(1) + "x" + this.refHeightCm.toFixed(1) +
+        " cm" + (this.sizeAdopted ? "" : " (placed)") + ", lag " + this.hud.anchorLagCm.toFixed(1) + " cm");
+      this.mstat = { runs: 0, seen: 0, used: 0, conf: 0, carried: 0, why: {}, nextAt: this.clock + TELEMETRY_EVERY_S };
+    }
+  }
+
+  /**
+   * Gates one model run and, when it passes, folds it into the filter. Returns "ok" (trusted),
+   * "okWeak" (low confidence, near the expected place), "okJump" (far, seen twice), or why not.
+   */
+  private takeModelResult(r: ModelPoll): string {
+    const quad = r.quad;
+    if (!quad) return r.why || "noBook";
+    const confidence = r.confidence;
+    const st = this.mstat;
+    st.seen++;
+    st.conf += confidence;
+    const strong = confidence >= MODEL_MIN_CONF;
+    if (!strong && !(this.sizeAdopted && confidence >= MODEL_WEAK_CONF)) return "lowConf";
+    if (!validQuad(quad, 0.0005)) return "badQuad";
+    const pose = this.modelPose || this.currentPose();
+    const anchor = this.anchor as BookPagesSurfaceQuad;
+    // Corner names follow the book as last seen, so a half-turned reading does not flip it.
+    const seen = this.lastSeenHere(pose);
+    const q = seen ? alignCornersTo(quad, seen) : quad;
+    let raw: vec3[] = [];
+    for (const uv of [q[0], q[1], q[3], q[2]]) {
+      const p = this.toPlaneAt(uv, pose, this.surfacePoint(), anchor.normal);
+      if (!p) return "offPlane";
+      raw.push(p);
+    }
+    const w = (raw[0].distance(raw[1]) + raw[3].distance(raw[2])) * 0.5;
+    const h = (raw[0].distance(raw[3]) + raw[1].distance(raw[2])) * 0.5;
+    if (!(w > 1) || !(h > 1)) return "badQuad";
+    if (!this.sizeAdopted) {
+      // The book lies where it was placed: the model's first readings there give its real size.
+      const c = raw[0].add(raw[1]).add(raw[2]).add(raw[3]).uniformScale(0.25);
+      const placed = anchor.corners;
+      const pc = placed[0].add(placed[1]).add(placed[2]).add(placed[3]).uniformScale(0.25);
+      if (c.distance(pc) > 0.6 * placed[0].distance(placed[2])) return "elsewhere";
+      this.sizeSamples.push({ w, h });
+      if (this.sizeSamples.length < MODEL_SIZE_SAMPLES) return "sizing";
+      const mid = (v: number[]) => v.sort((a, b) => a - b)[v.length >> 1];
+      this.refWidthCm = mid(this.sizeSamples.map((x) => x.w));
+      this.refHeightCm = mid(this.sizeSamples.map((x) => x.h));
+      this.sizeAdopted = true;
+      this.sizeSamples = [];
+      print(LOG_PREFIX + "book size from the model: " + this.refWidthCm.toFixed(1) + " x " + this.refHeightCm.toFixed(1) + " cm");
+    }
+    const aspect = (w / h) / (this.refWidthCm / this.refHeightCm);
+    if (aspect > MODEL_ASPECT_TOL || aspect < 1 / MODEL_ASPECT_TOL) return "shape";
+    // Known size -> distance: k < 1 means the book looks too big on its surface, so it is nearer.
+    const k = Math.hypot(this.refWidthCm, this.refHeightCm) / Math.hypot(w, h);
+    if (k < MODEL_SCALE_MIN || k > MODEL_SCALE_MAX) return "size";
+    const inferred = (r.inferred ?? -1) >= 0;
+    // Lifting needs LIFT_VOTES trusted readings in a row that agree (not while a hand carries it).
+    if (this.opts.followBook && strong && !inferred && !this.carrying) {
+      const lk = Math.log(k);
+      if (Math.abs(k - 1) > LIFT_DEADBAND && (this.liftVotes === 0 || lk * this.liftLog > 0)) {
+        this.liftVotes++;
+        this.liftLog += lk;
+      } else {
+        this.liftVotes = 0;
+        this.liftLog = 0;
+      }
+      if (this.liftVotes >= LIFT_VOTES) {
+        const eye = this.eyeOf(pose);
+        const kk = Math.exp(this.liftLog / this.liftVotes);
+        const move = (p: vec3) => eye.add(p.sub(eye).uniformScale(kk));
+        const before = this.surfacePoint();
+        raw = raw.map(move);
+        this.planePoint = move(before);
+        if (this.kf.ready) this.kf.shift(move);
+        if (this.lastRawWorld) this.lastRawWorld = this.lastRawWorld.map(move);
+        this.jumpCandidate = null;
+        this.liftVotes = 0;
+        this.liftLog = 0;
+        this.stillRef = null;
+        this.still = false;
+        const dz = this.planePoint.sub(before).dot(anchor.normal);
+        print(LOG_PREFIX + "book " + (dz > 0 ? "raised " : "lowered ") + Math.abs(dz).toFixed(1) + " cm (from its size)");
+      }
+    }
+    // Near where the filter expects the book it is taken at once; far from it, it must repeat.
+    const far = (a: vec3[], b: vec3[], tol: number) => {
+      let m = 0;
+      for (let i = 0; i < 4; i++) m = Math.max(m, a[i].distance(b[i]));
+      return m > tol;
+    };
+    // The longer since the last detection, the further the book may have gone meanwhile.
+    const gap = this.kfMeasAt >= 0 ? this.clock - this.kfMeasAt : 0;
+    const tol = Math.max(MODEL_JUMP_CM, MODEL_JUMP_SHARE * raw[0].distance(raw[2])) + Math.min(MODEL_GAP_MAX_CM, MODEL_GAP_CM_S * gap);
+    let jumped = false;
+    if (this.kf.ready && far(raw, this.kf.corners(), tol)) {
+      const cand = this.jumpCandidate;
+      this.jumpCandidate = raw;
+      if (!cand || far(raw, cand, tol)) return "jump";
+      jumped = true;
+    }
+    this.jumpCandidate = null;
+    this.lastFrameSec = this.clock;
+    this.lastRawWorld = raw;
+    const sd = KF_MEAS_CM * 0.6 / Math.max(0.2, confidence);
+    const rVar = sd * sd * (inferred ? 4 : 1);
+    // After a long gap the old speed says nothing: start again from this reading, at rest.
+    if (!this.kf.ready || jumped || gap > COAST_MAX_S) this.kf.set(raw, rVar);
+    else this.kf.update(raw, rVar);
+    this.hud.corrections++;
+    return jumped ? "okJump" : strong ? "ok" : "okWeak";
+  }
+
+  /**
+   * Hand carry (see CARRY_*). Returns true when the book is being carried this frame (the target
+   * is then the carried pose).
+   */
+  private updateCarry(): boolean {
+    const kf = this.kf;
+    if (!this.opts.followBook || !this.hands || !kf.ready || !this.sizeAdopted || !this.anchor) return false;
+    let hs: (BookHandSample | null)[] = [];
+    try {
+      hs = this.hands() || [];
+    } catch (e) {
+      hs = [];
+    }
+    const n = this.anchor.normal;
+    const book = kf.corners();
+    const blind = this.modelGoodAt >= 0 && this.clock - this.modelGoodAt > CARRY_BLIND_S;
+    for (let i = 0; i < 2; i++) {
+      const h = hs[i];
+      const g = this.grips[i];
+      if (!h || h.busy) { this.grips[i] = null; continue; }
+      if (this.carrying && g && !g.blocked) continue; // carrying: its reference stays
+      if (!this.inGripBand(h.pos, book, n)) { this.grips[i] = null; continue; }
+      if (g && g.blocked) continue; // stays out until it leaves the book's edge
+      // While the model confirms the pose the reference keeps up; once blind it is frozen.
+      if (!g) this.grips[i] = { since: this.clock, pos0: h.pos, dir0: h.dir, c0: book, blocked: false };
+      else if (!blind) { g.pos0 = h.pos; g.dir0 = h.dir; g.c0 = book; }
+    }
+    const active: number[] = [];
+    for (let i = 0; i < 2; i++) {
+      const g = this.grips[i];
+      if (g && !g.blocked && hs[i] && this.clock - g.since >= CARRY_GRIP_S) active.push(i);
+    }
+    if (!this.carrying) {
+      if (!blind || !active.length) return false;
+      let moved = false;
+      for (const i of active) if ((hs[i] as BookHandSample).pos.distance((this.grips[i] as Grip).pos0) > CARRY_START_CM) moved = true;
+      if (!moved) return false;
+      this.carrying = true;
+      this.carryKey = active.join();
+      print(LOG_PREFIX + "carrying the book with the hand" + (active.length > 1 ? "s" : ""));
+    }
+    if (!active.length) {
+      this.endCarry("hand let go");
+      return false;
+    }
+    // The hands holding it changed, or a detection corrected the pose: carry on from here.
+    if (active.join() !== this.carryKey) {
+      for (const i of active) {
+        const g = this.grips[i] as Grip;
+        g.pos0 = (hs[i] as BookHandSample).pos; g.dir0 = (hs[i] as BookHandSample).dir; g.c0 = book;
+      }
+      this.carryKey = active.join();
+    }
+    const g0 = this.grips[active[0]] as Grip, h0 = hs[active[0]] as BookHandSample;
+    let pivot = g0.pos0, moveBy = h0.pos.sub(g0.pos0), from = g0.dir0, to = h0.dir;
+    if (active.length > 1) {
+      const g1 = this.grips[active[1]] as Grip, h1 = hs[active[1]] as BookHandSample;
+      pivot = g0.pos0.add(g1.pos0).uniformScale(0.5);
+      moveBy = h0.pos.add(h1.pos).uniformScale(0.5).sub(pivot);
+      from = g1.pos0.sub(g0.pos0);
+      to = h1.pos.sub(h0.pos);
+    }
+    // Turn about the page normal only: the book's surface keeps its orientation.
+    const flat = (v: vec3) => v.sub(n.uniformScale(v.dot(n)));
+    const a = flat(from), b = flat(to);
+    let yaw = 0;
+    if (a.length > 0.3 * from.length && b.length > 0.3 * to.length && a.length > 1e-4 && b.length > 1e-4) {
+      yaw = Math.atan2(a.cross(b).dot(n), a.dot(b));
+    }
+    const cs = Math.cos(yaw), sn = Math.sin(yaw);
+    const out = g0.c0.map((c) => {
+      const v = c.sub(pivot);
+      const along = n.uniformScale(v.dot(n));
+      const p = v.sub(along);
+      return pivot.add(along).add(p.uniformScale(cs)).add(n.cross(p).uniformScale(sn)).add(moveBy);
+    });
+    kf.set(out, 4);
+    this.lastRawWorld = out;
+    this.planePoint = out[0].add(out[1]).add(out[2]).add(out[3]).uniformScale(0.25);
+    this.jumpCandidate = null;
+    this.stillRef = null;
+    this.still = false;
+    this.liveTarget = out;
+    this.target = out;
+    return true;
+  }
+
+  /** Placement refinement: freeze the pose once it has settled on the book (see PLACE_*). */
+  private checkPlaced(): void {
+    if (!this.tracking || !this.anchor) return;
+    const settled = this.placeOk >= PLACE_READINGS && this.kf.ready && this.hud.anchorLagCm < PLACE_SETTLED_CM;
+    const timedOut = this.clock - this.placeStart >= PLACE_MAX_S;
+    if (!settled && !timedOut) return;
+    if (this.placeOk > 0 && this.kf.ready) {
+      // Land exactly on the filtered detections, not part-way through the glide.
+      const c = this.kf.corners();
+      this.anchor = { corners: c, normal: this.anchor.normal, hitCount: this.anchor.hitCount };
+      if (this.onAnchorUpdated) this.onAnchorUpdated(this.anchor);
+      print(LOG_PREFIX + "placed on the book from " + this.placeOk + " model detections (" +
+        this.refWidthCm.toFixed(1) + " x " + this.refHeightCm.toFixed(1) + " cm); holding it there");
+    } else {
+      print(LOG_PREFIX + "the book model did not find the book in the crop; keeping the framed box");
+    }
+    this.stopTracking();
+  }
+
+  private endCarry(why: string): void {
+    if (!this.carrying) return;
+    this.carrying = false;
+    this.carryKey = "";
+    this.kf.damp(0);
+    if (why) print(LOG_PREFIX + "carry ended: " + why);
+  }
+
+  /** True when `pos` is at the edge of the book (corners TL, TR, BR, BL), near its surface. */
+  private inGripBand(pos: vec3, c: vec3[], n: vec3): boolean {
+    const d = pos.sub(c[0]);
+    if (Math.abs(d.dot(n)) > CARRY_HEIGHT_CM) return false;
+    const ax = c[1].sub(c[0]), ay = c[3].sub(c[0]);
+    const w = ax.length, h = ay.length;
+    if (!(w > 1) || !(h > 1)) return false;
+    const u = d.dot(ax) / w, v = d.dot(ay) / h;
+    const e = Math.min(u, w - u, v, h - v);
+    return e >= -CARRY_OUT_CM && e <= CARRY_IN_CM;
+  }
+
+  /** Where the camera of `pose` stands (world). */
+  private eyeOf(pose: CamPose): vec3 {
+    if (pose.current || this.colorCam) return pose.world.multiplyPoint(vec3.zero());
+    return (this.camera as Camera).getTransform().getWorldPosition();
+  }
+
+  /** The book's current surface: the plane point (moved when lifted), else the anchor's centre. */
   private surfacePoint(): vec3 {
     if (this.planePoint) return this.planePoint;
     const a = (this.anchor as BookPagesSurfaceQuad).corners;
@@ -648,7 +1160,7 @@ export class BookPagesEdgeSnap {
   }
 
   /** Stillness lock (STILL_*): holds a settled target exactly until the book really moves. */
-  private stillFilter(next: vec3[], t: number): vec3[] {
+  private stillFilter(next: vec3[], t: number, creep = STILL_CREEP): vec3[] {
     const ref = this.stillRef;
     const diag = next[0].distance(next[2]);
     const tol = Math.max(STILL_CM, STILL_SHARE * diag);
@@ -668,53 +1180,9 @@ export class BookPagesEdgeSnap {
     if (!this.still) return next;
     // Held: creep toward the mean of the readings (a tenth a frame), so the held pose is not
     // whichever single reading came first, without passing frame-to-frame noise through.
-    const held = (ref as vec3[]).map((r, i) => r.add(next[i].sub(r).uniformScale(STILL_CREEP)));
+    const held = (ref as vec3[]).map((r, i) => r.add(next[i].sub(r).uniformScale(creep)));
     this.stillRef = held;
     return held;
-  }
-
-  /**
-   * Lifting: a World Query ray through the book's centre (DEPTH_PROBE_S). Two agreeing probes
-   * that find the book off its current surface move the surface (and the target, along the same
-   * sight lines, so it stays where it is seen) to that depth.
-   */
-  private probeDepth(dt: number): void {
-    if (!this.depthProbe || !this.camera || !this.target || this.probeBusy) return;
-    this.probeAt -= dt;
-    if (this.probeAt > 0) return;
-    this.probeAt = DEPTH_PROBE_S;
-    const tgt = this.target;
-    const camPos = this.camera.getTransform().getWorldPosition();
-    const centre = tgt[0].add(tgt[1]).add(tgt[2]).add(tgt[3]).uniformScale(0.25);
-    const toC = centre.sub(camPos);
-    const dPlane = toC.length;
-    if (!(dPlane > 1)) return;
-    const dir = toC.uniformScale(1 / dPlane);
-    const gen = this.probeGen;
-    this.probeBusy = true;
-    this.depthProbe(camPos, camPos.add(dir.uniformScale(DEPTH_RAY_CM))).then((hit) => {
-      this.probeBusy = false;
-      if (gen !== this.probeGen || !this.tracking || !hit || !this.target) return;
-      const dHit = hit.sub(camPos).length;
-      const prev = this.probeLast;
-      this.probeLast = dHit;
-      if (Math.abs(dHit - dPlane) < DEPTH_MOVE_CM) return;
-      if (prev === null || Math.abs(prev - dHit) > DEPTH_AGREE_CM) return; // wait for a second reading
-      const k = dHit / dPlane;
-      if (!(k > 0.3 && k < 1.6)) return;
-      const scale = (p: vec3) => camPos.add(p.sub(camPos).uniformScale(k));
-      this.planePoint = camPos.add(dir.uniformScale(dHit));
-      this.target = this.target.map(scale);
-      this.liveTarget = this.target;
-      if (this.lastRawWorld) this.lastRawWorld = this.lastRawWorld.map(scale);
-      this.resetWorldFilters(this.target);
-      this.stillRef = null;
-      this.still = false;
-      this.leadPrev = null;
-      print(LOG_PREFIX + "book " + (k < 1 ? "lifted " : "lowered ") + Math.abs(dPlane - dHit).toFixed(1) + " cm (depth)");
-    }, () => {
-      this.probeBusy = false;
-    });
   }
 
   /** World offset to aim a moving book's target ahead by (see LEAD_*), or null. */

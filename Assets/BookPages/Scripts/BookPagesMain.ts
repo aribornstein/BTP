@@ -17,12 +17,22 @@ import { BookPagesCropSelector, BookPagesCropRejection } from "./BookPagesCropSe
 import { BookPagesSurfaceProjector } from "./BookPagesSurfaceProjector";
 import { BookPagesOutline } from "./BookPagesOutline";
 import { BookPagesEdgeSnap } from "./BookPagesEdgeSnap";
+import type { BookHandSample } from "./BookPagesEdgeSnap";
+import { HandInputData } from "InteractionKit.lspkg/Providers/HandInputData/HandInputData";
 import { BookPoseModelTracking } from "./BookPoseModelTracking";
 import type { Level } from "./Btp/BtpEngine";
 
-/** Development only: the spread the book opens on (0 = spread I). Must be 0 when shipped. */
 /** Status while the placed book is out of the camera's view (tracking keeps looking). */
 const TRACKING_LOST_HINT = "Lost the book - bring it back into view";
+/**
+ * Following the book after placement (continuous tracking). Off: the book is detected when it is
+ * framed (page edges, spine, surface depth), the book model then finds the real book inside the
+ * crop and the overlay settles onto it, and from then on it stays where it was placed (the model
+ * is stopped). In the editor, which has no model, placement is one-shot.
+ */
+const TRACKING_ENABLED = false;
+
+/** Development only: the spread the book opens on (0 = spread I). Must be 0 when shipped. */
 const DEV_START_LEVEL: Level = 0;
 import { BtpBook } from "./Btp/BtpBook";
 import {
@@ -211,6 +221,7 @@ export class BookPagesMain extends BaseScriptComponent {
     this.projector.start();
     this.edgeSnap = new BookPagesEdgeSnap(this.camera, this.isEditor, {
       continuousTracking: this.continuousTracking,
+      followBook: TRACKING_ENABLED,
       trackingHz: this.trackingHz,
       followSpeed: this.trackingFollowSpeed,
       debugTelemetry: this.trackingDebug,
@@ -220,8 +231,7 @@ export class BookPagesMain extends BaseScriptComponent {
     this.edgeSnap.onTrackingFound = () => this.showTrackingHint(false);
     // A hand grabbing a piece or turning the page covers the book: hold the pose meanwhile.
     this.edgeSnap.holdPose = () => !!this.book && this.state === "placed" && this.book.isDragging;
-    // Lifting: depth along a ray through the book (the same World Query rays placement uses).
-    this.edgeSnap.depthProbe = (a, b) => (this.projector ? this.projector.probe(a, b) : Promise.resolve(null));
+    this.edgeSnap.hands = () => this.handSamples();
     this.setUpModelTracking();
 
     const glowBase = this.loadOutlineMaterial();
@@ -273,6 +283,19 @@ export class BookPagesMain extends BaseScriptComponent {
    * object (once EdgeSnap has the camera) and its detections lead the tracker, the edge detector
    * behind them. Anything missing or failing leaves the classic tracker exactly as it was.
    */
+  /** The tracked hands, for carrying the book while the tracker's model cannot see it. */
+  private handSamples(): (BookHandSample | null)[] {
+    const out: (BookHandSample | null)[] = [];
+    const hands = HandInputData.getInstance();
+    for (const side of ["left", "right"] as const) {
+      const h = hands.getHand(side);
+      const palm = h && h.isTracked() ? h.getPalmCenter() : null;
+      if (!h || !palm) { out.push(null); continue; }
+      out.push({ pos: palm, dir: h.middleKnuckle.position.sub(h.wrist.position), busy: h.isPinching() });
+    }
+    return out;
+  }
+
   private setUpModelTracking(): void {
     if (!this.useMLTracking || !this.continuousTracking) return;
     if (!this.bookPoseModel || isNull(this.bookPoseModel)) {

@@ -45,6 +45,9 @@ export type BookPoseDetection = {
   keypoints: Point2[];
 };
 
+/** Why a decode ended as it did: "ok", "noBook" (presence), "corner" (unclear corners), "badQuad". */
+export type BookPoseDecodeDiag = { why: string; presence: number; minCorner: number; inferred: number };
+
 export type BookPoseDecodeOptions = {
   /** Memory order of `heatmaps`. Default "NCHW" (ONNX order). */
   layout?: TensorLayout;
@@ -58,6 +61,13 @@ export type BookPoseDecodeOptions = {
   minSpineScore?: number;
   /** validQuad minimum cross product. Default 0.0005 (BookTrackerCore default). */
   minCrossProduct?: number;
+  /**
+   * When exactly one corner is below minCornerScore (a hand over it), place it from the other
+   * three (the page is close to a parallelogram in the image) instead of rejecting the book.
+   */
+  inferCorner?: boolean;
+  /** Filled by the decoder with what it saw, also when it returns null. */
+  diag?: BookPoseDecodeDiag;
   /**
    * 3x3 sub-pixel refinement. "quadratic" (default): Gaussian log-quadratic fit per axis, exact
    * for the Gaussian targets the model is trained on, with a 3x3 soft-argmax fallback when the fit
@@ -153,6 +163,8 @@ export function decodeBookPoseOutput(heatmaps: ArrayLike<number> | null | undefi
   const S = opts.gridSize || Math.round(Math.sqrt(heatmaps.length / K));
   if (!(S > 2) || S * S * K > heatmaps.length) return null;
   const pres = sigmoid(presence[0]);
+  const diag = opts.diag;
+  if (diag) { diag.why = "noBook"; diag.presence = isNum(pres) ? pres : 0; diag.minCorner = 0; diag.inferred = -1; }
   if (!isNum(pres) || pres < (opts.presenceThreshold ?? 0.5)) return null;
   const nhwc = opts.layout === "NHWC";
   const mode = opts.subpixel || "quadratic";
@@ -173,14 +185,26 @@ export function decodeBookPoseOutput(heatmaps: ArrayLike<number> | null | undefi
     scores.push(clamp01(best) * sigmoid(presence[1 + k]));
   }
   return assemble(kps, scores, pres, opts.minCornerScore ?? 0.15, opts.minSpineScore ?? 0.2,
-    opts.minCrossProduct ?? 0.0005);
+    opts.minCrossProduct ?? 0.0005, !!opts.inferCorner, diag);
 }
 
 function assemble(kps: Point2[], scores: number[], pres: number, minCorner: number, minSpine: number,
-                  minCross: number): BookPoseDetection | null {
-  for (let i = 0; i < 4; i++) if (!(scores[i] >= minCorner)) return null;
+                  minCross: number, infer = false, diag?: BookPoseDecodeDiag): BookPoseDetection | null {
+  let weak = -1, weakCount = 0;
+  for (let i = 0; i < 4; i++) if (!(scores[i] >= minCorner)) { weak = i; weakCount++; }
+  if (diag) { diag.minCorner = Math.min(scores[0], scores[1], scores[2], scores[3]); diag.why = "corner"; }
+  if (weakCount > 1 || (weakCount === 1 && !infer)) return null;
+  if (weakCount === 1) {
+    // Keypoints run TL, TR, BR, BL: the missing one completes the parallelogram of the other three.
+    const a = kps[(weak + 3) % 4], b = kps[(weak + 1) % 4], o = kps[(weak + 2) % 4];
+    kps[weak] = { x: a.x + b.x - o.x, y: a.y + b.y - o.y };
+    scores[weak] = 0.5 * Math.min(scores[(weak + 3) % 4], scores[(weak + 1) % 4], scores[(weak + 2) % 4]);
+    if (diag) diag.inferred = weak;
+  }
   const quad = quadFromKeypoints(kps);
+  if (diag) diag.why = "badQuad";
   if (!validQuad(quad, minCross)) return null;
+  if (diag) diag.why = "ok";
   const spineScore = Math.min(scores[4], scores[5]);
   const spine = spineScore >= minSpine ? spineFromKeypoints(kps, quad, spineScore) : null;
   const corner = (scores[0] + scores[1] + scores[2] + scores[3]) / 4;
@@ -260,6 +284,8 @@ export type SnapMLBookDetectorOptions = {
   endTiming?: unknown;
   /** getLatest() / the quad detector drop results older than this (seconds). Default 0.5. */
   maxAgeSec?: number;
+  /** Called after every finished run (its result, or "no book", is then in getLatestRaw()). */
+  onRun?: () => void;
   decode?: BookPoseDecodeOptions;
   yolo?: YoloPoseDecodeOptions & { numAnchors?: number; confThresh?: number };
   /** Clock in seconds; default Lens getTime(). */
@@ -374,7 +400,13 @@ export class SnapMLBookDetector {
       det = null;
     }
     this.latest = det ? { ...det, timeSec: this.now(), run: this.runs } : null;
+    if (this.opts.onRun) {
+      try { this.opts.onRun(); } catch (e) { this.log("onRun failed: " + e); }
+    }
   }
+
+  /** The last run's detection whatever its age (null: that run saw no book). See getRunCount(). */
+  getLatestRaw(): TimedBookPoseDetection | null { return this.latest; }
 
   private schedule(): void {
     const ml = this.ml;

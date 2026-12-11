@@ -33,6 +33,7 @@ import { BlueSalonEnclosure } from "./BtpDiorama";
 import { BtpSkyPortal } from "./BtpSkyPortal";
 import { evaluateFail, failMeta, initialFailState } from "./BtpFailRules";
 import type { SpreadFailState } from "./BtpFailRules";
+import { BtpJuice } from "./BtpJuice";
 import { BtpLightRig, PALETTE } from "./BtpLightRig";
 import { BtpShadows } from "./BtpShadows";
 import { BtpPointer } from "./BtpPointer";
@@ -280,6 +281,11 @@ export class BtpBook {
   private loggedHandleCount = -1;
   /** The handle the hand hovered last (hysteresis). */
   private hoverKey = "";
+  private juice: BtpJuice | null = null;
+  private juiceKey = "";
+  private juiceObj(h: BtpHandle | null): SceneObject | null {
+    return h && this.juice ? this.juice.pick(this.root, h.grab, Math.max(1, h.radiusCm)) : null;
+  }
   /** Beats as of the last update: a diff against them finds the beat just earned (any order). */
   private seenBeats: boolean[] = [];
   /** Reused every frame by dragView(); filled before it is first returned. */
@@ -906,6 +912,7 @@ export class BtpBook {
     // The ending owns materials and possibly the microphone: release them first.
     this.cancelEnding();
     this.music?.dispose();
+    this.juice?.destroy();
     this.cancelGesture();
     if (this.view) this.view.destroy();
     this.view = null;
@@ -1317,6 +1324,8 @@ export class BtpBook {
     // The pinch took hold: a tick and a pop of its touch point (no haptics, no occlusion).
     this.play("reveal");
     this.grabPop = 0.25;
+    const jo = this.juiceObj(best);
+    if (jo) this.juice?.triggerPinch(jo);
   }
 
   /** The corner was pinched: the leaf lifts from where the dog-ear already was. */
@@ -1596,6 +1605,8 @@ export class BtpBook {
         const wanted = this.wantedEnd(f, h, d.startValue) === stop.to;
         this.apply({ id: h.id, value });
         this.play("tick");
+        const jo = this.juiceObj(h);
+        if (jo) this.juice?.triggerSnap(jo, () => this.play("tick"));
         // At the hand: the handles are re-read from last frame's pose, before the view moves it.
         if (wanted) this.flashAt(world, BRASS, 0.6);
         this.drag = null;
@@ -1752,6 +1763,8 @@ export class BtpBook {
           const h = this.handleByKey(key);
           const at = this.drag.carryWorld || (h ? this.grabOf(h) : null);
           this.view.nudge(key);
+          const jo = this.juiceObj(h || null);
+          if (jo) this.juice?.triggerBlocked(jo, this.drag.lastWorld.x - this.drag.startWorld.x, this.drag.lastWorld.z - this.drag.startWorld.z);
           if (at) {
             this.flashAt(at, REFUSE, FLASH_S);
             this.pointPast(key, at);
@@ -1906,6 +1919,7 @@ export class BtpBook {
       if (this.grabs !== this.openingGrabs) this.opening.dismiss();
       this.opening.update(dt);
     }
+    this.juice?.release();
     if (this.music) {
       this.music.update(dt);
       this.music.syncState(this.level, this.derived, this.state, carried(this.level));
@@ -2110,6 +2124,9 @@ export class BtpBook {
     const S = f.propScale;
     const cue = !this.drag && this.cueAt >= 0 && this.time >= this.cueAt ? nextCue(this.level, this.state, this.derived) : null;
     const hovered = this.hoveredHandle();
+    if (!this.juice) this.juice = new BtpJuice(this.root, this.glowBase);
+    if (hovered?.key !== this.juiceKey) { this.juiceKey = hovered ? hovered.key : ""; this.juice.setHovered(this.juiceObj(hovered)); }
+    this.juice.update(dt);
     const shown: { h: BtpHandle; level: number }[] = [];
     let cueHandle: BtpHandle | null = null;
     const hs = cue || this.drag || hovered ? this.handles() : [];

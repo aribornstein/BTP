@@ -291,11 +291,16 @@ export abstract class BtpViewBase {
   private pageArtTr: Transform | null = null;
 
   /** The spread's painting (a texture on the shared additive page material), under everything. */
-  protected buildPageArt(tex: () => Asset): void {
+  protected buildPageArt(tex: () => Asset, clean?: () => Asset): void {
     const m = this.art(() => requireAsset("../../Materials/BtpPageArt.mat"));
     if (!m) return;
     try {
-      m.mainPass.baseTex = tex() as Texture;
+      // The 3D props stand in for the painted subjects: prefer the "clean plate" (props painted out) when present.
+      let t: Asset | null = null;
+      if (clean) {
+        try { t = clean(); } catch (e) { t = null; }
+      }
+      m.mainPass.baseTex = (t || tex()) as Texture;
       this.pageArtMat = m;
       this.pageArtTr = meshObject("PageArt", this.root, unitQuad(), m).getTransform();
     } catch (e) {

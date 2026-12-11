@@ -5,6 +5,14 @@
   const { clamp, otherSide } = window.BTP;
   const paintings = ['affinities.webp', 'reflection.webp', 'flame-frost.webp', 'spread4.png', 'empire.webp'];
   const roman = ['I', 'II', 'III', 'IV', 'V'];
+  // The props are drawn separately over the painting, so a "-clean" plate (props painted out) is laid over the
+  // original when it exists; a missing file simply does not render and the original shows through.
+  const cleanArt = new Set(['affinities.webp', 'spread4.png', 'empire.webp']);
+  const paintingImg = name => {
+    const img = `<image href="art/${name}" x="24" y="19" width="852" height="558" preserveAspectRatio="none"/>`;
+    if (!cleanArt.has(name)) return img;
+    return img + img.replace(`art/${name}`, `art/${name.replace(/\.(\w+)$/, '-clean.$1')}`);
+  };
   const spreadShape = 'M24 28Q220 13 450 32Q680 13 876 28V560Q676 550 450 578Q224 550 24 560Z';
   const leftPage = 'M24 28Q220 13 450 32V578Q224 550 24 560Z';
   const rightPage = 'M450 32Q680 13 876 28V560Q676 550 450 578Z';
@@ -82,7 +90,7 @@
       ${path('M19 26Q224 9 450 31Q676 9 881 26V565Q676 554 450 581Q224 554 19 565Z', '#efe4c9', '#fbebcd', 1)}
       <g clip-path="url(#spread-clip)">
         ${path(spreadShape, '#837c68')}
-        <image href="art/${paintings[level]}" x="24" y="19" width="852" height="558" preserveAspectRatio="none"/>
+        ${paintingImg(paintings[level])}
       </g>
       ${path(spreadShape, 'none', '#fff1cf', .9, 'opacity=".75"')}
       <rect x="423" y="22" width="54" height="560" fill="url(#fold)" clip-path="url(#spread-clip)"/>
@@ -933,7 +941,7 @@
     if (p >= 1) return '';
     const fold = Math.cos(Math.PI * p);
     const lift = Math.sin(Math.PI * p);
-    const art = name => `<image href="art/${name}" x="24" y="19" width="852" height="558" preserveAspectRatio="none"/>`;
+    const art = paintingImg;
     const oldLeft = `<g clip-path="url(#left-page)">${art(paintings[from])}</g>`;
     // Front of the leaf: the old right half. Back of the leaf: the new spread's left half, landing on the left.
     const face = fold >= 0

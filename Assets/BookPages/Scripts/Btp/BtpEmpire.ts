@@ -150,7 +150,7 @@ export class BtpEmpire extends BtpViewBase implements BtpSpreadView {
   // ------------------------------------------------------------------ build
 
   protected build(): void {
-    this.buildPageArt(() => requireAsset("../../Textures/BtpEmpireArt.png"));
+    this.buildPageArt(() => requireAsset("../../Textures/BtpEmpireArt.png"), () => requireAsset("../../Textures/BtpEmpireArt_Clean.png"));
     this.buildDiorama();
     // The hour over each page (storyboard): night washes the left page as time grows, daylight
     // the right one as it shrinks. Additive light can only add, so the washes are tints.

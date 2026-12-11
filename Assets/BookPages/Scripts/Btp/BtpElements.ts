@@ -132,7 +132,7 @@ export class BtpElements extends BtpViewBase implements BtpSpreadView {
   // ------------------------------------------------------------------ build
 
   protected build(): void {
-    this.buildPageArt(() => requireAsset("../../Textures/BtpFlameFrostArt.png"));
+    this.buildPageArt(() => requireAsset("../../Textures/BtpFlameFrostArt.png"), () => requireAsset("../../Textures/BtpFlameFrostArt_Clean.png"));
     try {
       this.baseMat = requireAsset("../../Materials/BtpPageArt.mat") as Material;
       this.atlas = requireAsset("../../Textures/FlameFrostAtlas.png") as Texture;

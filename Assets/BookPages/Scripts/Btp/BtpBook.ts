@@ -29,7 +29,7 @@ import { BtpAudio } from "./BtpAudio";
 import { BtpOpening } from "./BtpOpening";
 import { actionTakes, blocked, carried, derive, initial, meta, nextCue, reduce, soundFor, stepHint, dropAccepted } from "./BtpEngine";
 import type { BtpAction, BtpSound, Derived, Level, SpreadState } from "./BtpEngine";
-import { BlueSalonEnclosure } from "./BtpDiorama";
+import { BtpEnvironment } from "./BtpEnvironment";
 import { BtpSkyPortal } from "./BtpSkyPortal";
 import { evaluateFail, failMeta, initialFailState } from "./BtpFailRules";
 import type { SpreadFailState } from "./BtpFailRules";
@@ -349,7 +349,8 @@ export class BtpBook {
   private orbMat: Material | null = null;
   private lightRig!: BtpLightRig;
   private shadows!: BtpShadows;
-  private salon!: BlueSalonEnclosure;
+  /** Per-spread surround (one seamless environment per spread, cross-faded on page turn). */
+  private salon!: BtpEnvironment;
   private skyPortal!: BtpSkyPortal;
   private fail: SpreadFailState = initialFailState();
   private failAt = -1;
@@ -456,7 +457,7 @@ export class BtpBook {
     }
     this.lightRig = new BtpLightRig(this.root, glowBase);
     this.shadows = new BtpShadows(this.root, glowBase);
-    this.salon = new BlueSalonEnclosure(this.root, glowBase);
+    this.salon = new BtpEnvironment(this.root, glowBase);
     this.skyPortal = new BtpSkyPortal(this.root, glowBase);
     try {
       this.music = new BtpAudio(this.root, Math.min(1, sfxVolume * 0.65));

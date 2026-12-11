@@ -3,14 +3,13 @@
  *
  * Owns: the paper-theatre staging around a spread: multi-depth parallax backdrop planes,
  * gilt/gesso proscenium wings and frame, cutout masks (paint over painted figures as 3D rises),
- * Magritte "daylight inside the object" sky portals, and the Blue Salon panorama enclosure.
+ * Magritte "daylight inside the object" sky portals. (The surround is BtpEnvironment.ts.)
  * Must not: read input or touch UI.
  */
 
 import type { BtpBookFrame } from "./BtpBookFrame";
 import { BOOK_W, BOOK_H } from "./BtpBookFrame";
-import type { Level } from "./BtpEngine";
-import { PALETTE, SPREAD_LIGHTS } from "./BtpLightRig";
+import { PALETTE } from "./BtpLightRig";
 import { dim, forgetGlow, glowMaterial, meshObject, setGlow, unitQuad } from "./BtpPrims";
 
 export interface DioramaLayerSpec {
@@ -259,78 +258,4 @@ export class PaperTheatreStage {
   }
 }
 
-const SALON_SEGMENTS = 9;
-
-/** A curved paper-theatre panorama of the Blue Salon around the open book. */
-export class BlueSalonEnclosure {
-  private root: SceneObject;
-  private segs: { tr: Transform; ang: number }[] = [];
-  private mat: Material | null = null;
-  private fallback = false;
-  private levelTint = PALETTE.MAGRITTE_SKY;
-  private visible = true;
-
-  constructor(parent: SceneObject, glowBase: Material | null) {
-    this.root = global.scene.createSceneObject("BtpBlueSalon");
-    this.root.setParent(parent);
-    // requireAsset needs a literal path (resolved at build time); fall back to a salon-wall tint.
-    let m: Material | null = null;
-    try {
-      m = texturedMaterial(() => requireAsset("../../../Background/Blue Salon/Blue Salon - 360 panorama 2048.png") as Asset);
-      if (m && !m.mainPass.baseTex) m = null;
-    } catch (e) {
-      m = null;
-    }
-    if (!m) {
-      this.fallback = true;
-      m = glowMaterial(glowBase, dim(PALETTE.MAGRITTE_SKY, 0.18));
-    }
-    this.mat = m;
-    for (let i = 0; i < SALON_SEGMENTS; i++) {
-      const obj = meshObject("Salon" + i, this.root, unitQuad(), m);
-      this.segs.push({ tr: obj.getTransform(), ang: ((i + 0.5) / SALON_SEGMENTS - 0.5) * Math.PI * 1.4 });
-    }
-  }
-
-  update(frame: BtpBookFrame | null, level: Level, dt: number): void {
-    void dt;
-    if (!frame || !frame.valid || !this.visible) return;
-    const pr = SPREAD_LIGHTS[level];
-    this.levelTint = lerpTint(pr.sun, pr.moon);
-    const radius = frame.across.length * 0.9;
-    const hCm = frame.across.length * 0.55;
-    const segW = (radius * Math.PI * 1.4) / SALON_SEGMENTS * 1.05;
-    const c = frame.toWorld(BOOK_W / 2, BOOK_H / 2, 0);
-    const base = uprightRot(frame);
-    for (const s of this.segs) {
-      // Place each panel on an arc facing the book, swept about the page normal.
-      const dir = frame.towardReader.uniformScale(-Math.cos(s.ang)).add(frame.right.uniformScale(Math.sin(s.ang)));
-      const pos = c.add(dir.uniformScale(radius)).add(frame.normal.uniformScale(hCm * 0.4));
-      s.tr.setWorldPosition(pos);
-      s.tr.setWorldRotation(quat.angleAxis(-s.ang, frame.normal).multiply(base));
-      s.tr.setWorldScale(new vec3(segW, 1, hCm));
-    }
-    if (this.fallback) setGlow(this.mat, dim(this.levelTint, 0.16));
-    else setGlow(this.mat, new vec4(0.45, 0.45, 0.5, 1));
-  }
-
-  setVisible(v: boolean): void {
-    this.visible = v;
-    this.root.enabled = v;
-  }
-
-  destroy(): void {
-    forgetGlow(this.mat);
-    this.segs.length = 0;
-    try {
-      this.root.destroy();
-    } catch (e) {
-      // already gone
-    }
-  }
-}
-
-function lerpTint(a: vec4, b: vec4): vec4 {
-  // Mostly the salon's own blue, warmed a little by the spread's sun.
-  return new vec4(b.x * 0.8 + a.x * 0.2, b.y * 0.8 + a.y * 0.2, b.z * 0.8 + a.z * 0.2, 1);
-}
+// The surround around the book (formerly BlueSalonEnclosure) lives in BtpEnvironment.ts, one spec per spread.

@@ -94,13 +94,13 @@ test("pickNextEnding never repeats lastId, honours the override", () => {
 test("the director persists the pick and respects the override", () => {
   const per = new MemPersistence();
   const d = createDefaultEndingDirector({ persistence: per, overrideId: "pipe" });
-  assert.deepEqual(d.getRegisteredIds(), ["pipe"]);
+  assert.deepEqual([...d.getRegisteredIds()].sort(), [...ENDING_IDS].sort());
   assert.equal(d.start(startParams(snap())), "pipe");
   assert.equal(per.last, "pipe");
   assert.equal(per.sets, 1);
   d.cancel();
   d.setDebugOverride("window");
-  assert.equal(d.start(startParams(snap())), "pipe", "unregistered override falls back to what exists");
+  assert.equal(d.start(startParams(snap())), "window", "registered override is honoured");
   d.cancel();
 });
 
@@ -152,7 +152,7 @@ test("breath sensor: pinch near the mouth works without a mic", () => {
 
 test("Pipe ending runs flight -> blow -> smoke -> credits -> choice headless", () => {
   const per = new MemPersistence();
-  const d = createDefaultEndingDirector({ persistence: per });
+  const d = createDefaultEndingDirector({ persistence: per, overrideId: "pipe" });
   const log = { say: [] as string[], sounds: [] as string[], replay: 0, close: 0 };
   const input = snap();
   assert.equal(d.start(startParams(input, log)), "pipe");
@@ -191,4 +191,86 @@ test("storyboard ending-director pickNext", () => {
   assert.equal(pickNext(ids, null, "nope", () => 0), "pipe");
   assert.equal(pickNext(["pipe"], "pipe", null, Math.random), "pipe");
   assert.equal(pickNext([], null, null, Math.random), null);
+});
+
+const ALL = ["pipe", "window", "golconda", "assembly", "inversion"];
+
+test("all 5 endings are registered and in ENDING_IDS", () => {
+  const d = createDefaultEndingDirector();
+  assert.deepEqual([...d.getRegisteredIds()].sort(), [...ALL].sort());
+  assert.deepEqual([...ENDING_IDS].sort(), [...ALL].sort());
+});
+
+for (const id of ALL) {
+  test(`${id}: runs flight -> action -> resolution -> credits -> choice and cancels cleanly`, () => {
+    const per = new MemPersistence();
+    const d = createDefaultEndingDirector({ persistence: per, overrideId: id });
+    const input = snap();
+    assert.equal(d.start(startParams(input)), id);
+    assert.equal(per.last, id);
+    assert.equal(d.getCurrentPhase(), "flight");
+    const seen: string[] = [];
+    for (let i = 0; i < 30 * 400 && d.getCurrentPhase() !== "choice"; i++) {
+      d.update(1 / 30, input);
+      const p = d.getCurrentPhase();
+      if (p && seen[seen.length - 1] !== p) seen.push(p);
+      if (i % 15 === 14 && p !== "credits" && p !== "choice" && p !== "flight") d.triggerCurrentAction();
+      if (i % 15 === 14 && p === "flight" && i > 30 * 20) d.triggerCurrentAction();
+    }
+    assert.equal(d.getCurrentPhase(), "choice", "reached choice; phases: " + seen.join(","));
+    assert.equal(seen[0], "flight");
+    assert.ok(seen.indexOf("credits") > 0 && seen.indexOf("credits") < seen.length - 1 + 1);
+    assert.equal(d.isActive(), true);
+    d.update(1 / 30, input);
+    d.cancel();
+    assert.equal(d.isActive(), false);
+    assert.equal(d.getCurrentPhase(), "");
+  });
+
+  test(`${id}: cancel mid-flight and mid-action is clean and restartable`, () => {
+    const d = createDefaultEndingDirector({ persistence: new MemPersistence(), overrideId: id });
+    const input = snap();
+    d.start(startParams(input));
+    for (let i = 0; i < 10; i++) d.update(1 / 30, input);
+    d.cancel();
+    assert.equal(d.isActive(), false);
+    d.start(startParams(input));
+    d.triggerCurrentAction();
+    for (let i = 0; i < 10; i++) d.update(1 / 30, input);
+    d.cancel();
+    assert.equal(d.isActive(), false);
+  });
+}
+
+test("no-immediate-repeat persisted selection across all 5 ids over 100 iterations", () => {
+  const per = new MemPersistence();
+  const d = createDefaultEndingDirector({ persistence: per });
+  const seenIds = new Set<string>();
+  let prev: string | null = null;
+  for (let i = 0; i < 100; i++) {
+    const id = d.start(startParams(snap()));
+    assert.ok(ALL.includes(id));
+    assert.notEqual(id, prev);
+    seenIds.add(id);
+    prev = id;
+    d.cancel();
+  }
+  assert.equal(seenIds.size, 5);
+});
+
+test("storyboard ending-*.js all register cleanly against a mock director", () => {
+  const fs = require("node:fs");
+  const vm = require("node:vm");
+  const path = require("node:path");
+  const dir = path.join(import.meta.dirname, "..", "storyboard");
+  const registered: any[] = [];
+  const win: any = { BTPEndingDirector: { register: (p: any) => registered.push(p) } };
+  win.window = win;
+  const ctx = vm.createContext(win);
+  for (const f of ["ending-shared.js", "ending-pipe.js", "ending-window.js", "ending-golconda.js", "ending-assembly.js", "ending-inversion.js"]) {
+    vm.runInContext(fs.readFileSync(path.join(dir, f), "utf8"), ctx, { filename: f });
+  }
+  assert.deepEqual(registered.map((p) => p.id).sort(), [...ALL].sort());
+  const { pickNext } = require("../storyboard/ending-director.js");
+  for (let i = 0; i < 100; i++) assert.notEqual(pickNext(ALL, ALL[i % 5], null, Math.random), ALL[i % 5]);
 });

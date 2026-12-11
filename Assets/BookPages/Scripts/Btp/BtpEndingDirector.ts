@@ -20,6 +20,10 @@ import {
   safeDestroy,
 } from "./BtpEndingShared";
 import { BtpEndingPipe } from "./BtpEndingPipe";
+import { BtpEndingWindow } from "./BtpEndingWindow";
+import { BtpEndingGolconda } from "./BtpEndingGolconda";
+import { BtpEndingAssembly } from "./BtpEndingAssembly";
+import { BtpEndingInversion } from "./BtpEndingInversion";
 import type {
   BtpEndingPlugin,
   EndingContext,
@@ -304,5 +308,9 @@ export function createDefaultEndingDirector(opts?: {
 }): BtpEndingDirector {
   const d = new BtpEndingDirector(opts);
   d.register(new BtpEndingPipe());
+  d.register(new BtpEndingWindow());
+  d.register(new BtpEndingGolconda());
+  d.register(new BtpEndingAssembly());
+  d.register(new BtpEndingInversion());
   return d;
 }

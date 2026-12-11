@@ -290,6 +290,8 @@ export class BookPagesMain extends BaseScriptComponent {
       else this.book.place(this.virtualQuad);
     }
     if (this.book) this.book.update(Math.min(dt, MAX_ANIM_DT));
+    // Once the book is down the menu stays put behind it; before that it follows the head.
+    if (this.uiModule) this.uiModule.setAnchor(this.book && this.book.isPlaced ? this.book.menuAnchor() : null);
     this.pushResetHidden();
     this.updateOutline(dt);
   }

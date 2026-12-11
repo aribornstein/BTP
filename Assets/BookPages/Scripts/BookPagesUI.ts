@@ -109,6 +109,10 @@ export class BookPagesUI extends BaseScriptComponent {
   // ---- follow ----
   private camTransform: Transform | null = null
   private snapped: boolean = false
+  /** Set while the book is placed: the panel stands still behind it (see setAnchor). */
+  private anchor: vec3 | null = null
+  /** The panel's height while anchored, taken from the eyes when the anchor was first set. */
+  private anchorY: number | null = null
 
   onAwake(): void {
     ThemeService.getInstance().setTheme(System3)
@@ -388,11 +392,25 @@ export class BookPagesUI extends BaseScriptComponent {
     }
   }
 
+  /**
+   * Stand the panel still at this world point (x/z; height stays at eye level + verticalOffsetCm,
+   * fixed when the anchor is first set), facing the viewer. Null: follow the head again.
+   */
+  public setAnchor(point: vec3 | null): void {
+    this.anchor = point
+    if (!point) this.anchorY = null
+  }
+
   private onUpdate(): void {
     if (!this.camTransform) {
       return
     }
     const camPos = this.camTransform.getWorldPosition()
+    if (this.anchor) {
+      if (this.anchorY === null) this.anchorY = camPos.y + this.verticalOffsetCm
+      this.moveTo(new vec3(this.anchor.x, this.anchorY, this.anchor.z), camPos)
+      return
+    }
     // Camera looks down its local -Z; flatten onto the horizontal plane.
     const back = this.camTransform.forward
     let ahead = new vec3(-back.x, 0, -back.z)
@@ -404,7 +422,11 @@ export class BookPagesUI extends BaseScriptComponent {
     const target = camPos
       .add(ahead.uniformScale(this.followDistanceCm))
       .add(new vec3(0, this.verticalOffsetCm, 0))
+    this.moveTo(target, camPos)
+  }
 
+  /** Glide to `target` (snap on the first frame) and turn to face the viewer, upright. */
+  private moveTo(target: vec3, camPos: vec3): void {
     const t = this.getTransform()
     let pos = target
     if (this.snapped) {

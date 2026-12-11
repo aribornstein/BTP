@@ -165,6 +165,8 @@ const TURN_SWING_RAD_S = 4.2;
 /** The turned leaf lies on the left page this long, fading, as the next spread opens. */
 const TURN_SETTLE_S = 0.45;
 const SPARK_S = 0.7;
+/** The menu panel stands this far behind the book's far edge (cm). */
+const MENU_BEHIND_CM = 15;
 /** The pages' border fades out over this long once the eggs are first moved (s). */
 const BORDER_FADE_S = 0.6;
 const GHOST = PALETTE.GESSO;
@@ -617,6 +619,24 @@ export class BtpBook {
 
   get isPlaced(): boolean {
     return this.placed;
+  }
+
+  /**
+   * Where the menu panel stands once the book is down: centred on the spine, MENU_BEHIND_CM past
+   * the book's far edge (beyond the furthest pop-up), on the table plane. Null while not placed.
+   */
+  menuAnchor(): vec3 | null {
+    const f = this.frame;
+    if (!this.placed || !f) return null;
+    try {
+      // The far edge is whichever of the two spine ends lies further from the reader.
+      const a = f.toWorld(SPINE_X, 0, 0);
+      const b = f.toWorld(SPINE_X, BOOK_H, 0);
+      const far = a.dot(f.towardReader) < b.dot(f.towardReader) ? a : b;
+      return far.add(f.towardReader.uniformScale(-MENU_BEHIND_CM));
+    } catch (e) {
+      return null;
+    }
   }
 
   /** Lifted by Reset and not yet placed again (unlift() puts it back where it was). */

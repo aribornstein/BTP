@@ -57,8 +57,8 @@
       {}
   InputLines:
     - '// @ui {"widget":"group_start", "label":"Settings"}'
-    - '// @input float followDistanceCm = 50 {"hint":"Distance in front of the viewer the panel settles at (cm)", "widget":"slider", "min":30, "max":80, "step":1}'
-    - '// @input float verticalOffsetCm = -10 {"hint":"Vertical offset from eye height (cm, negative = below)", "widget":"slider", "min":-25, "max":0, "step":1}'
+    - '// @input float followDistanceCm = 75 {"hint":"Distance in front of the viewer the panel settles at (cm)", "widget":"slider", "min":30, "max":80, "step":1}'
+    - '// @input float verticalOffsetCm {"hint":"Vertical offset from eye height (cm, negative = below)", "widget":"slider", "min":-25, "max":0, "step":1}'
     - '// @input float followSmoothing = 3 {"hint":"How quickly the panel catches up with the viewer (higher = snappier)", "widget":"slider", "min":1, "max":10, "step":0.5}'
     - '// @ui {"widget":"group_end"}'
     - '// @ui {"widget":"group_start", "label":"Content"}'

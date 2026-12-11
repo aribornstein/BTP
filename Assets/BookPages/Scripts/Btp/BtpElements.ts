@@ -196,8 +196,8 @@ export class BtpElements extends BtpViewBase implements BtpSpreadView {
     st.addLayer({ name: "WingFrost", depthCm: 1.5, widthFrac: 0.12, heightFrac: 0.7, offsetX: -0.43, offsetY: 0.1, tint: FROST_TINT, alpha: A, texLoader: frost });
     st.addLayer({ name: "WingFlame", depthCm: 1.5, widthFrac: 0.12, heightFrac: 0.7, offsetX: 0.43, offsetY: 0.1, tint: WARM, alpha: A, texLoader: flame });
     // Paper laid over the painted women; fades out as the 3D pair rises (no double figures).
-    st.addCutoutMask("CutFrostWoman", 285, 330, 0.2, 0.62);
-    st.addCutoutMask("CutFlameWoman", 640, 330, 0.2, 0.62);
+    st.addCutoutMask("CutFrostWoman", 285, 330, 0.2, 0.62, undefined, () => { try { return requireAsset("../../Textures/Cutouts/BtpFlameFrostClean.png") as Asset; } catch (e) { return null; } });
+    st.addCutoutMask("CutFlameWoman", 640, 330, 0.2, 0.62, undefined, () => { try { return requireAsset("../../Textures/Cutouts/BtpFlameFrostClean.png") as Asset; } catch (e) { return null; } });
     this.stage = st;
   }
 

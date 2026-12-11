@@ -197,7 +197,7 @@ export class BtpReflection extends BtpViewBase implements BtpSpreadView {
       // Negative shadow pool, offset right of the apples (warm sun from the left), and the cutout
       // mask over the painted apples that fades as the 3D ones rise.
       st.addCutoutMask("ApplePoolShadow", RIGHT_APPLE_X + 40, APPLE_Y + 50, 0.2, 0.08, new vec4(0.12, 0.1, 0.16, 1));
-      st.addCutoutMask("PaintedAppleMask", LEFT_APPLE_X, APPLE_Y, 0.14, 0.2);
+      st.addCutoutMask("PaintedAppleMask", LEFT_APPLE_X, APPLE_Y, 0.14, 0.2, undefined, () => { try { return requireAsset("../../Textures/Cutouts/BtpReflectionClean.png") as Asset; } catch (e) { return null; } });
       this.stage = st;
     } catch (e) {
       print("[BtpReflection] stage unavailable: " + e);

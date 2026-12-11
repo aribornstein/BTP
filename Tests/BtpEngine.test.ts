@@ -513,3 +513,35 @@ test("II -> III: the carried mirror shard measurably boosts Flame and Frost's he
   assert.deepEqual(E.derive(2, carried.s), R.derive(2, carried.s));
   assert.equal(E.withKeepsake(states, 0), states[0]);
 });
+
+test("I-V keepsake carry-through: pipeWarmth, emberBonus and doveBonus match the reference engine", () => {
+  for (const engine of [E, R] as any[]) {
+    const warm = (has: boolean) => {
+      let s = engine.initial(2, has);
+      for (const act of [a("collar"), a("valve")]) s = engine.reduce(2, s, act).state;
+      return engine.derive(2, s);
+    };
+    assert.equal(warm(false).pipeWarmth, 0);
+    assert.ok(warm(true).pipeWarmth > 0);
+    assert.ok(warm(true).heat > warm(false).heat);
+    assert.equal(warm(true).loose, false, "pipe alone still cannot solve III");
+    assert.equal(engine.derive(3, engine.initial(3, true)).emberBonus, true);
+    assert.equal(engine.derive(3, engine.initial(3)).emberBonus, false);
+    const dove = engine.derive(4, engine.initial(4, true));
+    assert.equal(dove.doveBonus, true);
+    assert.ok(dove.zenithHalf > engine.derive(4, engine.initial(4)).zenithHalf);
+  }
+  for (const l of [2, 3, 4] as E.Level[]) {
+    for (const has of [false, true]) assert.deepEqual(E.initial(l, has), R.initial(l, has));
+  }
+  for (const k of ["ZENITH_AT", "ZENITH_HALF", "DOVE_ZENITH_BONUS"]) assert.equal((E as any)[k], R[k]);
+  const mine = E.meta.map((_, i) => E.initial(i as E.Level));
+  const theirs = E.meta.map((_, i) => R.initial(i));
+  mine[2] = theirs[2] = play(2, [a("collar"), a("valve"), place("shard"), a("aim", 0.8), a("ice")]).s;
+  assert.equal((E.withKeepsake(mine, 3) as any).emberCarried, true);
+  assert.deepEqual(E.withKeepsake(mine, 3), R.withKeepsake(theirs, 3));
+  const smoke = [tap("mirror"), a("train", E.TRAIN_ALIGN), tap("hatch"), tap("mirror"), tap("mirror"), place("bird")];
+  mine[3] = theirs[3] = play(3, smoke).s;
+  assert.equal((E.withKeepsake(mine, 4) as any).doveCarried, true);
+  assert.deepEqual(E.withKeepsake(mine, 4), R.withKeepsake(theirs, 4));
+});

@@ -251,3 +251,36 @@ test('II -> III: the carried mirror shard measurably boosts Flame and Frost\'s h
   states[1] = play(1, walks[1]).s;
   assert.equal(E.withKeepsake(states, 2).shardCarried, true);
 });
+
+test('I-V keepsakes: shard pipeWarmth, ember emberBonus (IV), dove doveBonus widening V zenith harmony', () => {
+  const warm = (has) => {
+    let s = E.initial(2, has);
+    for (const act of [a('collar'), a('valve')]) s = E.reduce(2, s, act).state;
+    return E.derive(2, s);
+  };
+  assert.equal(warm(false).pipeWarmth, 0);
+  assert.ok(warm(true).pipeWarmth > 0 && warm(true).pipeWarmth <= 0.05);
+  assert.ok(warm(true).heat > warm(false).heat);
+  assert.equal(warm(true).loose, false, 'pipe + warmth alone still cannot solve III');
+  assert.equal(warm(true).solved, false);
+
+  assert.equal(E.derive(3, E.initial(3)).emberBonus, false);
+  assert.equal(E.derive(3, E.initial(3, true)).emberBonus, true);
+  const plain = E.derive(4, E.initial(4));
+  const dove = E.derive(4, E.initial(4, true));
+  assert.equal(plain.doveBonus, false);
+  assert.equal(dove.doveBonus, true);
+  assert.ok(dove.zenithHalf > plain.zenithHalf && dove.zenithHalf - plain.zenithHalf < 0.1);
+  const edge = E.ZENITH_AT + E.ZENITH_HALF + E.DOVE_ZENITH_BONUS / 2;
+  assert.equal(E.derive(4, { ...E.initial(4), time: edge }).zenithHarmony, false);
+  assert.equal(E.derive(4, { ...E.initial(4, true), time: edge }).zenithHarmony, true);
+
+  const states = E.meta.map((_, i) => E.initial(i));
+  assert.equal(E.withKeepsake(states, 3).emberCarried, false);
+  assert.equal(E.withKeepsake(states, 4).doveCarried, false);
+  states[2] = play(2, walks[2]).s;
+  assert.equal(E.withKeepsake(states, 3).emberCarried, true);
+  states[3] = play(3, smoke).s;
+  assert.equal(E.withKeepsake(states, 4).doveCarried, true);
+  assert.equal(E.withKeepsake(states, 1), states[1]);
+});
